@@ -1,3 +1,4 @@
+#include "humanqtcontrols.h"
 /* SPDX-FileCopyrightText: 2014 Hugo Pereira Da Costa <hugo.pereira@free.fr>
  * SPDX-FileCopyrightText: 2016 The Qt Company Ltd.
  * SPDX-FileCopyrightText: 2021 Noah Davis <noahadvs@gmail.com>
@@ -1205,6 +1206,10 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
 //______________________________________________________________
 void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    if (HumanQt::drawPrimitive(element, option, painter)) {
+        return;
+    }
+
     StylePrimitive fcn;
     switch (element) {
     case PE_PanelButtonCommand:
@@ -1424,6 +1429,10 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
 //______________________________________________________________
 void Style::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    if (HumanQt::drawControl(element, option, painter)) {
+        return;
+    }
+
     StyleControl fcn;
 
 #if BREEZE_HAVE_KSTYLE
