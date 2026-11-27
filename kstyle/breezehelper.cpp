@@ -25,6 +25,9 @@
 #include <QMdiArea>
 #include <QMenuBar>
 #include <QPainter>
+#include <QLinearGradient>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QStyleOption>
 #include <QTreeView>
 #include <QWindow>
@@ -722,6 +725,99 @@ void Helper::renderButtonFrame(QPainter *painter,
         QColor color1 = penBrush.color();
         QColor color2 = highlightColor;
         penBrush = KColorUtils::mix(color1, color2, penAnimation);
+    }
+
+
+    // HumanQt native gradient and bevel renderer.
+    if (!flat && !roundButton) {
+        QSettings settings(
+            QStandardPaths::writableLocation(
+                QStandardPaths::ConfigLocation)
+                + QStringLiteral("/humanqtrc"),
+            QSettings::IniFormat);
+
+        settings.beginGroup(QStringLiteral("Buttons"));
+
+        const qreal radius = qBound(
+            0.0, settings.value("Radius", 3.0).toDouble(), 12.0);
+
+        const int highlight = qBound(
+            100, settings.value("Highlight", 112).toInt(), 180);
+
+        const int shadow = qBound(
+            100, settings.value("Shadow", 110).toInt(), 180);
+
+        const qreal contrast = qBound(
+            0.0, settings.value("BorderContrast", 0.35).toDouble(), 1.0);
+
+        const qreal bevelStrength = qBound(
+            0.0, settings.value("BevelStrength", 0.65).toDouble(), 1.0);
+
+        const bool sunken = down || checked;
+
+        QColor base = bgBrush.color();
+
+        QColor border = KColorUtils::mix(
+            base, palette.buttonText().color(), contrast);
+
+        if (enabled && (hovered || visualFocus || down
+                        || defaultButton)) {
+            border = KColorUtils::mix(
+                border, highlightColor, 0.65);
+        }
+
+        const QRectF bounds =
+            rect.adjusted(0.5, 0.5, -0.5, -0.5);
+
+        if (bounds.width() <= 3 || bounds.height() <= 3) {
+            return;
+        }
+
+        QLinearGradient gradient(
+            bounds.topLeft(), bounds.bottomLeft());
+
+        gradient.setColorAt(0.0,
+            sunken ? base.darker(shadow)
+                   : base.lighter(highlight));
+
+        gradient.setColorAt(0.5, base);
+
+        gradient.setColorAt(1.0,
+            sunken ? base.lighter(highlight)
+                   : base.darker(shadow));
+
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setBrush(QBrush(gradient));
+        painter->setPen(QPen(border, 1.0));
+        painter->drawRoundedRect(bounds, radius, radius);
+
+        // Directional inner bevel.
+        QColor upper = sunken ? QColor(Qt::black)
+                              : QColor(Qt::white);
+
+        QColor lower = sunken ? QColor(Qt::white)
+                              : QColor(Qt::black);
+
+        upper.setAlphaF(bevelStrength * 0.45);
+        lower.setAlphaF(bevelStrength * 0.20);
+
+        QLinearGradient bevel(
+            bounds.topLeft(), bounds.bottomLeft());
+
+        bevel.setColorAt(0.0, upper);
+        bevel.setColorAt(1.0, lower);
+
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(QBrush(bevel), 1.0));
+
+        painter->drawRoundedRect(
+            bounds.adjusted(1, 1, -1, -1),
+            qMax(0.0, radius - 1),
+            qMax(0.0, radius - 1));
+
+        painter->restore();
+        return;
     }
 
     const qreal roundRadius = std::max(rect.width(), rect.height()) / 2;
