@@ -2181,33 +2181,9 @@ void Style::loadConfiguration()
     _iconCache.clear();
 
     // scrollbar buttons
-    switch (StyleConfigData::scrollBarAddLineButtons()) {
-    case 0:
-        _addLineButtons = NoButton;
-        break;
-    case 1:
-        _addLineButtons = SingleButton;
-        break;
+    _addLineButtons = SingleButton;
 
-    default:
-    case 2:
-        _addLineButtons = DoubleButton;
-        break;
-    }
-
-    switch (StyleConfigData::scrollBarSubLineButtons()) {
-    case 0:
-        _subLineButtons = NoButton;
-        break;
-    case 1:
-        _subLineButtons = SingleButton;
-        break;
-
-    default:
-    case 2:
-        _subLineButtons = DoubleButton;
-        break;
-    }
+    _subLineButtons = SingleButton;
 
     // frame focus
     if (StyleConfigData::viewDrawFocusIndicator()) {
@@ -8221,6 +8197,28 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
 //______________________________________________________________
 bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const
 {
+    if (option && painter) {
+        const auto &palette = option->palette;
+        const QColor base = palette.color(QPalette::Base);
+        const QColor text = palette.color(QPalette::Text);
+
+        HumanQt::raisedPanel(
+            painter,
+            option->rect,
+            HumanQt::mix(base, text, 0.12),
+            HumanQt::mix(base, text, 0.38),
+            true,
+            !(option->state & State_Horizontal),
+            1.0
+        );
+
+        ParentStyleClass::drawComplexControl(
+            CC_ScrollBar, option, painter, widget
+        );
+
+        return true;
+    }
+
     if (!option) {
         qCWarning(BREEZE) << "Style::drawScrollBarComplexControl: Style can't draw scrollbar without options";
         return true;

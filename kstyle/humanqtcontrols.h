@@ -37,12 +37,22 @@ inline void raisedPanel(
         horizontal ? bounds.topRight() : bounds.bottomLeft()
     );
 
-    const QColor light = mix(base, Qt::white, 0.17);
-    const QColor dark = mix(base, Qt::black, 0.13);
 
-    gradient.setColorAt(0.0, sunken ? dark : light);
-    gradient.setColorAt(0.45, base);
-    gradient.setColorAt(1.0, sunken ? light : dark);
+    const qreal factors[] = {1.02, 1.01, 0.96, 0.95};
+    const qreal stops[] = {0.0, 0.49, 0.491, 1.0};
+
+    for (int i = 0; i < 4; ++i) {
+        const qreal factor = factors[i];
+
+        QColor shade = factor >= 1.0
+            ? base.lighter(qRound(factor * 100))
+            : base.darker(qRound(100 / factor));
+
+        if (sunken)
+            shade = shade.darker(108);
+
+        gradient.setColorAt(stops[i], shade);
+    }
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -57,11 +67,11 @@ inline void raisedPanel(
 
     bevel.setColorAt(0, sunken
         ? QColor(0, 0, 0, 45)
-        : QColor(255, 255, 255, 160));
+        : QColor(255, 255, 255, 75));
 
     bevel.setColorAt(1, sunken
         ? QColor(255, 255, 255, 100)
-        : QColor(0, 0, 0, 35));
+        : QColor(0, 0, 0, 12));
 
     painter->setBrush(Qt::NoBrush);
     painter->setPen(QPen(QBrush(bevel), 1));
@@ -104,7 +114,7 @@ inline bool drawPrimitive(
     const QColor selectedText =
         palette.color(group, QPalette::HighlightedText);
 
-    QColor border = mix(button, text, 0.45);
+    QColor border = mix(button, text, 0.28);
 
     if (enabled && (focused || hovered))
         border = mix(border, accent, 0.65);
@@ -113,6 +123,12 @@ inline bool drawPrimitive(
 
     case QStyle::PE_PanelLineEdit:
     case QStyle::PE_FrameLineEdit: {
+        const auto *frame =
+            qstyleoption_cast<const QStyleOptionFrame *>(option);
+
+        if (frame && frame->lineWidth == 0)
+            return false;
+
         QRectF r(option->rect);
         r.adjust(0.5, 0.5, -0.5, -0.5);
 
@@ -154,7 +170,9 @@ inline bool drawPrimitive(
             size, size
         );
 
-        QColor fill = (checked || partial) ? accent : base;
+        QColor fill = (checked || partial)
+            ? mix(base, accent, 0.40)
+            : base;
 
         if (hovered && enabled)
             fill = mix(fill, button, 0.12);
@@ -168,7 +186,7 @@ inline bool drawPrimitive(
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
         painter->setPen(QPen(
-            selectedText, 1.8,
+            text, 1.5,
             Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin
         ));
 
@@ -206,7 +224,7 @@ inline bool drawPrimitive(
 
         QLinearGradient gradient(r.topLeft(), r.bottomLeft());
 
-        gradient.setColorAt(0, mix(base, Qt::black, 0.13));
+        gradient.setColorAt(0, mix(base, Qt::black, 0.18));
         gradient.setColorAt(1, base);
 
         painter->save();
@@ -249,7 +267,7 @@ inline bool drawControl(
     const QColor button = palette.color(QPalette::Button);
     const QColor text = palette.color(QPalette::ButtonText);
     const QColor accent = palette.color(QPalette::Highlight);
-    const QColor border = mix(button, text, 0.40);
+    const QColor border = mix(button, text, 0.28);
 
     const bool pressed = option->state & QStyle::State_Sunken;
     const bool hovered = option->state & QStyle::State_MouseOver;
@@ -265,9 +283,66 @@ inline bool drawControl(
         );
         return true;
 
-    case QStyle::CE_ProgressBarContents:
-        // Retain Breeze's progress calculation and animation.
-        return false;
+    case QStyle::CE_ProgressBarContents: {
+        const auto *progress =
+            qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+
+        if (!progress || progress->maximum <= progress->minimum)
+            return false;
+
+        if (progress->progress < progress->minimum)
+            return true;
+
+        const qreal fraction = qBound(
+            0.0,
+            (qreal(progress->progress) - progress->minimum)
+                / (qreal(progress->maximum) - progress->minimum),
+            1.0
+        );
+
+        QRectF r(progress->rect);
+        r.adjust(1, 1, -1, -1);
+
+        if (r.isEmpty() || fraction <= 0)
+            return true;
+
+        if (horizontal) {
+            const qreal width = r.width() * fraction;
+
+            const bool reverse =
+                (progress->direction == Qt::RightToLeft)
+                != progress->invertedAppearance;
+
+            if (reverse)
+                r.setLeft(r.right() - width);
+            else
+                r.setWidth(width);
+        } else {
+            const qreal height = r.height() * fraction;
+
+            if (progress->invertedAppearance)
+                r.setHeight(height);
+            else
+                r.setTop(r.bottom() - height);
+        }
+
+        if (r.width() > 1 && r.height() > 1) {
+            raisedPanel(
+                painter, r, accent,
+                mix(accent, text, 0.30),
+                false, !horizontal, 1.0
+            );
+        }
+
+        return true;
+    }
+
+
+    case QStyle::CE_ScrollBarAddPage:
+    case QStyle::CE_ScrollBarSubPage:
+        // The continuous trough is painted by the
+        // complex-control renderer.
+        return true;
 
     case QStyle::CE_ScrollBarSlider: {
         QColor fill = hovered
@@ -279,26 +354,6 @@ inline bool drawControl(
             fill, border, pressed, !horizontal, 2
         );
 
-        painter->save();
-        painter->setPen(QPen(mix(fill, text, 0.30), 1));
-
-        const QPoint center = option->rect.center();
-
-        if (horizontal && option->rect.width() > 24) {
-            for (int i = -3; i <= 3; i += 3)
-                painter->drawLine(
-                    center.x() + i, center.y() - 3,
-                    center.x() + i, center.y() + 3
-                );
-        } else if (!horizontal && option->rect.height() > 24) {
-            for (int i = -3; i <= 3; i += 3)
-                painter->drawLine(
-                    center.x() - 3, center.y() + i,
-                    center.x() + 3, center.y() + i
-                );
-        }
-
-        painter->restore();
         return true;
     }
 

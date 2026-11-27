@@ -776,15 +776,23 @@ void Helper::renderButtonFrame(QPainter *painter,
         QLinearGradient gradient(
             bounds.topLeft(), bounds.bottomLeft());
 
-        gradient.setColorAt(0.0,
-            sunken ? base.darker(shadow)
-                   : base.lighter(highlight));
+        const qreal shades[] = {1.02, 1.01, 0.96, 0.95};
+        const qreal stops[] = {0.0, 0.49, 0.49 + 0.001, 1.0};
 
-        gradient.setColorAt(0.5, base);
+        for (int i = 0; i < 4; ++i) {
+            const qreal factor = shades[i];
 
-        gradient.setColorAt(1.0,
-            sunken ? base.lighter(highlight)
-                   : base.darker(shadow));
+            const QColor shade = factor >= 1.0
+                ? base.lighter(qRound(factor * 100))
+                : base.darker(qRound(100 / factor));
+
+            gradient.setColorAt(
+                stops[i],
+                sunken
+                    ? shade.darker(108)
+                    : shade
+            );
+        }
 
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);

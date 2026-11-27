@@ -39,7 +39,7 @@ struct Metrics {
 
     // frames
     static constexpr int Frame_FrameWidth = 2;
-    static constexpr int Frame_FrameRadius = 3;
+    static constexpr int Frame_FrameRadius = 2;
 
     // layout
     static constexpr int Layout_TopLevelMarginWidth = 8;
@@ -84,10 +84,10 @@ struct Metrics {
     static constexpr int MenuButton_IndicatorWidth = 20;
 
     // checkboxes and radio buttons
-    static constexpr int CheckBox_Size = 16;
+    static constexpr int CheckBox_Size = 14;
     static constexpr int CheckBox_FocusMarginWidth = 2;
     static constexpr int CheckBox_ItemSpacing = 4;
-    static constexpr int CheckBox_Radius = 2;
+    static constexpr int CheckBox_Radius = 1;
 
     // menubar items
     static constexpr int MenuBarItem_MarginWidth = 6;
@@ -96,7 +96,7 @@ struct Metrics {
     // scrollbars
     static constexpr int ScrollBar_Extend = 16;
     static constexpr int ScrollBar_SliderWidth = 14;
-    static constexpr int ScrollBar_MinSliderHeight = 24;
+    static constexpr int ScrollBar_MinSliderHeight = 30;
     static constexpr int ScrollBar_NoButtonHeight = 3;
     static constexpr int ScrollBar_SingleButtonHeight = ScrollBar_Extend;
     static constexpr int ScrollBar_DoubleButtonHeight = 2 * ScrollBar_Extend;
@@ -123,7 +123,7 @@ struct Metrics {
     static constexpr int Slider_TickLength = 8;
     static constexpr int Slider_TickMarginWidth = 2;
     static constexpr int Slider_GrooveThickness = 5;
-    static constexpr int Slider_ControlThickness = 16;
+    static constexpr int Slider_ControlThickness = 13;
 
     // tabbar
     static constexpr int TabBar_TabMarginHeight = 3;
@@ -134,7 +134,7 @@ struct Metrics {
     static constexpr int TabBar_TabItemSpacing = 8;
     static constexpr int TabBar_TabOverlap = 1;
     static constexpr int TabBar_BaseOverlap = 2;
-    static constexpr int TabBar_ActiveEffectSize = 2;
+    static constexpr int TabBar_ActiveEffectSize = 0;
 
     // tab widget
     static constexpr int TabWidget_MarginWidth = 3;
