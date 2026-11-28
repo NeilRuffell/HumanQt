@@ -5678,9 +5678,6 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
 
     // Human item backgrounds for all remaining item-view
     // callers, including graphics views and Qt Quick.
-    const auto *view =
-        qobject_cast<const QAbstractItemView *>(actualWidget);
-
     const auto &palette = option->palette;
     const QRect rect = option->rect;
 
@@ -5688,20 +5685,11 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
     const bool selected = option->state & State_Selected;
     const bool active = option->state & State_Active;
 
-    const bool hovered =
-        enabled &&
-        (option->state & State_MouseOver) &&
-        (!view ||
-         view->selectionMode() != QAbstractItemView::NoSelection);
-
     const auto group = !enabled
         ? QPalette::Disabled
         : active
             ? QPalette::Active
             : QPalette::Inactive;
-
-    QPalette adaptedPalette = palette;
-    adaptedPalette.setCurrentColorGroup(group);
 
     painter->save();
     painter->setClipRect(rect, Qt::IntersectClip);
@@ -5718,14 +5706,6 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
         painter->setBrushOrigin(rect.topLeft());
         painter->fillRect(
             rect, viewItemOption->backgroundBrush);
-
-    } else if (hovered) {
-
-        // GTK2: base[PRELIGHT] = shade (0.95, @bg_color).
-        painter->fillRect(
-            rect,
-            HumanQtChrome::neutral(
-                adaptedPalette, "#E1E0DF"));
 
     } else if (
         viewItemOption->features & QStyleOptionViewItem::Alternate) {

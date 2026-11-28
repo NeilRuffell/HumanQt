@@ -58,7 +58,7 @@ Item {
         visible: background.control.enabled
         control: background.control
         elementType: "item"
-        hover: background.control.hovered
+        hover: false
         selected: background.highlight
         properties: {
             "istable": background.control.TableView.view !== null
