@@ -1,0 +1,7 @@
+SwitchIndicator 1.0 SwitchIndicator.qml
+MobileCursor 1.0 MobileCursor.qml
+singleton MobileTextActionsToolBar 1.0 MobileTextActionsToolBar.qml
+MobileTextActionsToolBarImpl 1.0 MobileTextActionsToolBarImpl.qml
+singleton TextFieldContextMenu 1.0 TextFieldContextMenu.qml
+DefaultSliderHandle 1.0 DefaultSliderHandle.qml
+DefaultListItemBackground 1.0 DefaultListItemBackground.qml

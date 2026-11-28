@@ -4,6 +4,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+// HumanQt R46: application-type-safe access.
+#include <QCoreApplication>
+#include <QGuiApplication>
+
 #include "breezemnemonics.h"
 
 #include <QKeyEvent>
@@ -21,19 +25,19 @@ void Mnemonics::setMode(int mode)
 {
     switch (mode) {
     case StyleConfigData::MN_NEVER:
-        qApp->removeEventFilter(this);
+        QCoreApplication::instance()->removeEventFilter(this);
         setEnabled(false);
         break;
 
     default:
     case StyleConfigData::MN_ALWAYS:
-        qApp->removeEventFilter(this);
+        QCoreApplication::instance()->removeEventFilter(this);
         setEnabled(true);
         break;
 
     case StyleConfigData::MN_AUTO:
-        qApp->removeEventFilter(this);
-        qApp->installEventFilter(this);
+        QCoreApplication::instance()->removeEventFilter(this);
+        QCoreApplication::instance()->installEventFilter(this);
         setEnabled(false);
         break;
     }
@@ -75,8 +79,12 @@ void Mnemonics::setEnabled(bool value)
 
     _enabled = value;
 
+    // HumanQt R42: pure QML has no top-level widgets.
+    if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
+        return;
+
     // update all top level widgets
-    const auto widgets = qApp->topLevelWidgets();
+    const auto widgets = QApplication::topLevelWidgets();
     for (QWidget *widget : widgets) {
         widget->update();
     }

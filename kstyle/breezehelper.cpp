@@ -4,7 +4,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+// HumanQt R46: application-type-safe access.
+#include <QCoreApplication>
+#include <QGuiApplication>
+
 #include "breezehelper.h"
+#include "humanqtinputs.h"
+#include "humanqtchrome.h"
 
 #include "breeze.h"
 #include "breezepropertynames.h"
@@ -52,17 +58,17 @@ PaletteChangedEventFilter::PaletteChangedEventFilter(Helper *helper)
 
 bool PaletteChangedEventFilter::eventFilter(QObject *watched, QEvent *event)
 {
-    if (event->type() != QEvent::ApplicationPaletteChange || watched != qApp) {
+    if (event->type() != QEvent::ApplicationPaletteChange || watched != QCoreApplication::instance()) {
         return QObject::eventFilter(watched, event);
     }
-    if (!qApp->property("KDE_COLOR_SCHEME_PATH").isValid()) {
+    if (!QCoreApplication::instance()->property("KDE_COLOR_SCHEME_PATH").isValid()) {
         return QObject::eventFilter(watched, event);
     }
-    const auto path = qApp->property("KDE_COLOR_SCHEME_PATH").toString();
+    const auto path = QCoreApplication::instance()->property("KDE_COLOR_SCHEME_PATH").toString();
     if (!path.isEmpty()) {
         KConfig config(path, KConfig::SimpleConfig);
         KConfigGroup group(config.group(QStringLiteral("WM")));
-        const QPalette palette(QApplication::palette());
+        const QPalette palette(QGuiApplication::palette());
         _helper->_activeTitleBarColor = group.readEntry("activeBackground", palette.color(QPalette::Active, QPalette::Highlight));
         _helper->_activeTitleBarTextColor = group.readEntry("activeForeground", palette.color(QPalette::Active, QPalette::HighlightedText));
         _helper->_inactiveTitleBarColor = group.readEntry("inactiveBackground", palette.color(QPalette::Disabled, QPalette::Highlight));
@@ -94,7 +100,7 @@ void Helper::loadConfig()
     _viewNegativeTextBrush = KStatefulBrush(KColorScheme::View, KColorScheme::NegativeText);
     _viewNeutralTextBrush = KStatefulBrush(KColorScheme::View, KColorScheme::NeutralText);
 
-    const QPalette palette(QApplication::palette());
+    const QPalette palette(QGuiApplication::palette());
     _config->reparseConfiguration();
     _kwinConfig->reparseConfiguration();
     _cachedAutoValid = false;
@@ -110,7 +116,7 @@ void Helper::loadConfig()
     _contrastBias = 0.2;
 #endif
 
-    if (const QString colorSchemePath = qApp->property("KDE_COLOR_SCHEME_PATH").toString(); !colorSchemePath.isEmpty()) {
+    if (const QString colorSchemePath = QCoreApplication::instance()->property("KDE_COLOR_SCHEME_PATH").toString(); !colorSchemePath.isEmpty()) {
         KConfig config(colorSchemePath, KConfig::SimpleConfig);
         KConfigGroup appGroup(config.group(QStringLiteral("WM")));
         _activeTitleBarColor = appGroup.readEntry("activeBackground", _activeTitleBarColor);
@@ -416,59 +422,37 @@ void Helper::renderFocusLine(QPainter *painter, const QRectF &rect, const QColor
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, false);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(color);
+    painter->setClipRect(
+        rect.adjusted(-1, -1, 1, 1), Qt::IntersectClip);
 
-    painter->translate(0, 2);
-    painter->drawLine(rect.bottomLeft(), rect.bottomRight());
+    painter->setPen(QPen(color, 1, Qt::DotLine));
+    painter->drawRect(
+        rect.adjusted(0.5, 0.5, -0.5, -0.5));
     painter->restore();
 }
 
 //______________________________________________________________________________
 void Helper::renderFrameWithSides(QPainter *painter, const QRectF &rect, const QColor &color, Qt::Edges edges, const QColor &outline) const
 {
+    if (rect.isEmpty())
+        return;
+
     painter->save();
+    painter->setClipRect(rect, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
 
-    painter->setRenderHint(QPainter::Antialiasing);
+    if (color.isValid())
+        painter->fillRect(rect, color);
 
-    QRectF frameRect(rect);
-
-    // set brush
-    painter->setBrush(color);
-    painter->setPen(Qt::NoPen);
-
-    // render
-    painter->drawRect(frameRect);
-
-    // set brush again
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(outline);
-
-    // manually apply the effects of StrokedRect here but only to the edges with a frame
-    if (edges & Qt::LeftEdge) {
-        frameRect.adjust(0.5, 0.0, 0.0, 0.0);
-    }
-    if (edges & Qt::RightEdge) {
-        frameRect.adjust(0.0, 0, -0.5, 0.0);
-    }
-    if (edges & Qt::TopEdge) {
-        frameRect.adjust(0.0, 0.5, 0.0, 0.0);
-    }
-    if (edges & Qt::BottomEdge) {
-        frameRect.adjust(0.0, 0.0, 0.0, -0.5);
-    }
-
-    // draw lines
-    if (edges & Qt::LeftEdge) {
-        painter->drawLine(QLineF(frameRect.topLeft(), frameRect.bottomLeft()));
-    }
-    if (edges & Qt::RightEdge) {
-        painter->drawLine(QLineF(frameRect.topRight(), frameRect.bottomRight()));
-    }
-    if (edges & Qt::TopEdge) {
-        painter->drawLine(QLineF(frameRect.topLeft(), frameRect.topRight()));
-    }
-    if (edges & Qt::BottomEdge) {
-        painter->drawLine(QLineF(frameRect.bottomLeft(), frameRect.bottomRight()));
+    if (outline.isValid()) {
+        if (edges & Qt::LeftEdge)
+            painter->fillRect(QRectF(rect.x(), rect.y(), 1, rect.height()), outline);
+        if (edges & Qt::RightEdge)
+            painter->fillRect(QRectF(rect.right()-1, rect.y(), 1, rect.height()), outline);
+        if (edges & Qt::TopEdge)
+            painter->fillRect(QRectF(rect.x(), rect.y(), rect.width(), 1), outline);
+        if (edges & Qt::BottomEdge)
+            painter->fillRect(QRectF(rect.x(), rect.bottom()-1, rect.width(), 1), outline);
     }
 
     painter->restore();
@@ -506,43 +490,18 @@ void Helper::renderFrame(QPainter *painter, const QRectF &rect, const QColor &co
 //______________________________________________________________________________
 void Helper::renderSidePanelFrame(QPainter *painter, const QRectF &rect, const QColor &outline, Side side) const
 {
-    // check color
-    if (!outline.isValid()) {
-        return;
-    }
-
-    // adjust rect
-    QRectF frameRect(strokedRect(rect));
-
-    // setup painter
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(outline);
-
-    // render
+    Qt::Edges edges;
     switch (side) {
-    default:
-    case SideLeft:
-        painter->drawLine(frameRect.topRight(), frameRect.bottomRight());
+    case SideLeft: edges = Qt::RightEdge; break;
+    case SideRight: edges = Qt::LeftEdge; break;
+    case SideTop: edges = Qt::TopEdge; break;
+    case SideBottom: edges = Qt::BottomEdge; break;
+    case AllSides:
+        edges = Qt::LeftEdge | Qt::RightEdge | Qt::TopEdge | Qt::BottomEdge;
         break;
-
-    case SideTop:
-        painter->drawLine(frameRect.topLeft(), frameRect.topRight());
-        break;
-
-    case SideRight:
-        painter->drawLine(frameRect.topLeft(), frameRect.bottomLeft());
-        break;
-
-    case SideBottom:
-        painter->drawLine(frameRect.bottomLeft(), frameRect.bottomRight());
-        break;
-
-    case AllSides: {
-        const qreal radius(frameRadius(PenWidth::Frame));
-        painter->drawRoundedRect(frameRect, radius, radius);
-        break;
+    default: edges = Qt::RightEdge; break;
     }
-    }
+    renderFrameWithSides(painter, rect, QColor(), edges, outline);
 }
 
 //______________________________________________________________________________
@@ -654,193 +613,117 @@ void Helper::renderButtonFrame(QPainter *painter,
                                qreal bgAnimation,
                                qreal penAnimation) const
 {
-    bool enabled = stateProperties.value("enabled", true);
-    bool visualFocus = stateProperties.value("visualFocus");
-    bool hovered = stateProperties.value("hovered");
-    bool down = stateProperties.value("down");
-    bool checked = stateProperties.value("checked");
-    bool flat = stateProperties.value("flat");
-    bool defaultButton = stateProperties.value("defaultButton");
-    bool hasNeutralHighlight = stateProperties.value("hasNeutralHighlight");
-    bool isActiveWindow = stateProperties.value("isActiveWindow");
-    const bool roundButton = stateProperties.value("roundButton");
+    // HumanQt shared fallback button renderer.
+    Q_UNUSED(bgAnimation);
+    Q_UNUSED(penAnimation);
 
-    // don't render background if flat and not hovered, down, checked, or given visual focus
-    if (flat && !(hovered || down || checked || visualFocus) && bgAnimation == AnimationData::OpacityInvalid && penAnimation == AnimationData::OpacityInvalid) {
+    const bool enabled =
+        stateProperties.value("enabled", true);
+
+    const bool focused =
+        enabled && stateProperties.value("visualFocus");
+
+    const bool hovered =
+        enabled && stateProperties.value("hovered");
+
+    const bool pressed = enabled &&
+        (stateProperties.value("down") ||
+         stateProperties.value("checked"));
+
+    const bool flat = stateProperties.value("flat");
+
+    const bool defaultButton = enabled &&
+        stateProperties.value("defaultButton") &&
+        stateProperties.value("isActiveWindow", true);
+
+    const bool roundButton =
+        stateProperties.value("roundButton");
+
+    if (flat && !(focused || hovered ||
+                  pressed || defaultButton))
         return;
+
+    const QRectF bounds =
+        rect.adjusted(0.5, 0.5, -0.5, -0.5);
+
+    if (bounds.isEmpty())
+        return;
+
+    const char *normal[] = {
+        "#F1F0F0", "#F2F2F2",
+        "#E9E8E6", "#E2E0DF"
+    };
+
+    const char *prelight[] = {
+        "#FFFFFF", "#F8F8F7",
+        "#E4E3E1", "#DDDBDA"
+    };
+
+    const char *sunken[] = {
+        "#D1CFCD", "#D8D6D5",
+        "#D1CFCD", "#C8C6C3"
+    };
+
+    const char *disabled[] = {
+        "#EFEDED", "#F1EFEF",
+        "#EEEDEC", "#E9E8E7"
+    };
+
+    const auto colors = !enabled ? disabled
+        : pressed ? sunken
+        : hovered ? prelight : normal;
+
+    const qreal stops[] = {
+        0.0, 0.49, 0.4901, 1.0
+    };
+
+    QLinearGradient gradient(
+        bounds.topLeft(), bounds.bottomLeft());
+
+    for (int i = 0; i < 4; ++i) {
+        gradient.setColorAt(stops[i],
+            HumanQtChrome::neutral(palette, colors[i]));
     }
 
-    QRectF shadowedRect = this->shadowedRect(rect);
-    QRectF frameRect = strokedRect(shadowedRect);
-    // setting color group to work around KColorScheme feature
-    const QColor &highlightColor = palette.color(!enabled ? QPalette::Disabled : QPalette::Active, QPalette::Highlight);
-    QBrush bgBrush;
-    QBrush penBrush;
+    QColor border = HumanQtChrome::neutral(
+        palette, !enabled ? "#CECCCA"
+            : pressed ? "#979593" : "#ABA9A7");
 
-    // Colors
-    if (flat) {
-        if (down && enabled) {
-            bgBrush = alphaColor(highlightColor, highlightBackgroundAlpha);
-        } else if (checked) {
-            bgBrush = hasNeutralHighlight ? alphaColor(neutralText(palette), highlightBackgroundAlpha) : alphaColor(palette.buttonText().color(), 0.125);
-            penBrush =
-                hasNeutralHighlight ? neutralText(palette) : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias());
-        } else if (isActiveWindow && defaultButton) {
-            bgBrush = alphaColor(highlightColor, 0.125);
-            penBrush = KColorUtils::mix(highlightColor, KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias()), 0.5);
-        } else {
-            bgBrush = alphaColor(highlightColor, 0);
-            penBrush = hasNeutralHighlight ? neutralText(palette) : bgBrush;
-        }
-    } else {
-        if (down && enabled) {
-            bgBrush = KColorUtils::mix(palette.button().color(), highlightColor, Metrics::Blend_Value);
-        } else if (checked) {
-            bgBrush = hasNeutralHighlight ? KColorUtils::mix(palette.button().color(), neutralText(palette), Metrics::Blend_Value)
-                                          : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), 0.125);
-            penBrush =
-                hasNeutralHighlight ? neutralText(palette) : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias());
-        } else if (isActiveWindow && defaultButton) {
-            bgBrush = KColorUtils::mix(palette.button().color(), highlightColor, 0.2);
-            penBrush = KColorUtils::mix(highlightColor, KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias()), 0.5);
-        } else {
-            bgBrush = palette.button().color();
-            penBrush =
-                hasNeutralHighlight ? neutralText(palette) : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias());
-        }
-    }
+    if (focused || defaultButton)
+        border = palette.color(QPalette::Highlight);
 
-    if ((hovered || visualFocus || down) && enabled) {
-        penBrush = highlightColor;
-    }
+    if (enabled &&
+        stateProperties.value("hasNeutralHighlight"))
+        border = neutralText(palette);
 
-    // Animations
-    if (bgAnimation != AnimationData::OpacityInvalid && enabled) {
-        QColor color1 = bgBrush.color();
-        QColor color2 =
-            flat ? alphaColor(highlightColor, highlightBackgroundAlpha) : KColorUtils::mix(palette.button().color(), highlightColor, Metrics::Blend_Value);
-        bgBrush = KColorUtils::mix(color1, color2, bgAnimation);
-    }
-    if (penAnimation != AnimationData::OpacityInvalid && enabled) {
-        QColor color1 = penBrush.color();
-        QColor color2 = highlightColor;
-        penBrush = KColorUtils::mix(color1, color2, penAnimation);
-    }
+    const qreal radius = roundButton
+        ? qMin(bounds.width(), bounds.height()) / 2
+        : 2.0;
 
+    painter->save();
+    painter->setClipRect(rect, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, true);
 
-    // HumanQt native gradient and bevel renderer.
-    if (!flat && !roundButton) {
-        QSettings settings(
-            QStandardPaths::writableLocation(
-                QStandardPaths::ConfigLocation)
-                + QStringLiteral("/humanqtrc"),
-            QSettings::IniFormat);
+    painter->setPen(QPen(border, 1));
+    painter->setBrush(gradient);
+    painter->drawRoundedRect(bounds, radius, radius);
 
-        settings.beginGroup(QStringLiteral("Buttons"));
+    const QRectF inner =
+        bounds.adjusted(1, 1, -1, -1);
 
-        const qreal radius = qBound(
-            0.0, settings.value("Radius", 3.0).toDouble(), 12.0);
-
-        const int highlight = qBound(
-            100, settings.value("Highlight", 112).toInt(), 180);
-
-        const int shadow = qBound(
-            100, settings.value("Shadow", 110).toInt(), 180);
-
-        const qreal contrast = qBound(
-            0.0, settings.value("BorderContrast", 0.35).toDouble(), 1.0);
-
-        const qreal bevelStrength = qBound(
-            0.0, settings.value("BevelStrength", 0.65).toDouble(), 1.0);
-
-        const bool sunken = down || checked;
-
-        QColor base = bgBrush.color();
-
-        QColor border = KColorUtils::mix(
-            base, palette.buttonText().color(), contrast);
-
-        if (enabled && (hovered || visualFocus || down
-                        || defaultButton)) {
-            border = KColorUtils::mix(
-                border, highlightColor, 0.65);
-        }
-
-        const QRectF bounds =
-            rect.adjusted(0.5, 0.5, -0.5, -0.5);
-
-        if (bounds.width() <= 3 || bounds.height() <= 3) {
-            return;
-        }
-
-        QLinearGradient gradient(
-            bounds.topLeft(), bounds.bottomLeft());
-
-        const qreal shades[] = {1.02, 1.01, 0.96, 0.95};
-        const qreal stops[] = {0.0, 0.49, 0.49 + 0.001, 1.0};
-
-        for (int i = 0; i < 4; ++i) {
-            const qreal factor = shades[i];
-
-            const QColor shade = factor >= 1.0
-                ? base.lighter(qRound(factor * 100))
-                : base.darker(qRound(100 / factor));
-
-            gradient.setColorAt(
-                stops[i],
-                sunken
-                    ? shade.darker(108)
-                    : shade
-            );
-        }
-
-        painter->save();
-        painter->setRenderHint(QPainter::Antialiasing, true);
-        painter->setBrush(QBrush(gradient));
-        painter->setPen(QPen(border, 1.0));
-        painter->drawRoundedRect(bounds, radius, radius);
-
-        // Directional inner bevel.
-        QColor upper = sunken ? QColor(Qt::black)
-                              : QColor(Qt::white);
-
-        QColor lower = sunken ? QColor(Qt::white)
-                              : QColor(Qt::black);
-
-        upper.setAlphaF(bevelStrength * 0.45);
-        lower.setAlphaF(bevelStrength * 0.20);
-
-        QLinearGradient bevel(
-            bounds.topLeft(), bounds.bottomLeft());
-
-        bevel.setColorAt(0.0, upper);
-        bevel.setColorAt(1.0, lower);
-
+    if (!inner.isEmpty()) {
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(QBrush(bevel), 1.0));
+        painter->setPen(QPen(
+            HumanQtChrome::neutral(
+                palette, pressed ? "#CAC8C6" : "#EBEAE8"),
+            1));
 
         painter->drawRoundedRect(
-            bounds.adjusted(1, 1, -1, -1),
-            qMax(0.0, radius - 1),
+            inner, qMax(0.0, radius - 1),
             qMax(0.0, radius - 1));
-
-        painter->restore();
-        return;
     }
 
-    const qreal roundRadius = std::max(rect.width(), rect.height()) / 2;
-    // Shadow
-    if (isActiveWindow && !(flat || down || checked) && enabled) {
-        const qreal shadowRadius = roundButton ? roundRadius : Metrics::Frame_FrameRadius - PenWidth::Shadow / 2;
-        renderRoundedRectShadow(painter, shadowedRect, shadowColor(palette), shadowRadius);
-    }
-
-    // Render button
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setBrush(bgBrush);
-    painter->setPen(QPen(penBrush, PenWidth::Frame));
-    const qreal radius = roundButton ? roundRadius : frameRadius(PenWidth::Frame);
-    painter->drawRoundedRect(frameRect, radius, radius);
+    painter->restore();
 }
 
 //______________________________________________________________________________
@@ -1612,132 +1495,112 @@ void Helper::renderTabBarTab(QPainter *painter,
 }
 
 //______________________________________________________________________________
-void Helper::renderArrow(QPainter *painter, const QRectF &rect, const QColor &color, ArrowOrientation orientation) const
+void Helper::renderArrow(
+    QPainter *painter,
+    const QRectF &rect,
+    const QColor &color,
+    ArrowOrientation orientation) const
 {
-    int size = std::min({rect.toRect().width(), rect.toRect().height(), Metrics::ArrowSize});
-    // No point in trying to draw if it's too small
-    if (size <= 0) {
+    // HumanQt shared arrow artwork.
+    const qreal size = qMin(
+        14.0, qMin(rect.width(), rect.height()));
+
+    if (size <= 0 || orientation == ArrowNone)
         return;
-    }
 
-    qreal penOffset = PenWidth::Symbol / 2.0;
-    qreal center = size / 2.0;
-    qreal maxExtent = size * 0.75;
-    qreal minExtent = size / 4.0;
-    qreal sizeOffset = 0;
-    int remainder = size % 4;
-    if (remainder == 2) {
-        sizeOffset = 0.5;
-    } else if (remainder == 1) {
-        sizeOffset = -0.25;
-    } else if (remainder == 3) {
-        sizeOffset = 0.25;
-    }
+    qreal rotation = 0;
 
-    QPolygonF arrow;
     switch (orientation) {
     case ArrowUp:
-        arrow = QVector<QPointF>{
-            {penOffset, maxExtent - penOffset - sizeOffset}, // left
-            {center, minExtent - sizeOffset}, // mid
-            {size - penOffset, maxExtent - penOffset - sizeOffset} // right
-        };
-        break;
-    case ArrowDown:
-        arrow = QVector<QPointF>{
-            {penOffset, minExtent + penOffset + sizeOffset}, // left
-            {center, maxExtent + sizeOffset}, // mid
-            {size - penOffset, minExtent + penOffset + sizeOffset} // right
-        };
+        rotation = 180;
         break;
     case ArrowLeft:
-        arrow = QVector<QPointF>{
-            {maxExtent - penOffset - sizeOffset, penOffset}, // top
-            {minExtent - sizeOffset, center}, // mid
-            {maxExtent - penOffset - sizeOffset, size - penOffset}, // bottom
-        };
+        rotation = 90;
         break;
     case ArrowRight:
-        arrow = QVector<QPointF>{
-            {minExtent + penOffset + sizeOffset, penOffset}, // top
-            {maxExtent + sizeOffset, center}, // mid
-            {minExtent + penOffset + sizeOffset, size - penOffset}, // bottom
-        };
+        rotation = -90;
         break;
+    case ArrowDown:
     default:
         break;
     }
 
-    arrow.translate(rect.x() + (rect.width() - size) / 2.0, rect.y() + (rect.height() - size) / 2.0);
-
     painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-    painter->setBrush(Qt::NoBrush);
-    QPen pen(color, PenWidth::Symbol);
-    pen.setCapStyle(Qt::SquareCap);
-    pen.setJoinStyle(Qt::MiterJoin);
-    painter->setPen(pen);
-    painter->drawPolyline(arrow);
+    painter->setClipRect(rect, Qt::IntersectClip);
+    painter->translate(rect.center());
+    painter->rotate(rotation);
+
+    HumanQtInputs::arrow(
+        painter, QPointF(0, 0),
+        color, false, size);
+
     painter->restore();
 }
 
 //______________________________________________________________________________
-void Helper::renderDecorationButton(QPainter *painter, const QRectF &rect, const QColor &color, ButtonType buttonType, bool inverted) const
+void Helper::renderDecorationButton(
+    QPainter *painter,
+    const QRectF &rect,
+    const QColor &color,
+    ButtonType buttonType,
+    bool inverted) const
 {
+    // HumanQt internal window glyphs.
+    if (rect.isEmpty())
+        return;
+
     painter->save();
     painter->setViewport(rect.toRect());
     painter->setWindow(0, 0, 18, 18);
-    painter->setRenderHints(QPainter::Antialiasing);
+    painter->setRenderHint(QPainter::Antialiasing, true);
 
-    // initialize pen
-    QPen pen;
-    pen.setCapStyle(Qt::RoundCap);
+    QPen pen(color, 1.5);
+    pen.setCapStyle(Qt::SquareCap);
     pen.setJoinStyle(Qt::MiterJoin);
 
     if (inverted) {
-        // render circle
         painter->setPen(Qt::NoPen);
         painter->setBrush(color);
-        painter->drawEllipse(QRectF(0, 0, 18, 18));
 
-        // take out the inner part
-        painter->setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        painter->setBrush(Qt::NoBrush);
+        painter->drawRoundedRect(
+            QRectF(1, 1, 16, 16), 2, 2);
+
+        painter->setCompositionMode(
+            QPainter::CompositionMode_DestinationOut);
+
         pen.setColor(Qt::black);
-
-    } else {
-        painter->setBrush(Qt::NoBrush);
-        pen.setColor(color);
     }
 
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::MiterJoin);
-    pen.setWidthF(PenWidth::Symbol * qMax(1.0, 18.0 / rect.width()));
+    painter->setBrush(Qt::NoBrush);
     painter->setPen(pen);
 
     switch (buttonType) {
-    case ButtonClose: {
-        painter->drawLine(QPointF(5, 5), QPointF(13, 13));
-        painter->drawLine(13, 5, 5, 13);
+    case ButtonClose:
+        painter->drawLine(
+            QPointF(5, 5), QPointF(13, 13));
+        painter->drawLine(
+            QPointF(13, 5), QPointF(5, 13));
         break;
-    }
 
-    case ButtonMaximize: {
-        painter->drawPolyline(QVector<QPointF>{QPointF(4, 11), QPointF(9, 6), QPointF(14, 11)});
+    case ButtonMinimize:
+        painter->drawLine(
+            QPointF(5, 12), QPointF(13, 12));
         break;
-    }
 
-    case ButtonMinimize: {
-        painter->drawPolyline(QVector<QPointF>{QPointF(4, 7), QPointF(9, 12), QPointF(14, 7)});
+    case ButtonMaximize:
+        painter->drawRect(QRectF(5, 5, 8, 8));
         break;
-    }
 
-    case ButtonRestore: {
-        pen.setJoinStyle(Qt::RoundJoin);
-        painter->setPen(pen);
-        painter->drawPolygon(QVector<QPointF>{QPointF(4.5, 9), QPointF(9, 4.5), QPointF(13.5, 9), QPointF(9, 13.5)});
+    case ButtonRestore:
+        painter->drawRect(QRectF(4, 7, 7, 7));
+        painter->drawPolyline(QPolygonF{
+            QPointF(7, 7),
+            QPointF(7, 4),
+            QPointF(14, 4),
+            QPointF(14, 11),
+            QPointF(11, 11)
+        });
         break;
-    }
 
     default:
         break;
@@ -2059,6 +1922,6 @@ Qt::Edges Helper::menuSeamlessEdges(const QWidget *widget)
 
 qreal Helper::devicePixelRatio(QPainter *painter) const
 {
-    return painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
+    return painter->device() ? painter->device()->devicePixelRatioF() : qGuiApp->devicePixelRatio();
 }
 }

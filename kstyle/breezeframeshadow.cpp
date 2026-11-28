@@ -7,6 +7,7 @@
 #include "breezeframeshadow.h"
 
 #include "breezemetrics.h"
+#include "humanqtchrome.h"
 
 #include <QAbstractScrollArea>
 #include <QApplication>
@@ -317,9 +318,30 @@ void FrameShadow::paintEvent(QPaintEvent *event)
     painter.setClipRegion(event->region());
     painter.setRenderHint(QPainter::Antialiasing);
 
-    const QColor outline(_helper->frameOutlineColor(palette(), _mouseOver, _hasFocus, _opacity, _mode));
-    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-    _helper->renderFrame(&painter, rect, QColor(), outline);
+    // HumanQt scroll-area frame overlay.
+    const QColor normal =
+        HumanQtChrome::neutral(palette(), "#B0ADAA");
+
+    const QColor focused =
+        HumanQtChrome::accent(palette(), "#5681B7");
+
+    QColor outline = _hasFocus ? focused : normal;
+
+    if (_mode == AnimationFocus && _opacity >= 0) {
+        outline = KColorUtils::mix(
+            normal, focused,
+            qBound<qreal>(0, _opacity, 1));
+    }
+
+    painter.setCompositionMode(
+        QPainter::CompositionMode_SourceOver);
+
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(outline, 1));
+
+    painter.drawRect(
+        QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5));
 }
 
 //____________________________________________________________________________________

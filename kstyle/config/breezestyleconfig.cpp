@@ -30,6 +30,42 @@ StyleConfig::StyleConfig(QWidget *parent)
 {
     setupUi(this);
 
+    // Human uses single integrated scrollbar steppers.
+    tabWidget->removeTab(tabWidget->indexOf(tab_4));
+
+    // Human uses full menu selection backgrounds.
+    _menuItemDrawThinFocus->hide();
+
+    // Accommodate KDE's compact configuration dialog.
+    gridLayout->removeWidget(_mnemonicsLabel);
+    gridLayout->removeWidget(_mnemonicsMode);
+    gridLayout->removeWidget(_windowDragLabel);
+    gridLayout->removeWidget(_windowDragMode);
+    gridLayout->removeItem(verticalSpacer);
+    gridLayout->removeItem(horizontalSpacer_3);
+
+    delete horizontalSpacer_3;
+    horizontalSpacer_3 = nullptr;
+
+    _mnemonicsLabel->setAlignment(
+        Qt::AlignLeading | Qt::AlignVCenter);
+
+    _windowDragLabel->setAlignment(
+        Qt::AlignLeading | Qt::AlignVCenter);
+
+    for (auto *combo : {_mnemonicsMode, _windowDragMode}) {
+        combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+        combo->setMinimumWidth(combo->sizeHint().width());
+    }
+
+    gridLayout->addWidget(_mnemonicsLabel, 5, 1, 1, 4);
+    gridLayout->addWidget(_mnemonicsMode, 6, 1, 1, 4);
+    gridLayout->addWidget(_windowDragLabel, 7, 1, 1, 4);
+    gridLayout->addWidget(_windowDragMode, 8, 1, 1, 4);
+    gridLayout->addItem(verticalSpacer, 9, 1, 1, 4);
+
+
+
     // load setup from configData
     load();
 
@@ -45,7 +81,6 @@ StyleConfig::StyleConfig(QWidget *parent)
     connect(_scrollBarAddLineButtons, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()));
     connect(_scrollBarSubLineButtons, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()));
     connect(_windowDragMode, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()));
-    connect(_menuOpacity, &QAbstractSlider::valueChanged, this, &StyleConfig::updateChanged);
 }
 
 //__________________________________________________________________
@@ -63,14 +98,13 @@ void StyleConfig::save()
     StyleConfigData::setScrollBarAddLineButtons(_scrollBarAddLineButtons->currentIndex());
     StyleConfigData::setScrollBarSubLineButtons(_scrollBarSubLineButtons->currentIndex());
     StyleConfigData::setWindowDragMode(_windowDragMode->currentIndex());
-    StyleConfigData::setMenuOpacity(_menuOpacity->value());
 
     StyleConfigData::self()->save();
 
 #if HAVE_QTDBUS
     // emit dbus signal
     QDBusMessage message(
-        QDBusMessage::createSignal(QStringLiteral("/BreezeStyle"), QStringLiteral("org.kde.Breeze.Style"), QStringLiteral("reparseConfiguration")));
+        QDBusMessage::createSignal(QStringLiteral("/HumanQtStyle"), QStringLiteral("org.kde.HumanQt.Style"), QStringLiteral("reparseConfiguration")));
     QDBusConnection::sessionBus().send(message);
 #endif
 }
@@ -121,8 +155,6 @@ void StyleConfig::updateChanged()
         modified = true;
     } else if (_windowDragMode->currentIndex() != StyleConfigData::windowDragMode()) {
         modified = true;
-    } else if (_menuOpacity->value() != StyleConfigData::menuOpacity()) {
-        modified = true;
     }
     emit changed(modified);
 }
@@ -142,7 +174,6 @@ void StyleConfig::load()
     _scrollBarAddLineButtons->setCurrentIndex(StyleConfigData::scrollBarAddLineButtons());
     _scrollBarSubLineButtons->setCurrentIndex(StyleConfigData::scrollBarSubLineButtons());
     _windowDragMode->setCurrentIndex(StyleConfigData::windowDragMode());
-    _menuOpacity->setValue(StyleConfigData::menuOpacity());
 }
 
 }

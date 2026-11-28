@@ -22,13 +22,12 @@ int main(int argc, char *argv[])
     KLocalizedString::setApplicationDomain("breeze_style_config");
 
     QApplication app(argc, argv);
-    app.setApplicationName(i18n("Breeze Settings"));
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("breeze-settings")));
+    app.setApplicationName(i18n("HumanQt Settings"));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("preferences-desktop-theme")));
 
     KCMultiDialog dialog;
-    dialog.setWindowTitle(i18n("Breeze Settings"));
-    dialog.addModule(KPluginMetaData(QStringLiteral("kstyle_config/breezestyleconfig")));
-    dialog.addModule(KPluginMetaData(QStringLiteral("org.kde.kdecoration3.kcm/kcm_breezedecoration.so")));
+    dialog.setWindowTitle(i18n("HumanQt Settings"));
+    dialog.addModule(KPluginMetaData(QStringLiteral("kstyle_config/humanqtstyleconfig")));
     dialog.show();
 
     const auto children = dialog.findChildren<QAbstractScrollArea *>();

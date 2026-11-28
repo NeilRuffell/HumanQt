@@ -8,3 +8,9 @@ CMakeLists.txt.user*
 /cmake-build*
 .cache
 .vscode
+
+# HumanQt development exclusions
+build/
+/test-plugins/
+*.bak*
+*.pre-human*

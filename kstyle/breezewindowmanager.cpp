@@ -9,6 +9,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later OR MIT
  */
 
+// HumanQt R46: application-type-safe access.
+#include <QCoreApplication>
+#include <QGuiApplication>
+
 #include "breezewindowmanager.h"
 #include "breezehelper.h"
 #include "breezepropertynames.h"
@@ -116,7 +120,7 @@ protected:
         the mouse press that triggered the drag. Note that it triggers a resetDrag
         */
         QMouseEvent mouseEvent(QEvent::MouseButtonRelease, _parent->_dragPoint, QCursor::pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-        qApp->sendEvent(_parent->_target.data(), &mouseEvent);
+        QCoreApplication::sendEvent(_parent->_target.data(), &mouseEvent);
 
         return false;
     }
@@ -132,7 +136,7 @@ WindowManager::WindowManager()
 {
     // install application wise event filter
     _appEventFilter = new AppEventFilter(this);
-    qApp->installEventFilter(_appEventFilter);
+    QCoreApplication::instance()->installEventFilter(_appEventFilter);
 }
 
 //_____________________________________________________________
@@ -380,7 +384,7 @@ bool WindowManager::mousePressEvent(QObject *object, QEvent *event)
                                 Qt::LeftButton,
                                 Qt::NoModifier);
     localMouseEvent.setTimestamp(mouseEvent->timestamp());
-    qApp->sendEvent(child, &localMouseEvent);
+    QCoreApplication::sendEvent(child, &localMouseEvent);
 
     // never eat event
     return false;
@@ -527,7 +531,7 @@ bool WindowManager::isBlackListed(QWidget *widget)
     }
 
     // list-based blacklisted widgets
-    const auto appName(qApp->applicationName());
+    const auto appName(QCoreApplication::applicationName());
     for (const ExceptionId &id : std::as_const(_blackList)) {
         if (!id.appName().isEmpty() && id.appName() != appName) {
             continue;
@@ -549,7 +553,7 @@ bool WindowManager::isBlackListed(QWidget *widget)
 //_____________________________________________________________
 bool WindowManager::isWhiteListed(QWidget *widget) const
 {
-    const auto appName(qApp->applicationName());
+    const auto appName(QCoreApplication::applicationName());
     for (const ExceptionId &id : std::as_const(_whiteList)) {
         if (!(id.appName().isEmpty() || id.appName() == appName)) {
             continue;

@@ -1,3 +1,7 @@
+// HumanQt R46: application-type-safe access.
+#include <QCoreApplication>
+#include <QGuiApplication>
+
 #include "breezetoolsareamanager.h"
 #include "breezepropertynames.h"
 
@@ -36,8 +40,8 @@ ToolsAreaManager::ToolsAreaManager()
 {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QString path;
-    if (qApp && qApp->property(colorProperty).isValid()) {
-        path = qApp->property(colorProperty).toString();
+    if (QCoreApplication::instance() && QCoreApplication::instance()->property(colorProperty).isValid()) {
+        path = QCoreApplication::instance()->property(colorProperty).toString();
     }
     recreateConfigWatcher(path);
 #endif
@@ -173,8 +177,8 @@ void ToolsAreaManager::tryUnregisterToolBar(QPointer<const QMainWindow> window, 
 void ToolsAreaManager::configUpdated()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    if (qApp->property(colorProperty).isValid()) {
-        const auto colorSchemePath = qApp->property(colorProperty).toString();
+    if (QCoreApplication::instance()->property(colorProperty).isValid()) {
+        const auto colorSchemePath = QCoreApplication::instance()->property(colorProperty).toString();
 #ifdef Q_OS_WIN
         // If no color scheme is set and high-contrast is active then use the system colors
         if (colorSchemePath.isEmpty() && isHighContrastModeActive()) {
@@ -203,7 +207,7 @@ void ToolsAreaManager::configUpdated()
     auto disabled = KColorScheme(QPalette::Disabled, KColorScheme::Header, _config);
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    _palette = qApp->palette();
+    _palette = QGuiApplication::palette();
 #else
     _palette = KColorScheme::createApplicationPalette(_config);
 #endif
@@ -237,7 +241,7 @@ bool AppListener::eventFilter(QObject *watched, QEvent *event)
     Q_ASSERT(watched);
     Q_ASSERT(event);
 
-    if (watched != qApp) {
+    if (watched != QCoreApplication::instance()) {
         return false;
     }
 
@@ -250,8 +254,8 @@ bool AppListener::eventFilter(QObject *watched, QEvent *event)
         auto ev = static_cast<QDynamicPropertyChangeEvent *>(event);
         if (ev->propertyName() == colorProperty) {
             QString path;
-            if (qApp && qApp->property(colorProperty).isValid()) {
-                path = qApp->property(colorProperty).toString();
+            if (QCoreApplication::instance() && QCoreApplication::instance()->property(colorProperty).isValid()) {
+                path = QCoreApplication::instance()->property(colorProperty).toString();
             }
             manager->recreateConfigWatcher(path);
             manager->configUpdated();

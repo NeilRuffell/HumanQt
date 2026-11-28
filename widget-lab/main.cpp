@@ -1,5 +1,66 @@
 #include <QtWidgets>
 
+#include <QPainter>
+
+class HumanQtMenuProbe : public QWidget
+{
+public:
+    HumanQtMenuProbe() { setMinimumHeight(200); }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        QStyleOptionMenuItem opt;
+        opt.initFrom(this);
+        opt.font = font();
+        opt.fontMetrics = fontMetrics();
+        opt.menuHasCheckableItems = true;
+        opt.menuRect = QRect(0, 32, width(), 160);
+        opt.rect = QRect(0, 0, width(), 30);
+        opt.state = QStyle::State_Enabled | QStyle::State_Selected;
+        opt.text = "Non-QMenuBar selected item";
+
+        style()->drawControl(
+            QStyle::CE_MenuBarItem, &opt, &painter, this);
+
+        for (int i = 0; i < 4; ++i) {
+            opt.rect = QRect(0, 36 + i * 36, width(), 34);
+
+            opt.menuItemType = i == 3
+                ? QStyleOptionMenuItem::SubMenu
+                : QStyleOptionMenuItem::Normal;
+
+            opt.checkType = i == 0
+                ? QStyleOptionMenuItem::NonExclusive
+                : i == 1
+                    ? QStyleOptionMenuItem::Exclusive
+                    : QStyleOptionMenuItem::NotCheckable;
+
+            opt.checked = i < 2;
+            opt.state = QStyle::State_Enabled;
+
+            if (i == 0 || i == 3)
+                opt.state |= QStyle::State_Selected;
+
+            if (i == 2)
+                opt.state = QStyle::State_None;
+
+            const QStringList labels = {
+                "Selected checked item",
+                "Checked radio item",
+                "Disabled item",
+                "Selected submenu"
+            };
+
+            opt.text = labels[i];
+
+            style()->drawControl(
+                QStyle::CE_MenuItem, &opt, &painter, this);
+        }
+    }
+};
+
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
@@ -156,6 +217,747 @@ int main(int argc, char **argv)
         .repeated(30)
     );
     tabs->addTab(editor, "Text Editor");
+
+
+    auto *verticalSplit = new QSplitter(Qt::Vertical);
+    auto *horizontalSplit = new QSplitter(Qt::Horizontal);
+
+    auto *branches = new QTreeWidget;
+    branches->setHeaderLabel("Expandable items");
+
+    for (int i = 1; i <= 4; ++i) {
+        auto *parent = new QTreeWidgetItem(
+            branches, {QString("Group %1").arg(i)}
+        );
+
+        for (int j = 1; j <= 3; ++j) {
+            new QTreeWidgetItem(
+                parent, {QString("Child %1").arg(j)}
+            );
+        }
+    }
+
+    branches->topLevelItem(0)->setExpanded(true);
+
+    horizontalSplit->addWidget(branches);
+    horizontalSplit->addWidget(
+        new QTextEdit("Horizontal splitter test")
+    );
+
+    verticalSplit->addWidget(horizontalSplit);
+    verticalSplit->addWidget(
+        new QTextEdit("Vertical splitter test")
+    );
+
+    tabs->addTab(verticalSplit, "Splitters");
+
+    auto *notebooks = new QWidget;
+    auto *notebookLayout = new QGridLayout(notebooks);
+
+    const auto addNotebook = [&](QTabWidget::TabPosition position,
+                                 int row, int column) {
+        auto *book = new QTabWidget;
+        book->setTabPosition(position);
+        book->setTabsClosable(true);
+
+        for (int i = 0; i < 4; ++i) {
+            book->addTab(new QWidget, QString("T%1").arg(i + 1));
+        }
+
+        for (int i = 0; i < 2; ++i) {
+            book->tabBar()->setTabButton(i, QTabBar::LeftSide, nullptr);
+            book->tabBar()->setTabButton(i, QTabBar::RightSide, nullptr);
+        }
+
+        QObject::connect(book, &QTabWidget::tabCloseRequested,
+                         book, [book](int index) {
+            QWidget *page = book->widget(index);
+            book->removeTab(index);
+            page->deleteLater();
+        });
+
+        notebookLayout->addWidget(book, row, column);
+    };
+
+    addNotebook(QTabWidget::North, 0, 0);
+    addNotebook(QTabWidget::South, 0, 1);
+    addNotebook(QTabWidget::West, 1, 0);
+    addNotebook(QTabWidget::East, 1, 1);
+
+    tabs->addTab(notebooks, "Notebooks");
+
+
+    // Human item-view and embedded-control test coverage.
+    auto *tableTests = new QTabWidget;
+
+    const QStringList headings = {
+        "ID", "Check", "Radio", "Text", "Progress"
+    };
+
+    const auto makeRadio = [](int row) {
+        auto *container = new QWidget;
+        auto *layout = new QHBoxLayout(container);
+        layout->setContentsMargins(0, 0, 0, 0);
+
+        auto *radio = new QRadioButton;
+        radio->setAutoExclusive(false);
+        radio->setChecked(row % 2 != 0);
+
+        layout->addWidget(radio, 0, Qt::AlignCenter);
+        return container;
+    };
+
+    const auto makeProgress = [](int row) {
+        auto *progress = new QProgressBar;
+        progress->setRange(0, 100);
+        progress->setValue(row * 10);
+        progress->setTextVisible(true);
+        return progress;
+    };
+
+    // GtkTreeView equivalent.
+    auto *indicatorTree = new QTreeWidget;
+    indicatorTree->setHeaderLabels(headings);
+    indicatorTree->setRootIsDecorated(false);
+    indicatorTree->setAlternatingRowColors(true);
+    indicatorTree->setSelectionBehavior(
+        QAbstractItemView::SelectRows
+    );
+
+    for (int row = 0; row < 11; ++row) {
+        auto *item = new QTreeWidgetItem(indicatorTree);
+
+        item->setData(0, Qt::DisplayRole, row + 1);
+        item->setCheckState(1,
+            row % 2 ? Qt::Checked : Qt::Unchecked);
+        item->setText(3,
+            QString("Text %1").arg(row + 1));
+
+        indicatorTree->setItemWidget(
+            item, 2, makeRadio(row));
+        indicatorTree->setItemWidget(
+            item, 4, makeProgress(row));
+    }
+
+    for (int column = 0; column < 3; ++column) {
+        indicatorTree->header()->setSectionResizeMode(
+            column, QHeaderView::ResizeToContents);
+    }
+
+    indicatorTree->header()->setSectionResizeMode(
+        3, QHeaderView::Stretch);
+    indicatorTree->header()->setSectionResizeMode(
+        4, QHeaderView::Stretch);
+
+    indicatorTree->setSortingEnabled(true);
+    indicatorTree->sortItems(0, Qt::AscendingOrder);
+
+    tableTests->addTab(indicatorTree, "Tree View");
+
+    // Native Qt table-view comparison.
+    auto *indicatorTable = new QTableWidget(11, 5);
+    indicatorTable->setHorizontalHeaderLabels(headings);
+    indicatorTable->setAlternatingRowColors(true);
+    indicatorTable->setSelectionBehavior(
+        QAbstractItemView::SelectRows
+    );
+
+    for (int row = 0; row < 11; ++row) {
+        auto *number = new QTableWidgetItem;
+        number->setData(Qt::DisplayRole, row + 1);
+        indicatorTable->setItem(row, 0, number);
+
+        auto *check = new QTableWidgetItem;
+        check->setCheckState(
+            row % 2 ? Qt::Checked : Qt::Unchecked);
+        indicatorTable->setItem(row, 1, check);
+
+        indicatorTable->setCellWidget(
+            row, 2, makeRadio(row));
+
+        indicatorTable->setItem(row, 3,
+            new QTableWidgetItem(
+                QString("Text %1").arg(row + 1)));
+
+        indicatorTable->setCellWidget(
+            row, 4, makeProgress(row));
+    }
+
+    for (int column = 0; column < 3; ++column) {
+        indicatorTable->horizontalHeader()->setSectionResizeMode(
+            column, QHeaderView::ResizeToContents);
+    }
+
+    indicatorTable->horizontalHeader()->setSectionResizeMode(
+        3, QHeaderView::Stretch);
+    indicatorTable->horizontalHeader()->setSectionResizeMode(
+        4, QHeaderView::Stretch);
+
+    indicatorTable->setSortingEnabled(true);
+    indicatorTable->sortItems(0, Qt::AscendingOrder);
+
+    tableTests->addTab(indicatorTable, "Table View");
+    tabs->addTab(tableTests, "Tables");
+
+    // Comprehensive native range-control test coverage.
+    auto *rangeTests = new QWidget;
+    auto *rangeGrid = new QGridLayout(rangeTests);
+
+    auto *horizontalRanges = new QGroupBox("Horizontal");
+    auto *horizontalForm = new QFormLayout(horizontalRanges);
+    horizontalForm->setFieldGrowthPolicy(
+        QFormLayout::AllNonFixedFieldsGrow);
+
+    const auto makeRangeSlider = [](
+        Qt::Orientation orientation,
+        QSlider::TickPosition ticks,
+        bool inverted, bool enabled) {
+
+        auto *slider = new QSlider(orientation);
+        slider->setRange(0, 100);
+        slider->setValue(40);
+        slider->setTickInterval(10);
+        slider->setTickPosition(ticks);
+        slider->setInvertedAppearance(inverted);
+        slider->setEnabled(enabled);
+
+        return slider;
+    };
+
+    const auto makeRangeProgress = [](
+        Qt::Orientation orientation,
+        bool inverted, bool busy, bool enabled) {
+
+        auto *bar = new QProgressBar;
+        bar->setOrientation(orientation);
+        bar->setInvertedAppearance(inverted);
+        bar->setEnabled(enabled);
+
+        if (busy) {
+            bar->setRange(0, 0);
+        } else {
+            bar->setRange(0, 100);
+            bar->setValue(40);
+        }
+
+        return bar;
+    };
+
+    const auto makeRangeScroll = [](
+        Qt::Orientation orientation, bool inverted) {
+
+        auto *scroll = new QScrollBar(orientation);
+
+        if (orientation == Qt::Horizontal) {
+            scroll->setSizePolicy(
+                QSizePolicy::Expanding, QSizePolicy::Fixed);
+        }
+
+        scroll->setRange(0, 100);
+        scroll->setPageStep(20);
+        scroll->setValue(40);
+        scroll->setInvertedAppearance(inverted);
+
+        return scroll;
+    };
+
+    horizontalForm->addRow("Ticks above:",
+        makeRangeSlider(Qt::Horizontal,
+            QSlider::TicksAbove, false, true));
+
+    horizontalForm->addRow("Ticks below:",
+        makeRangeSlider(Qt::Horizontal,
+            QSlider::TicksBelow, false, true));
+
+    horizontalForm->addRow("Inverted:",
+        makeRangeSlider(Qt::Horizontal,
+            QSlider::TicksBothSides, true, true));
+
+    horizontalForm->addRow("Disabled:",
+        makeRangeSlider(Qt::Horizontal,
+            QSlider::TicksBelow, false, false));
+
+    horizontalForm->addRow("Progress:",
+        makeRangeProgress(Qt::Horizontal,
+            false, false, true));
+
+    horizontalForm->addRow("Inverted:",
+        makeRangeProgress(Qt::Horizontal,
+            true, false, true));
+
+    horizontalForm->addRow("Busy:",
+        makeRangeProgress(Qt::Horizontal,
+            false, true, true));
+
+    horizontalForm->addRow("Disabled:",
+        makeRangeProgress(Qt::Horizontal,
+            false, false, false));
+
+    horizontalForm->addRow("Scrollbar:",
+        makeRangeScroll(Qt::Horizontal, false));
+
+    horizontalForm->addRow("Inverted:",
+        makeRangeScroll(Qt::Horizontal, true));
+
+    const auto makeVerticalGroup = [](
+        const QString &title) {
+
+        auto *group = new QGroupBox(title);
+        new QGridLayout(group);
+        return group;
+    };
+
+    const auto addVerticalControl = [](
+        QGroupBox *group, int column,
+        QWidget *control, const QString &label) {
+
+        auto *grid = qobject_cast<QGridLayout *>(
+            group->layout());
+
+        control->setMinimumHeight(150);
+
+        auto *caption = new QLabel(label);
+        caption->setAlignment(Qt::AlignCenter);
+        caption->setWordWrap(true);
+
+        grid->addWidget(control, 0, column,
+                        Qt::AlignHCenter);
+        grid->addWidget(caption, 1, column);
+        grid->setRowStretch(0, 1);
+    };
+
+    auto *verticalSliders = makeVerticalGroup("Vertical sliders");
+
+    addVerticalControl(verticalSliders, 0,
+        makeRangeSlider(Qt::Vertical,
+            QSlider::TicksLeft, false, true),
+        "Left");
+
+    addVerticalControl(verticalSliders, 1,
+        makeRangeSlider(Qt::Vertical,
+            QSlider::TicksRight, false, true),
+        "Right");
+
+    addVerticalControl(verticalSliders, 2,
+        makeRangeSlider(Qt::Vertical,
+            QSlider::TicksBothSides, true, true),
+        "Inverted");
+
+    addVerticalControl(verticalSliders, 3,
+        makeRangeSlider(Qt::Vertical,
+            QSlider::TicksBothSides, false, false),
+        "Disabled");
+
+    auto *verticalProgress =
+        makeVerticalGroup("Vertical progress");
+
+    for (int i = 0; i < 4; ++i) {
+        auto *bar = makeRangeProgress(
+            Qt::Vertical, i == 1, i == 2, i != 3);
+
+        bar->setTextVisible(false);
+
+        const QStringList labels = {
+            "Normal", "Inverted", "Busy", "Disabled"
+        };
+
+        addVerticalControl(
+            verticalProgress, i, bar, labels.at(i));
+    }
+
+    auto *verticalScroll =
+        makeVerticalGroup("Vertical scrollbars");
+
+    addVerticalControl(verticalScroll, 0,
+        makeRangeScroll(Qt::Vertical, false),
+        "Normal");
+
+    addVerticalControl(verticalScroll, 1,
+        makeRangeScroll(Qt::Vertical, true),
+        "Inverted");
+
+    rangeGrid->addWidget(horizontalRanges, 0, 0, 1, 3);
+    rangeGrid->addWidget(verticalSliders, 1, 0);
+    rangeGrid->addWidget(verticalProgress, 1, 1);
+    rangeGrid->addWidget(verticalScroll, 1, 2);
+    rangeGrid->setRowStretch(1, 1);
+
+    tabs->addTab(rangeTests, "Ranges");
+
+    // Miscellaneous Human widget coverage.
+    auto *misc = new QWidget;
+    auto *miscLayout = new QVBoxLayout(misc);
+
+    // Frame variants.
+    auto *frames = new QGroupBox("Frame variants");
+    auto *frameGrid = new QGridLayout(frames);
+
+    const auto addFrame = [&](
+        int column, const QString &name,
+        QFrame::Shape shape, QFrame::Shadow shadow) {
+
+        auto *frame = new QFrame;
+        frame->setFrameShape(shape);
+        frame->setFrameShadow(shadow);
+        frame->setLineWidth(1);
+        frame->setMinimumHeight(60);
+
+        frameGrid->addWidget(new QLabel(name), 0, column);
+        frameGrid->addWidget(frame, 1, column);
+    };
+
+    addFrame(0, "Sunken", QFrame::Panel, QFrame::Sunken);
+    addFrame(1, "Raised", QFrame::Panel, QFrame::Raised);
+    addFrame(2, "Etched in", QFrame::Box, QFrame::Sunken);
+    addFrame(3, "Etched out", QFrame::Box, QFrame::Raised);
+
+    miscLayout->addWidget(frames);
+
+    // Checkable and disabled group boxes.
+    auto *groups = new QHBoxLayout;
+
+    for (int i = 0; i < 3; ++i) {
+
+        const QStringList names = {
+            "Checked group",
+            "Unchecked group",
+            "Disabled group"
+        };
+
+        auto *group = new QGroupBox(names.at(i));
+        group->setCheckable(true);
+        group->setChecked(i != 1);
+        group->setEnabled(i != 2);
+
+        auto *groupLayout = new QVBoxLayout(group);
+        groupLayout->addWidget(new QLineEdit("Text entry"));
+        groupLayout->addWidget(new QPushButton("Button"));
+
+        groups->addWidget(group);
+    }
+
+    miscLayout->addLayout(groups);
+
+    // Menu states using genuine native actions.
+    auto *stateMenu = window.menuBar()->addMenu("&States");
+
+    auto *openAction = stateMenu->addAction(
+        QIcon::fromTheme("document-open"), "Open example");
+
+    openAction->setShortcut(QKeySequence("Ctrl+O"));
+
+    auto *disabledAction = stateMenu->addAction(
+        QIcon::fromTheme("document-save"), "Disabled action");
+
+    disabledAction->setEnabled(false);
+
+    stateMenu->addSeparator();
+
+    auto *menuCheck = stateMenu->addAction("Checked option");
+    menuCheck->setCheckable(true);
+    menuCheck->setChecked(true);
+
+    auto *menuUnchecked = stateMenu->addAction("Unchecked option");
+    menuUnchecked->setCheckable(true);
+
+    stateMenu->addSeparator();
+
+    auto *radioActions = new QActionGroup(stateMenu);
+    radioActions->setExclusive(true);
+
+    for (int i = 0; i < 2; ++i) {
+        auto *action = stateMenu->addAction(
+            QString("Radio option %1").arg(i + 1));
+
+        action->setCheckable(true);
+        radioActions->addAction(action);
+        action->setChecked(i == 0);
+    }
+
+    stateMenu->addSeparator();
+
+    auto *submenu = stateMenu->addMenu("Submenu");
+    submenu->addAction("First item");
+    submenu->addAction("Second item");
+
+    // Toolbar states.
+    auto *toolGroup = new QGroupBox("Toolbar states");
+    auto *toolLayout = new QVBoxLayout(toolGroup);
+    auto *testToolbar = new QToolBar;
+
+    testToolbar->addAction(
+        QIcon::fromTheme("document-new"), "Normal");
+
+    auto *toolToggle = testToolbar->addAction(
+        QIcon::fromTheme("list-add"), "Checked");
+
+    toolToggle->setCheckable(true);
+    toolToggle->setChecked(true);
+
+    auto *toolDisabled = testToolbar->addAction(
+        QIcon::fromTheme("list-remove"), "Disabled");
+
+    toolDisabled->setEnabled(false);
+
+    testToolbar->addSeparator();
+
+    auto *splitButton = new QToolButton;
+    splitButton->setDefaultAction(openAction);
+    splitButton->setMenu(stateMenu);
+    splitButton->setPopupMode(QToolButton::MenuButtonPopup);
+    testToolbar->addWidget(splitButton);
+
+    toolLayout->addWidget(testToolbar);
+    miscLayout->addWidget(toolGroup);
+
+    // Link and label states.
+    auto *links = new QGroupBox("Links and labels");
+    auto *linkLayout = new QHBoxLayout(links);
+
+    for (int i = 0; i < 2; ++i) {
+        auto *link = new QLabel(
+            "<a href='example'>Link button</a>");
+
+        link->setTextInteractionFlags(
+            Qt::LinksAccessibleByMouse |
+            Qt::LinksAccessibleByKeyboard);
+
+        link->setEnabled(i == 0);
+
+        if (!link->isEnabled()) {
+            const QColor disabledColor = link->palette().color(
+                QPalette::Disabled, QPalette::WindowText);
+
+            link->setText(
+                QString("<a href='example' style='color:%1'>"
+                        "Link button</a>")
+                    .arg(disabledColor.name()));
+        }
+
+        linkLayout->addWidget(link);
+    }
+
+    miscLayout->addWidget(links);
+    miscLayout->addStretch();
+
+    tabs->addTab(misc, "Miscellaneous");
+
+    // Native dock-widget interaction tests.
+    auto *dockTests = new QMainWindow(tabs);
+    dockTests->setWindowFlags(Qt::Widget);
+    dockTests->setDockNestingEnabled(true);
+
+    dockTests->setCentralWidget(
+        new QTextEdit("Central workspace"));
+
+    auto *leftDock = new QDockWidget(
+        "Side panel", dockTests);
+
+    leftDock->setObjectName("HumanQtTestSideDock");
+    leftDock->setWidget(new QTextEdit("Side panel content"));
+    leftDock->setMinimumWidth(120);
+
+    auto *bottomDock = new QDockWidget(
+        "Bottom panel", dockTests);
+
+    bottomDock->setObjectName("HumanQtTestBottomDock");
+    bottomDock->setWidget(new QTextEdit("Bottom panel content"));
+    bottomDock->setMinimumHeight(100);
+
+    dockTests->addDockWidget(
+        Qt::LeftDockWidgetArea, leftDock);
+
+    dockTests->addDockWidget(
+        Qt::BottomDockWidgetArea, bottomDock);
+
+    auto *dockToolbar = dockTests->addToolBar("Dock controls");
+
+    dockToolbar->addAction(leftDock->toggleViewAction());
+    dockToolbar->addAction(bottomDock->toggleViewAction());
+
+    tabs->addTab(dockTests, "Dock Panels");
+
+    auto *advanced = new QWidget;
+    advanced->setObjectName("HumanQtAdvancedTests");
+    auto *advancedLayout = new QVBoxLayout(advanced);
+
+    auto *dialGroup = new QGroupBox("Dial controls");
+    auto *dialLayout = new QHBoxLayout(dialGroup);
+
+    const QStringList labels = {
+        "Normal", "Wrapping", "Inverted", "Disabled"
+    };
+
+    for (int i = 0; i < 4; ++i) {
+        auto *column = new QVBoxLayout;
+        auto *dial = new QDial;
+
+        dial->setRange(0, 100);
+        dial->setValue(40);
+        dial->setFixedSize(100, 100);
+        dial->setWrapping(i == 1);
+        dial->setInvertedAppearance(i == 2);
+        dial->setEnabled(i != 3);
+
+        column->addWidget(dial, 0, Qt::AlignCenter);
+
+        auto *label = new QLabel(labels[i]);
+        label->setAlignment(Qt::AlignCenter);
+        column->addWidget(label);
+
+        dialLayout->addLayout(column);
+    }
+
+    advancedLayout->addWidget(dialGroup);
+
+    auto *toolbox = new QToolBox;
+
+    for (int i = 1; i <= 3; ++i) {
+        auto *page = new QWidget;
+        auto *layout = new QVBoxLayout(page);
+
+        layout->addWidget(new QLabel(
+            QString("Toolbox page %1").arg(i)));
+
+        layout->addWidget(new QLineEdit);
+        layout->addWidget(new QPushButton("Test button"));
+        layout->addStretch();
+
+        toolbox->addItem(
+            page, QString("Section %1").arg(i));
+    }
+
+    toolbox->setItemEnabled(2, false);
+    advancedLayout->addWidget(toolbox);
+
+    tabs->addTab(advanced, "Advanced");
+
+    auto *fallback = new QWidget;
+    fallback->setObjectName("HumanQtFallbackTests");
+    auto *fallbackLayout = new QVBoxLayout(fallback);
+
+    auto *tools = new QGroupBox("Standalone tool buttons");
+    auto *toolsLayout = new QHBoxLayout(tools);
+
+    for (int i = 0; i < 5; ++i) {
+        auto *tool = new QToolButton;
+
+        const QStringList names = {
+            "Normal", "Checked", "Disabled",
+            "Split menu", "Auto raise"
+        };
+
+        tool->setText(names[i]);
+        tool->setCheckable(i == 1);
+        tool->setChecked(i == 1);
+        tool->setEnabled(i != 2);
+        tool->setAutoRaise(i == 4);
+
+        if (i == 3) {
+            auto *menu = new QMenu(tool);
+            menu->addAction("First option");
+            menu->addAction("Second option");
+            tool->setMenu(menu);
+            tool->setPopupMode(QToolButton::MenuButtonPopup);
+        }
+
+        toolsLayout->addWidget(tool);
+    }
+
+    fallbackLayout->addWidget(tools);
+
+    auto *popups = new QGroupBox("Native popup controls");
+    auto *popupLayout = new QFormLayout(popups);
+
+    for (bool editable : {false, true}) {
+        auto *combo = new QComboBox;
+        combo->setEditable(editable);
+        combo->addItems({
+            "First option", "Second option",
+            "Third option", "Fourth option"
+        });
+
+        popupLayout->addRow(
+            editable ? "Editable" : "Normal", combo);
+    }
+
+    fallbackLayout->addWidget(popups);
+    fallbackLayout->addStretch();
+
+    auto *menuProbeGroup =
+        new QGroupBox("Nonstandard menu rendering");
+
+    auto *menuProbeLayout =
+        new QVBoxLayout(menuProbeGroup);
+
+    menuProbeLayout->addWidget(new HumanQtMenuProbe);
+
+    fallbackLayout->insertWidget(
+        fallbackLayout->count() - 1, menuProbeGroup);
+
+    tabs->addTab(fallback, "Fallbacks");
+
+    auto *mdi = new QMdiArea;
+    mdi->setObjectName("HumanQtMdiTests");
+
+    for (int i = 0; i < 2; ++i) {
+        auto *editor = new QTextEdit(
+            QString("Internal window %1").arg(i + 1));
+
+        auto *sub = mdi->addSubWindow(editor);
+
+        sub->setWindowTitle(
+            QString("Document %1").arg(i + 1));
+
+        sub->resize(300, 220);
+        sub->move(20 + i * 100, 20 + i * 100);
+        sub->show();
+    }
+
+    tabs->addTab(mdi, "Internal Windows");
+
+    auto *edgeTests = new QWidget;
+    auto *edgeLayout = new QGridLayout(edgeTests);
+
+    const Qt::Edges edgeMasks[] = {
+        Qt::LeftEdge, Qt::RightEdge,
+        Qt::TopEdge, Qt::BottomEdge,
+        Qt::LeftEdge | Qt::RightEdge,
+        Qt::LeftEdge | Qt::RightEdge | Qt::TopEdge | Qt::BottomEdge
+    };
+
+    const QStringList edgeNames = {
+        "Left", "Right", "Top", "Bottom",
+        "Left + right", "All edges"
+    };
+
+    for (int i = 0; i < 6; ++i) {
+        auto *frame = new QFrame;
+
+        frame->setFrameStyle(
+            QFrame::StyledPanel | QFrame::Sunken);
+
+        frame->setProperty(
+            "_breeze_borders_sides",
+            QVariant::fromValue(edgeMasks[i]));
+
+        frame->setMinimumHeight(80);
+
+        auto *layout = new QVBoxLayout(frame);
+
+        layout->addWidget(
+            new QLabel(edgeNames[i]), 0, Qt::AlignCenter);
+
+        edgeLayout->addWidget(frame, i / 2, i % 2);
+    }
+
+    tabs->addTab(edgeTests, "Edges");
+
+
+
+
+
+
 
     window.statusBar()->showMessage(
         "Active style: " + app.style()->objectName()

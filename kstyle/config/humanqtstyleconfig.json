@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Configure the HumanQt application style",
+        "Icon": "preferences-desktop-theme",
+        "Name": "HumanQt Widget Style",
+        "ServiceTypes": [
+            "KCModule"
+        ]
+    },
+    "X-KDE-Keywords": "humanqt,human,widget,style",
+    "X-KDE-ParentApp": "kcontrol",
+    "X-KDE-Weight": 50
+}

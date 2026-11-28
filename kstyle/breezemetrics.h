@@ -65,7 +65,7 @@ struct Metrics {
 
     // spinbox
     static constexpr int SpinBox_FrameWidth = LineEdit_FrameWidth;
-    static constexpr int SpinBox_ArrowButtonWidth = 16;
+    static constexpr int SpinBox_ArrowButtonWidth = 14;
 
     // groupbox title margin
     static constexpr int GroupBox_TitleMarginWidth = 4;
@@ -94,7 +94,7 @@ struct Metrics {
     static constexpr int MenuBarItem_MarginHeight = 3;
 
     // scrollbars
-    static constexpr int ScrollBar_Extend = 16;
+    static constexpr int ScrollBar_Extend = 14;
     static constexpr int ScrollBar_SliderWidth = 14;
     static constexpr int ScrollBar_MinSliderHeight = 30;
     static constexpr int ScrollBar_NoButtonHeight = 3;
@@ -113,7 +113,7 @@ struct Metrics {
 
     // progressbars
     static constexpr int ProgressBar_BusyIndicatorSize = 14;
-    static constexpr int ProgressBar_Thickness = 14;
+    static constexpr int ProgressBar_Thickness = 23;
     static constexpr int ProgressBar_ItemSpacing = 4;
 
     // mdi title bar

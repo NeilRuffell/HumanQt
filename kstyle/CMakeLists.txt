@@ -79,6 +79,12 @@ target_link_libraries(breeze${QT_MAJOR_VERSION}
     Qt${QT_MAJOR_VERSION}::Widgets
 )
 
+# HumanQt R40: automatic Qt Quick style selection.
+if(QT_MAJOR_VERSION EQUAL 6)
+    find_package(Qt6 REQUIRED COMPONENTS QuickControls2)
+    target_link_libraries(breeze6 Qt6::QuickControls2)
+endif()
+
 if(HAVE_QTDBUS)
     target_link_libraries(breeze${QT_MAJOR_VERSION}
         Qt${QT_MAJOR_VERSION}::DBus
@@ -123,8 +129,8 @@ endif()
 
 ########### install files ###############
 install(TARGETS breeze${QT_MAJOR_VERSION}  DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)
-install(FILES breeze.themerc  DESTINATION  ${KDE_INSTALL_DATADIR}/kstyle/themes)
-install(FILES breeze.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
+install(FILES breeze.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes RENAME humanqt.themerc)
+install(FILES breeze.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR} RENAME humanqt.kcfg)
 
 ########### subdirectories ###############
 
