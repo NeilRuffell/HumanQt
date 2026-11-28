@@ -858,8 +858,15 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         return 0;
     case PM_MenuBarItemSpacing:
         return 0;
-    case PM_MenuDesktopFrameWidth:
+    case PM_MenuDesktopFrameWidth: {
+        // Optional per-menu safety inset for shells whose compositor
+        // constrains popups to the work area while Qt uses the full output.
+        // Keep the ordinary HumanQt menu metric unchanged.
+        if (qobject_cast<const QMenu *>(widget)) {
+            return qMax(0, widget->property("menuDesktopFrameWidth").toInt());
+        }
         return 0;
+    }
 
     // menu buttons
     case PM_MenuButtonIndicator:
