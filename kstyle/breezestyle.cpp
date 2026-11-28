@@ -712,9 +712,13 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // small icon size
     case PM_SmallIconSize: {
-        // HumanQt R55: compact GTK2-style menu icons.
-        if (qobject_cast<const QMenu *>(widget))
-            return 16;
+        // Compact GTK2 menu icons by default. A native menu may explicitly
+        // request its own icon size without changing other applications.
+        if (qobject_cast<const QMenu *>(widget)) {
+            bool ok = false;
+            const int requested = widget->property("menuIconSize").toInt(&ok);
+            return ok && requested >= 8 && requested <= 64 ? requested : 16;
+        }
 
         return ParentStyleClass::pixelMetric(metric, option, widget);
     }
