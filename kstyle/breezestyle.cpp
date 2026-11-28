@@ -6784,13 +6784,10 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
 
     const bool sunken(enabled && (state & State_Sunken));
 
-    const bool selected(
-        enabled && (state & State_Selected) &&
-        (!humanBar || sunken)
-    );
-
-    // HumanQt unified menu rendering.
-    const bool highlighted = selected || sunken;
+    // Human menu headings highlight only while pressed/open. Apply this
+    // to widgetless QStyle callers (including the KDE Qt Quick bridge)
+    // as well as real QMenuBar widgets.
+    const bool highlighted = sunken;
 
     painter->save();
     painter->setRenderHints(QPainter::Antialiasing);
@@ -6820,8 +6817,6 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
         } else {
             if (sunken) {
                 iconMode = QIcon::Selected;
-            } else if (selected) {
-                iconMode = QIcon::Active;
             } else {
                 iconMode = QIcon::Normal;
             }
