@@ -306,6 +306,63 @@ static QRect dialogNotebookRect(const QRect &rect)
     return rect.adjusted(horizontal, vertical, -horizontal, -vertical);
 }
 
+static bool isDialogNotebookFooter(const QDialogButtonBox *box)
+{
+    if (!box || box->orientation() != Qt::Horizontal) {
+        return false;
+    }
+
+    const auto *dialog = qobject_cast<const QDialog *>(box->window());
+    if (!dialog) {
+        return false;
+    }
+
+    for (auto *parent = box->parentWidget(); parent && parent != dialog; parent = parent->parentWidget()) {
+        if (qobject_cast<QTabWidget *>(parent)) {
+            return false;
+        }
+    }
+
+    for (const auto *book : dialog->findChildren<QTabWidget *>()) {
+        if (book->window() == dialog && usesDialogNotebook(book) && book->isVisibleTo(dialog) && book->tabBar()->isVisibleTo(book)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static void updateDialogNotebookFooterMargins(QDialogButtonBox *box, bool useNotebookMargins)
+{
+    static constexpr char savedMarginsKey[] = "_humanqt_dialogNotebookFooterMargins";
+    const auto savedMargins = box->property(savedMarginsKey);
+    const auto current = box->contentsMargins();
+    const auto notebookMargins = [](const QMargins &margins) {
+        constexpr int horizontal = Metrics::TabWidget_DialogHorizontalMargin;
+        constexpr int bottom = Metrics::TabWidget_DialogFooterBottomMargin;
+        return QMargins(qMax(horizontal, margins.left()), margins.top(), qMax(horizontal, margins.right()), qMax(bottom, margins.bottom()));
+    };
+
+    if (savedMargins.isValid()) {
+        const auto original = savedMargins.value<QMargins>();
+        if (current == notebookMargins(original)) {
+            if (!useNotebookMargins) {
+                box->setProperty(savedMarginsKey, QVariant());
+                box->setContentsMargins(original);
+            }
+            return;
+        }
+    }
+
+    const auto target = useNotebookMargins ? notebookMargins(current) : current;
+    if (target != current) {
+        box->setProperty(savedMarginsKey, QVariant::fromValue(current));
+        box->setContentsMargins(target);
+    } else if (savedMargins.isValid()) {
+        box->setProperty(savedMarginsKey, QVariant());
+    }
+}
+
 //______________________________________________________________
 Style::Style()
     : _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
@@ -512,8 +569,9 @@ void Style::polish(QWidget *widget)
 
     } else if (qobject_cast<QMainWindow *>(widget)) {
         widget->setAttribute(Qt::WA_StyledBackground);
-    } else if (qobject_cast<QDialogButtonBox *>(widget)) {
-        addEventFilter(widget);
+    } else if (auto *box = qobject_cast<QDialogButtonBox *>(widget)) {
+        updateDialogNotebookFooterMargins(box, isDialogNotebookFooter(box));
+        addEventFilter(box);
     } else if (auto *book = qobject_cast<QTabWidget *>(widget)) {
         addEventFilter(book);
         connect(book, &QTabWidget::currentChanged, this, [book] {
@@ -697,6 +755,10 @@ void Style::unpolish(QWidget *widget)
     }
     if (qobject_cast<QTabWidget *>(widget)) {
         disconnect(widget, nullptr, this, nullptr);
+    }
+    if (auto *box = qobject_cast<QDialogButtonBox *>(widget)) {
+        box->removeEventFilter(this);
+        updateDialogNotebookFooterMargins(box, false);
     }
 
     ParentStyleClass::unpolish(widget);
@@ -1969,11 +2031,8 @@ bool Style::eventFilter(QObject *object, QEvent *event)
                 painter.setClipRegion(static_cast<QPaintEvent *>(event)->region());
                 drawFrameTabWidgetPrimitive(&option, &painter, book);
             }
-        } else if (auto dialogButtonBox = qobject_cast<QDialogButtonBox *>(object)) {
-            if (widget->property(PropertyNames::forceFrame).toBool() || (widget->parentWidget() && widget->parentWidget()->inherits("KPageView"))) {
-                // QDialogButtonBox has no paintEvent
-                return eventFilterDialogButtonBox(dialogButtonBox, event);
-            }
+        } else if (auto *box = qobject_cast<QDialogButtonBox *>(object)) {
+            return eventFilterDialogButtonBox(box, event);
         } else if (widget->inherits("QAbstractScrollArea") || widget->inherits("KTextEditor::View")) {
             return eventFilterScrollArea(widget, event);
         } else if (widget->inherits("QComboBoxPrivateContainer")) {
@@ -1988,14 +2047,22 @@ bool Style::eventFilter(QObject *object, QEvent *event)
 //____________________________________________________________________________
 bool Style::eventFilterDialogButtonBox(QDialogButtonBox *widget, QEvent *event)
 {
-    if (event->type() == QEvent::Paint) {
-        if (!widget->property(PropertyNames::forceFrame).toBool()) {
-            const auto *window = widget->window();
-            for (const auto *book : window->findChildren<QTabWidget *>()) {
-                if (book->window() == window && usesDialogNotebook(book) && book->tabBar()->isVisible()) {
-                    return false;
-                }
-            }
+    switch (event->type()) {
+    case QEvent::StyleChange:
+    case QEvent::Show:
+    case QEvent::ParentChange:
+    case QEvent::ContentsRectChange:
+    case QEvent::LayoutRequest:
+        updateDialogNotebookFooterMargins(widget, widget->style() == this && isDialogNotebookFooter(widget));
+        break;
+    case QEvent::Paint: {
+        if (widget->style() != this) {
+            break;
+        }
+
+        const bool forceFrame = widget->property(PropertyNames::forceFrame).toBool();
+        if (!forceFrame && (!widget->parentWidget() || !widget->parentWidget()->inherits("KPageView") || isDialogNotebookFooter(widget))) {
+            break;
         }
 
         QPainter painter(widget);
@@ -2010,6 +2077,10 @@ bool Style::eventFilterDialogButtonBox(QDialogButtonBox *widget, QEvent *event)
         // define color and render
         const auto color(_helper->separatorColor(palette));
         _helper->renderSeparator(&painter, rect, color, false);
+        break;
+    }
+    default:
+        break;
     }
 
     return false;
@@ -4031,7 +4102,12 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize 
     }
 
     // finally add frame margins
-    return expandSize(size, Metrics::Frame_FrameWidth);
+    size = expandSize(size, Metrics::Frame_FrameWidth);
+    if (hasText && widget && isDialogNotebookFooter(qobject_cast<const QDialogButtonBox *>(widget->parentWidget()))) {
+        size = size.expandedTo(QSize(Metrics::TabWidget_DialogFooterButtonMinWidth, Metrics::TabWidget_DialogFooterButtonMinHeight));
+    }
+
+    return size;
 }
 
 //______________________________________________________________
