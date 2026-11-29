@@ -284,6 +284,32 @@ int main(int argc, char **argv)
     addNotebook(QTabWidget::West, 1, 0);
     addNotebook(QTabWidget::East, 1, 1);
 
+    auto *dialogTabs = new QPushButton("Open tabbed dialog");
+    QObject::connect(dialogTabs, &QPushButton::clicked, notebooks, [notebooks] {
+        QDialog dialog(notebooks);
+        dialog.setWindowTitle("Tabbed dialog");
+        auto *layout = new QVBoxLayout(&dialog);
+        layout->setContentsMargins(0, 0, 0, 0);
+
+        auto *book = new QTabWidget;
+        book->setDocumentMode(true);
+        book->tabBar()->setExpanding(true);
+        for (const auto &label : {"General", "Permissions", "Details"}) {
+            auto *page = new QWidget;
+            auto *form = new QFormLayout(page);
+            form->addRow("Name:", new QLineEdit(label));
+            book->addTab(page, label);
+        }
+        layout->addWidget(book);
+
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+        layout->addWidget(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        dialog.resize(440, 280);
+        dialog.exec();
+    });
+    notebookLayout->addWidget(dialogTabs, 2, 0, 1, 2);
+
     tabs->addTab(notebooks, "Notebooks");
 
 

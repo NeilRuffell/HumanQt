@@ -138,6 +138,9 @@ struct Metrics {
 
     // tab widget
     static constexpr int TabWidget_MarginWidth = 3;
+    static constexpr int TabWidget_DialogHorizontalMargin = 16;
+    static constexpr int TabWidget_DialogVerticalMargin = 12;
+    static constexpr int TabWidget_DialogPageMargin = 8;
 
     // toolbox
     static constexpr int ToolBox_TabMinWidth = 80;

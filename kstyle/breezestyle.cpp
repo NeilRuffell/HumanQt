@@ -68,6 +68,7 @@
 #include <QScrollBar>
 #include <QSplitterHandle>
 #include <QStackedLayout>
+#include <QTabWidget>
 #include <QTableView>
 #include <QTextBrowser>
 #include <QTextEdit>
@@ -281,6 +282,30 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option)
 
 namespace Breeze
 {
+static bool usesDialogNotebook(const QTabWidget *book)
+{
+    if (!book || !qobject_cast<const QDialog *>(book->window())) {
+        return false;
+    }
+
+    const auto *bar = book->tabBar();
+    return bar && !bar->tabsClosable() && !bar->isMovable();
+}
+
+static bool usesDialogNotebookTabBar(const QWidget *widget)
+{
+    const auto *bar = qobject_cast<const QTabBar *>(widget);
+    const auto *book = bar ? qobject_cast<const QTabWidget *>(bar->parentWidget()) : nullptr;
+    return usesDialogNotebook(book) && book->tabBar() == bar;
+}
+
+static QRect dialogNotebookRect(const QRect &rect)
+{
+    constexpr int horizontal = Metrics::TabWidget_DialogHorizontalMargin;
+    constexpr int vertical = Metrics::TabWidget_DialogVerticalMargin;
+    return rect.adjusted(horizontal, vertical, -horizontal, -vertical);
+}
+
 //______________________________________________________________
 Style::Style()
     : _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
@@ -489,6 +514,13 @@ void Style::polish(QWidget *widget)
         widget->setAttribute(Qt::WA_StyledBackground);
     } else if (qobject_cast<QDialogButtonBox *>(widget)) {
         addEventFilter(widget);
+    } else if (auto *book = qobject_cast<QTabWidget *>(widget)) {
+        addEventFilter(book);
+        connect(book, &QTabWidget::currentChanged, this, [book] {
+            if (usesDialogNotebook(book)) {
+                book->update();
+            }
+        });
     } else if (qobject_cast<QDialog *>(widget)) {
         widget->setAttribute(Qt::WA_StyledBackground);
     } else if (auto pushButton = qobject_cast<QPushButton *>(widget)) {
@@ -660,8 +692,11 @@ void Style::unpolish(QWidget *widget)
 
     // remove event filter
     if (qobject_cast<QAbstractScrollArea *>(widget) || qobject_cast<QDockWidget *>(widget) || qobject_cast<QMdiSubWindow *>(widget)
-        || widget->inherits("QComboBoxPrivateContainer")) {
+        || qobject_cast<QTabWidget *>(widget) || widget->inherits("QComboBoxPrivateContainer")) {
         widget->removeEventFilter(this);
+    }
+    if (qobject_cast<QTabWidget *>(widget)) {
+        disconnect(widget, nullptr, this, nullptr);
     }
 
     ParentStyleClass::unpolish(widget);
@@ -901,7 +936,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_TabBarBaseOverlap:
         return Metrics::TabBar_BaseOverlap;
     case PM_TabBarTabHSpace:
-        return 2 * Metrics::TabBar_TabMarginWidth;
+        return usesDialogNotebookTabBar(widget) ? 8 : 2 * Metrics::TabBar_TabMarginWidth;
     case PM_TabBarTabVSpace:
         return 2 * Metrics::TabBar_TabMarginHeight;
     case PM_TabCloseIndicatorWidth:
@@ -1920,6 +1955,20 @@ bool Style::eventFilter(QObject *object, QEvent *event)
 
         if (widget->objectName() == QLatin1String("KPageView::Search") || widget->objectName() == QLatin1String("KPageView::TitleWidget")) {
             return eventFilterPageViewHeader(widget, event);
+        } else if (auto *book = qobject_cast<QTabWidget *>(widget)) {
+            // Qt skips PE_FrameTabWidget in document mode, including fixed dialog tabs.
+            if (event->type() == QEvent::Paint && usesDialogNotebook(book) && book->documentMode() && book->tabBar()->isVisible()) {
+                QStyleOptionTabWidgetFrame option;
+                option.initFrom(book);
+                option.shape = book->tabBar()->shape();
+                option.tabBarRect = book->tabBar()->geometry();
+                option.tabBarSize = option.tabBarRect.size();
+                option.rect = tabWidgetTabPaneRect(&option, book);
+
+                QPainter painter(book);
+                painter.setClipRegion(static_cast<QPaintEvent *>(event)->region());
+                drawFrameTabWidgetPrimitive(&option, &painter, book);
+            }
         } else if (auto dialogButtonBox = qobject_cast<QDialogButtonBox *>(object)) {
             if (widget->property(PropertyNames::forceFrame).toBool() || (widget->parentWidget() && widget->parentWidget()->inherits("KPageView"))) {
                 // QDialogButtonBox has no paintEvent
@@ -1940,6 +1989,15 @@ bool Style::eventFilter(QObject *object, QEvent *event)
 bool Style::eventFilterDialogButtonBox(QDialogButtonBox *widget, QEvent *event)
 {
     if (event->type() == QEvent::Paint) {
+        if (!widget->property(PropertyNames::forceFrame).toBool()) {
+            const auto *window = widget->window();
+            for (const auto *book : window->findChildren<QTabWidget *>()) {
+                if (book->window() == window && usesDialogNotebook(book) && book->tabBar()->isVisible()) {
+                    return false;
+                }
+            }
+        }
+
         QPainter painter(widget);
         auto paintEvent = static_cast<QPaintEvent *>(event);
         painter.setClipRegion(paintEvent->region());
@@ -2797,6 +2855,27 @@ QRect Style::tabWidgetTabBarRect(const QStyleOption *option, const QWidget *widg
     // do nothing if tabbar is hidden
     const QSize tabBarSize(tabOption->tabBarSize);
 
+    if (usesDialogNotebook(tabWidget) && !tabBarSize.isEmpty()) {
+        const auto outer = dialogNotebookRect(option->rect);
+        const auto naturalSize = documentMode ? tabWidget->tabBar()->sizeHint() : tabBarSize;
+        const bool center = styleHint(SH_TabBar_Alignment, option, widget) == Qt::AlignCenter;
+
+        if (isVerticalTab(tabOption->shape)) {
+            const int length = qBound(0, naturalSize.height(), qMax(0, outer.height()));
+            const int offset = center ? (outer.height() - length) / 2 : 0;
+            const bool west = tabWidget->tabPosition() == QTabWidget::West;
+            const int x = west ? outer.left() : outer.right() - tabBarSize.width() + 1;
+            return QRect(x, outer.top() + offset, tabBarSize.width(), length);
+        }
+
+        const auto available = outer.adjusted(tabOption->leftCornerWidgetSize.width(), 0, -tabOption->rightCornerWidgetSize.width(), 0);
+        const int length = qBound(0, naturalSize.width(), qMax(0, available.width()));
+        const int offset = center ? (available.width() - length) / 2 : 0;
+        const bool north = tabWidget->tabPosition() == QTabWidget::North;
+        const int y = north ? outer.top() : outer.bottom() - tabBarSize.height() + 1;
+        return visualRect(option, QRect(available.left() + offset, y, length, tabBarSize.height()));
+    }
+
     auto rect(option->rect);
     QRect tabBarRect(QPoint(0, 0), tabBarSize);
 
@@ -2879,6 +2958,10 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
     }
     const auto rect = tabWidgetTabPaneRect(option, widget);
 
+    if (usesDialogNotebook(qobject_cast<const QTabWidget *>(widget))) {
+        return insideMargin(rect, Metrics::TabWidget_DialogPageMargin);
+    }
+
     const bool documentMode(tabOption->lineWidth == 0);
     if (documentMode) {
         // add margin only to the relevant side
@@ -2909,7 +2992,7 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
 }
 
 //____________________________________________________________________
-QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) const
+QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *widget) const
 {
     const auto tabOption = qstyleoption_cast<const QStyleOptionTabWidgetFrame *>(option);
     if (!tabOption || tabOption->tabBarSize.isEmpty()) {
@@ -2919,7 +3002,7 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
     const int overlap = Metrics::TabBar_BaseOverlap - 1;
     const QSize tabBarSize(tabOption->tabBarSize - QSize(overlap, overlap));
 
-    auto rect(option->rect);
+    auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect) : option->rect;
     switch (tabOption->shape) {
     case QTabBar::RoundedNorth:
     case QTabBar::TriangularNorth:
@@ -2949,7 +3032,7 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
 }
 
 //____________________________________________________________________
-QRect Style::tabWidgetCornerRect(SubElement element, const QStyleOption *option, const QWidget *) const
+QRect Style::tabWidgetCornerRect(SubElement element, const QStyleOption *option, const QWidget *widget) const
 {
     // cast option and check
     const auto tabOption = qstyleoption_cast<const QStyleOptionTabWidgetFrame *>(option);
@@ -2969,7 +3052,7 @@ QRect Style::tabWidgetCornerRect(SubElement element, const QStyleOption *option,
         return QRect();
     }
 
-    const auto rect(option->rect);
+    const auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect) : option->rect;
     QRect cornerRect;
     switch (element) {
     case SE_TabWidgetLeftCorner:
@@ -4177,6 +4260,12 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
         return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
     }
 
+    if (const auto *book = qobject_cast<const QTabWidget *>(widget); usesDialogNotebook(book) && !book->tabBar()->isHidden()) {
+        constexpr int horizontal = Metrics::TabWidget_DialogHorizontalMargin + Metrics::TabWidget_DialogPageMargin;
+        constexpr int vertical = Metrics::TabWidget_DialogVerticalMargin + Metrics::TabWidget_DialogPageMargin;
+        return expandSize(contentsSize, horizontal, vertical);
+    }
+
     // try to find direct children of type QTabBar and QStackedWidget
     // this is needed in order to add TabWidget margins only if they are necessary around tabWidget content, not the tabbar
     if (!widget) {
@@ -4234,6 +4323,10 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
 
     // compare to minimum size
     const bool verticalTabs(tabOption && isVerticalTab(tabOption));
+
+    if (!verticalTabs && usesDialogNotebookTabBar(widget)) {
+        return contentsSize.expandedTo(QSize(0, Metrics::TabBar_TabMinHeight));
+    }
 
     const auto tabBar = qobject_cast<const QTabBar *>(widget);
     const bool isStatic =
@@ -4764,6 +4857,38 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
 
+    if (const auto *book = qobject_cast<const QTabWidget *>(widget); usesDialogNotebook(book)) {
+        const QRect rect = option->rect;
+        if (rect.isEmpty()) {
+            return true;
+        }
+
+        const auto *bar = book->tabBar();
+        const QRect selected = bar->tabRect(bar->currentIndex()).intersected(bar->rect()).translated(bar->pos());
+        QRect gap;
+        if (!selected.isEmpty()) {
+            if (isVerticalTab(tabOption->shape)) {
+                const int x = book->tabPosition() == QTabWidget::West ? rect.left() : rect.right() - 1;
+                gap = QRect(x, selected.top() + 1, 2, qMax(0, selected.height() - 2));
+            } else {
+                const int y = book->tabPosition() == QTabWidget::North ? rect.top() : rect.bottom() - 1;
+                gap = QRect(selected.left() + 1, y, qMax(0, selected.width() - 2), 2);
+            }
+        }
+
+        const QRectF border = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
+        BreezePrivate::PainterStateSaver save(painter);
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setClipRegion(QRegion(rect).subtracted(QRegion(gap)), Qt::IntersectClip);
+        painter->setBrush(option->palette.color(QPalette::Window));
+        painter->setPen(HumanQtChrome::neutral(option->palette, "#B3ABA2"));
+        painter->drawRoundedRect(border, 2, 2);
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(HumanQtChrome::neutral(option->palette, "#EFEEED"));
+        painter->drawRoundedRect(border.adjusted(1, 1, -1, -1), 1, 1);
+        return true;
+    }
+
     // adjust rect to handle overlaps
     auto rect(option->rect);
 
@@ -4919,12 +5044,12 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
 bool Style::drawFrameTabBarBasePrimitive(
     const QStyleOption *option,
     QPainter *painter,
-    const QWidget *) const
+    const QWidget *widget) const
 {
     const auto *tab =
         qstyleoption_cast<const QStyleOptionTabBarBase *>(option);
 
-    if (!tab)
+    if (!tab || usesDialogNotebookTabBar(widget))
         return true;
 
     const QRect r = option->rect;
@@ -8264,6 +8389,39 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
         }
 
         QLinearGradient glaze(from, to);
+
+        if (usesDialogNotebookTabBar(widget)) {
+            // Extend the shape into the pane so only the exposed corners are rounded.
+            auto shape = r;
+            auto clip = option->rect;
+            const int seam = selected ? 0 : 1;
+            if (north) {
+                shape.adjust(0, 0, 0, 3);
+                clip.adjust(0, 0, 0, -seam);
+            } else if (south) {
+                shape.adjust(0, -3, 0, 0);
+                clip.adjust(0, seam, 0, 0);
+            } else if (west) {
+                shape.adjust(0, 0, 3, 0);
+                clip.adjust(0, 0, -seam, 0);
+            } else {
+                shape.adjust(-3, 0, 0, 0);
+                clip.adjust(seam, 0, 0, 0);
+            }
+
+            // Match the GTK2 tab shades relative to the current dialog background.
+            glaze.setColorAt(0, adapt(selected ? "#F5F5F7" : "#E5E2DF"));
+            glaze.setColorAt(0.12, adapt(selected ? "#F3F3F4" : "#DDD9D4"));
+            glaze.setColorAt(1, selected ? option->palette.color(QPalette::Window) : adapt("#D8D3CE"));
+
+            BreezePrivate::PainterStateSaver save(painter);
+            painter->setClipRect(clip, Qt::IntersectClip);
+            painter->setRenderHint(QPainter::Antialiasing);
+            painter->setBrush(glaze);
+            painter->setPen(adapt(selected ? "#B3ABA2" : "#B7AFA6"));
+            painter->drawRoundedRect(shape, 2, 2);
+            return true;
+        }
 
         const qreal midpoint =
             vertical ? 0.5000 : 0.5100;
