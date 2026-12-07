@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Build the distribution's matching source in a fresh private directory.
+# No sudo, apt install, repository changes, or system plugin replacement.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ $# == 1 ]] || { echo "Usage: $0 STAGED_QUICK_ROOT"; exit 2; }
+stage="$(realpath -e "$1")"
+[[ "$stage" == "$root"/build/quick-install.*/root ]] || exit 2
+mapfile -t plugins < <(find "$stage" -type f -name libambiancequick.so)
+[[ ${#plugins[@]} == 1 ]] || exit 2
+plugin="${plugins[0]}"
+imports="$(dirname "$(dirname "$(dirname "$plugin")")")"
+version="$(dpkg-query -W -f='${Version}' plasma-integration)"
+[[ "$version" == 6.7.5-0ubuntu1 ]] || { echo "Unsupported installed version for this trial: $version"; exit 3; }
+work="$(mktemp -d "$root/build/plasma-integration-test.XXXXXX")"
+printf 'Isolated work directory: %s\n' "$work"
+cd "$work"
+if ! apt-get source --only-source "plasma-integration=$version"; then
+    echo "Matching Ubuntu source unavailable via configured APT source repositories."
+    echo "No packages or repositories changed."
+    exit 4
+fi
+mapfile -t sources < <(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'plasma-integration-*')
+[[ ${#sources[@]} == 1 ]] || { echo "Expected exactly one extracted source"; exit 5; }
+source="${sources[0]}"
+git -C "$source" apply --check "$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
+git -C "$source" apply "$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
+echo "PASS: patch applied to matching Ubuntu source"
+cmake -S "$source" -B "$work/build" -DBUILD_QT5=OFF -DBUILD_QT6=ON -DBUILD_TESTING=OFF
+cmake --build "$work/build" --target KDEPlasmaPlatformTheme6 -j"$(nproc)"
+mapfile -t platforms < <(find "$work/build/bin/platformthemes" -maxdepth 1 -type f -name '*.so')
+[[ ${#platforms[@]} == 1 ]] || { echo "Expected exactly one platform plugin"; exit 6; }
+platform="${platforms[0]}"
+cmake -S "$root/quick-lab" -B "$root/build-quick-lab"
+cmake --build "$root/build-quick-lab" --target ambiance-native-gui-probe -j"$(nproc)"
+probe="$root/build-quick-lab/ambiance-native-gui-probe"
+export QT_PLUGIN_PATH="$work/build/bin${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QT_QPA_PLATFORMTHEME=kde
+export AMBIANCE_EXPECTED_PLATFORM_MODULE="$platform"
+export QML_IMPORT_PATH="$imports"
+export AMBIANCE_EXPECTED_QUICK_MODULE="$plugin"
+unset QT_QUICK_CONTROLS_STYLE QT_QUICK_CONTROLS_CONF QT_QUICK_CONTROLS_FALLBACK_STYLE QML2_IMPORT_PATH
+for scheme in light dark; do
+    printf '\n--- Patched automatic pure GUI: %s ---\n' "$scheme"
+    bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+        env -u QT_STYLE_OVERRIDE AMBIANCE_EXPECT_NATIVE_QUICK=AmbianceQtQuick "$probe"
+    printf '\n--- Explicit KDE desktop override: %s ---\n' "$scheme"
+    bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+        env -u QT_STYLE_OVERRIDE QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
+        AMBIANCE_EXPECT_NATIVE_QUICK=org.kde.desktop "$probe"
+    printf '\n--- Missing Quick module fallback: %s ---\n' "$scheme"
+    # This trial assumes the Quick module is not installed system-wide.
+    bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+        env -u QT_STYLE_OVERRIDE -u QML_IMPORT_PATH \
+        AMBIANCE_EXPECT_NATIVE_QUICK=org.kde.breeze "$probe"
+done
+# Private configuration, non-Ambiance widget style.
+mkdir -p "$work/control-config" "$work/control-data"
+printf '[KDE]\nwidgetStyle=Breeze\n' > "$work/control-config/kdeglobals"
+env -u QT_STYLE_OVERRIDE XDG_CONFIG_HOME="$work/control-config" \
+    XDG_DATA_HOME="$work/control-data" AMBIANCE_EXPECT_NATIVE_QUICK=org.kde.breeze "$probe"
+printf 'PASS: isolated platform integration tests at %s\n' "$work"

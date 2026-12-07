@@ -10,6 +10,15 @@
 int main(int argc,char **argv)
 {
     QGuiApplication app(argc,argv);
+    const auto platformModule=qgetenv("AMBIANCE_EXPECTED_PLATFORM_MODULE");
+    if (!platformModule.isEmpty()) {
+        QFile maps(QStringLiteral("/proc/self/maps"));
+        if (!maps.open(QIODevice::ReadOnly) || !maps.readAll().contains(platformModule)) {
+            qCritical() << "Expected isolated platform plugin not mapped:" << platformModule;
+            return 8;
+        }
+        qInfo() << "PASS: isolated platform plugin mapped:" << platformModule;
+    }
     const auto expected=qEnvironmentVariable("AMBIANCE_EXPECT_NATIVE_QUICK");
     qInfo() << "Initial native Quick style:" << QQuickStyle::name()
             << "| application:" << app.metaObject()->className()

@@ -1,7 +1,16 @@
 diff --git a/qt6/src/platformtheme/kdeplatformtheme.cpp b/qt6/src/platformtheme/kdeplatformtheme.cpp
 --- a/qt6/src/platformtheme/kdeplatformtheme.cpp
 +++ b/qt6/src/platformtheme/kdeplatformtheme.cpp
-@@ -377,6 +377,42 @@
+@@ -22,6 +22,8 @@
+ #include <QApplication>
+ #include <QDBusConnection>
+ #include <QDBusConnectionInterface>
++#include <QDir>
++#include <QFileInfo>
+ #include <QDebug>
+ #include <QFont>
+ #include <QLibraryInfo>
+@@ -364,6 +366,42 @@
          }
      }
  
