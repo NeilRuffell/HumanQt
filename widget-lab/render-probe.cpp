@@ -201,6 +201,22 @@ int main(int argc, char **argv)
                         style->drawPrimitive(S::PE_FrameTabWidget, &frame, p, &notebook);
                     });
                 }
+                for (const auto element : {S::PE_FrameGroupBox, S::PE_FrameMenu, S::PE_PanelMenu, S::PE_PanelTipLabel, S::PE_IndicatorTabClose, S::PE_PanelStatusBar}) {
+                    QStyleOptionFrame frame;
+                    frame.lineWidth = 1;
+                    render(QStringLiteral("surface-%1").arg(int(element)), frame, QSize(96, 32), [&](QPainter *p) {
+                        const QWidget *context = element == S::PE_PanelMenu ? static_cast<const QWidget *>(&popup)
+                            : element == S::PE_FrameMenu ? static_cast<const QWidget *>(&toolbar) : nullptr;
+                        style->drawPrimitive(element, &frame, p, context);
+                    });
+                }
+                for (const auto element : {S::CE_RubberBand, S::CE_Splitter}) {
+                    QStyleOption option;
+                    render(QStringLiteral("surface-control-%1").arg(int(element)), option, QSize(96, 32), [&](QPainter *p) {
+                        option.state.setFlag(S::State_Horizontal);
+                        style->drawControl(element, &option, p, nullptr);
+                    });
+                }
                 QStyleOption menuOption;
                 render("menubar-empty", menuOption, QSize(96, 24), [&](QPainter *p) {
                     style->drawControl(S::CE_MenuBarEmptyArea, &menuOption, p, &menu);

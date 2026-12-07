@@ -5,6 +5,7 @@
 #include "humanqtinputs.h"
 
 #include <QGuiApplication>
+#include <KColorUtils>
 #include <QRegion>
 #include <QTabBar>
 
@@ -608,6 +609,262 @@ QColor HumanRenderer::tabPaneBackground(const QPalette &palette) const
 }
 
 QColor HumanRenderer::tabPaneOutline(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#B0ADAA");
+}
+
+void HumanRenderer::drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const
+{
+    // Human etched group-box frame.
+    const auto &palette = option->palette;
+
+    const QRectF outer =
+        QRectF(option->rect).adjusted(
+            0.5, 0.5, -1.5, -1.5
+        );
+
+    if (outer.width() <= 3 || outer.height() <= 3)
+        return;
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setBrush(Qt::NoBrush);
+
+    painter->setPen(QPen(
+        HumanQtChrome::neutral(palette, "#F6F6F5"), 1
+    ));
+
+    painter->drawRoundedRect(
+        outer.translated(1, 1), 2, 2
+    );
+
+    painter->setPen(QPen(
+        HumanQtChrome::neutral(palette, "#C8C6C3"), 1
+    ));
+
+    painter->drawRoundedRect(outer, 2, 2);
+
+    painter->restore();
+
+}
+
+void HumanRenderer::drawTooltipFrame(QPainter *painter, const QStyleOption *option) const
+{
+    const auto &palette = option->palette;
+    const QColor background =
+        palette.color(QPalette::ToolTipBase);
+
+    // Human-blue: tooltip background #F5F5B5,
+    // tooltip border #C0C04C.
+    const QColor outline =
+        qGray(background.rgb()) < 128
+        ? KColorUtils::mix(
+            background,
+            palette.color(QPalette::ToolTipText),
+            0.35)
+        : HumanQtChrome::adapt(
+            QColor("#C0C04C"),
+            QColor("#F5F5B5"),
+            background);
+
+    const QRect r = option->rect;
+
+    if (r.isEmpty())
+        return;
+
+    painter->save();
+    painter->setClipRect(r, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
+
+    painter->fillRect(r, background);
+    painter->setPen(QPen(outline, 1));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRect(r.adjusted(0, 0, -1, -1));
+
+    painter->restore();
+}
+
+void HumanRenderer::drawTabClose(QPainter *painter, const QStyleOption *option) const
+{
+    const QRect rect = option->rect;
+
+    if (rect.isEmpty())
+        return;
+
+    QPalette palette = option->palette;
+
+    if (!(option->state & QStyle::State_Enabled))
+        palette.setCurrentColorGroup(QPalette::Disabled);
+
+    const QColor outline =
+        HumanQtChrome::neutral(palette, "#727271");
+
+    const QColor fill =
+        HumanQtChrome::neutral(palette, "#A6A6A5");
+
+    // Reconstruct the compact outlined cross visible
+    // in the original Human GTK2 notebook reference.
+    const QPolygonF cross {
+        QPointF(-4.5, -2.8),
+        QPointF(-2.8, -4.5),
+        QPointF( 0.0, -1.7),
+        QPointF( 2.8, -4.5),
+        QPointF( 4.5, -2.8),
+        QPointF( 1.7,  0.0),
+        QPointF( 4.5,  2.8),
+        QPointF( 2.8,  4.5),
+        QPointF( 0.0,  1.7),
+        QPointF(-2.8,  4.5),
+        QPointF(-4.5,  2.8),
+        QPointF(-1.7,  0.0)
+    };
+
+    const qreal scale =
+        qMin(10, qMin(rect.width(), rect.height())) / 10.0;
+
+    painter->save();
+    painter->setClipRect(rect, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->translate(QRectF(rect).center());
+    painter->scale(scale, scale);
+    painter->setPen(QPen(outline, 1.0, Qt::SolidLine,
+                         Qt::SquareCap, Qt::MiterJoin));
+    painter->setBrush(fill);
+    painter->drawPolygon(cross);
+    painter->restore();
+
+}
+
+void HumanRenderer::drawStatusBar(QPainter *painter, const QStyleOption *option) const
+{
+    const QRect rect = option->rect;
+
+    painter->save();
+
+    painter->setRenderHint(
+        QPainter::Antialiasing, false
+    );
+
+    painter->setPen(
+        HumanQtChrome::neutral(
+            option->palette, "#C9C6C3"
+        )
+    );
+
+    painter->drawLine(
+        rect.topLeft(),
+        rect.topRight()
+    );
+
+    painter->restore();
+
+}
+
+void HumanRenderer::drawRubberBand(QPainter *painter, const QStyleOption *option) const
+{
+    const QRect r = option->rect;
+
+    if (r.isEmpty())
+        return;
+
+    QColor fill = option->palette.color(QPalette::Highlight);
+    fill.setAlphaF(0.20);
+
+    const QColor outline =
+        HumanQtChrome::accent(option->palette, "#5681B7");
+
+    painter->save();
+    painter->setClipRect(r, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
+    painter->fillRect(r, fill);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(outline, 1));
+    painter->drawRect(r.adjusted(0, 0, -1, -1));
+    painter->restore();
+
+}
+
+void HumanRenderer::drawSplitter(QPainter *painter, const QStyleOption *option) const
+{
+    const QRect r = option->rect;
+    if (r.isEmpty())
+        return;
+
+    const QPoint c = r.center();
+    const bool horizontal = option->state.testFlag(QStyle::State_Horizontal);
+    const QColor grip = HumanQtChrome::neutral(option->palette, "#BAB7B4");
+
+    painter->save();
+    painter->setClipRect(r, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
+    painter->fillRect(r, option->palette.color(QPalette::Window));
+
+    for (int offset : {-3, 0, 3}) {
+        const QRect line = horizontal
+            ? QRect(c.x() - 1, c.y() + offset, 4, 1)
+            : QRect(c.x() + offset, c.y() - 1, 1, 4);
+        painter->fillRect(line, grip);
+    }
+
+    painter->restore();
+}
+
+void HumanRenderer::drawPopupFrame(QPainter *painter, const QStyleOption *option) const
+{
+    const QRect r = option->rect;
+
+    if (r.isEmpty())
+        return;
+
+    const QColor background =
+        HumanQtChrome::neutral(
+            option->palette, "#F3F2F2");
+
+    const QColor outline =
+        HumanQtChrome::neutral(
+            option->palette, "#B0ADAA");
+
+    painter->save();
+    painter->setClipRect(r, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
+    painter->fillRect(r, background);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(outline, 1));
+    painter->drawRect(r.adjusted(0, 0, -1, -1));
+    painter->restore();
+
+}
+
+void HumanRenderer::drawMenuPanel(QPainter *painter, const QStyleOption *option) const
+{
+    const auto &palette = option->palette;
+    painter->save();
+
+    painter->setRenderHint(
+        QPainter::Antialiasing, false
+    );
+
+    painter->setBrush(
+        HumanQtChrome::neutral(palette, "#F3F2F2")
+    );
+
+    painter->setPen(
+        HumanQtChrome::neutral(palette, "#B0ADAA")
+    );
+
+    painter->drawRect(
+        option->rect.adjusted(0, 0, -1, -1)
+    );
+
+    painter->restore();
+}
+
+QColor HumanRenderer::popupBackground(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#F3F2F2");
+}
+
+QColor HumanRenderer::popupOutline(const QPalette &palette) const
 {
     return HumanQtChrome::neutral(palette, "#B0ADAA");
 }

@@ -16,6 +16,10 @@ Maintain one Breeze-derived codebase and expose independently selectable Qt styl
 4. Add an independent Ambiance style factory key and metadata only when the native renderer, metrics and palette are usable. Integrate Qt Quick separately where existing Human-only QML needs theme-specific implementation. Keep independent settings and avoid application-wide mutable theme state.
 5. Require regression checks for Human and source-reference comparisons for Ambiance across enabled, disabled, focus, hover, pressed, checked, orientation and scaling states.
 
+## Ambiance colour policy
+
+The original Ubuntu 10.10 light appearance uses fixed, source-derived colour roles for neutral surfaces, text, borders, and dark chrome. The selected accent is the only user-adjustable colour family; use the historical orange as the default when no custom accent is selected. Store the light and dark profiles centrally, with semantic names rather than passing Human-specific reference hex values through shared code. The dark profile is a new adaptation, not a claim of historical fidelity: retain the existing dark chrome and use explicitly designed dark replacements for light surfaces, including readable foreground and disabled-state colours. Reuse geometry and drawing algorithms across the two profiles. Do not mutate the application-wide palette from a renderer or change Human's existing palette adaptation. Qt Widgets and Qt Quick must agree on profile and accent. Exact historical colours require source verification before implementation.
+
 ## Upstream maintenance
 
 Retain existing upstream file paths and minimize changes in Breeze-derived event, geometry and dispatch code. Keep theme-specific code outside upstream files where feasible. Maintain one upstream integration path and test both styles when merging an upstream update. Do not duplicate the entire style or Qt Quick codebase merely to add another appearance.

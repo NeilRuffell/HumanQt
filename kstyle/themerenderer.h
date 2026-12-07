@@ -44,5 +44,15 @@ public:
     virtual void drawDialogNotebookFrame(QPainter *painter, const QPalette &palette, const QRect &rect, const QRect &gap) const = 0;
     virtual QColor tabPaneBackground(const QPalette &palette) const = 0;
     virtual QColor tabPaneOutline(const QPalette &palette) const = 0;
+    virtual void drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawTabClose(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawStatusBar(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawRubberBand(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawSplitter(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawPopupFrame(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawMenuPanel(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual QColor popupBackground(const QPalette &palette) const = 0;
+    virtual QColor popupOutline(const QPalette &palette) const = 0;
 };
 }

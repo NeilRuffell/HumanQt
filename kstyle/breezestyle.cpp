@@ -2192,10 +2192,10 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
         const auto &palette(widget->palette());
         // HumanQt native combo popup.
         const QColor background =
-            HumanQtChrome::neutral(palette, "#F3F2F2");
+            _themeRenderer->popupBackground(palette);
 
         const QColor outline =
-            HumanQtChrome::neutral(palette, "#B0ADAA");
+            _themeRenderer->popupOutline(palette);
 
         const bool hasAlpha(_helper->hasAlphaChannel(widget));
         if (hasAlpha) {
@@ -4773,28 +4773,7 @@ bool Style::drawFrameMenuPrimitive(
         return true;
     }
 
-    const QRect r = option->rect;
-
-    if (r.isEmpty())
-        return true;
-
-    const QColor background =
-        HumanQtChrome::neutral(
-            option->palette, "#F3F2F2");
-
-    const QColor outline =
-        HumanQtChrome::neutral(
-            option->palette, "#B0ADAA");
-
-    painter->save();
-    painter->setClipRect(r, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->fillRect(r, background);
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(outline, 1));
-    painter->drawRect(r.adjusted(0, 0, -1, -1));
-    painter->restore();
-
+    _themeRenderer->drawPopupFrame(painter, option);
     return true;
 }
 
@@ -4812,37 +4791,7 @@ bool Style::drawFrameGroupBoxPrimitive(const QStyleOption *option, QPainter *pai
         return true;
     }
 
-    // Human etched group-box frame.
-    const auto &palette = option->palette;
-
-    const QRectF outer =
-        QRectF(option->rect).adjusted(
-            0.5, 0.5, -1.5, -1.5
-        );
-
-    if (outer.width() <= 3 || outer.height() <= 3)
-        return true;
-
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setBrush(Qt::NoBrush);
-
-    painter->setPen(QPen(
-        HumanQtChrome::neutral(palette, "#F6F6F5"), 1
-    ));
-
-    painter->drawRoundedRect(
-        outer.translated(1, 1), 2, 2
-    );
-
-    painter->setPen(QPen(
-        HumanQtChrome::neutral(palette, "#C8C6C3"), 1
-    ));
-
-    painter->drawRoundedRect(outer, 2, 2);
-
-    painter->restore();
-
+    _themeRenderer->drawGroupBoxFrame(painter, option);
     return true;
 }
 
@@ -5388,25 +5337,7 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
     const auto &palette(option->palette);
 
     if (qobject_cast<const QMenu *>(widget)) {
-        painter->save();
-
-        painter->setRenderHint(
-            QPainter::Antialiasing, false
-        );
-
-        painter->setBrush(
-            HumanQtChrome::neutral(palette, "#F3F2F2")
-        );
-
-        painter->setPen(
-            HumanQtChrome::neutral(palette, "#B0ADAA")
-        );
-
-        painter->drawRect(
-            option->rect.adjusted(0, 0, -1, -1)
-        );
-
-        painter->restore();
+        _themeRenderer->drawMenuPanel(painter, option);
         return true;
     }
     // HumanQt generic popup fallback.
@@ -5414,10 +5345,10 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
         _helper->menuSeamlessEdges(widget);
 
     auto background =
-        HumanQtChrome::neutral(palette, "#F3F2F2");
+        _themeRenderer->popupBackground(palette);
 
     const QColor outline =
-        HumanQtChrome::neutral(palette, "#B0ADAA");
+        _themeRenderer->popupOutline(palette);
 
     painter->save();
 
@@ -5441,38 +5372,7 @@ bool Style::drawPanelTipLabelPrimitive(
         _shadowHelper->registerWidget(widget->window(), true);
     }
 
-    const auto &palette = option->palette;
-    const QColor background =
-        palette.color(QPalette::ToolTipBase);
-
-    // Human-blue: tooltip background #F5F5B5,
-    // tooltip border #C0C04C.
-    const QColor outline =
-        qGray(background.rgb()) < 128
-        ? KColorUtils::mix(
-            background,
-            palette.color(QPalette::ToolTipText),
-            0.35)
-        : HumanQtChrome::adapt(
-            QColor("#C0C04C"),
-            QColor("#F5F5B5"),
-            background);
-
-    const QRect r = option->rect;
-
-    if (r.isEmpty())
-        return true;
-
-    painter->save();
-    painter->setClipRect(r, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-
-    painter->fillRect(r, background);
-    painter->setPen(QPen(outline, 1));
-    painter->setBrush(Qt::NoBrush);
-    painter->drawRect(r.adjusted(0, 0, -1, -1));
-
-    painter->restore();
+    _themeRenderer->drawTooltipFrame(painter, option);
     return true;
 }
 
@@ -5817,55 +5717,7 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
 //___________________________________________________________________________________
 bool Style::drawIndicatorTabClosePrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
-    Q_UNUSED(widget);
-
-    const QRect rect = option->rect;
-
-    if (rect.isEmpty())
-        return true;
-
-    QPalette palette = option->palette;
-
-    if (!(option->state & State_Enabled))
-        palette.setCurrentColorGroup(QPalette::Disabled);
-
-    const QColor outline =
-        HumanQtChrome::neutral(palette, "#727271");
-
-    const QColor fill =
-        HumanQtChrome::neutral(palette, "#A6A6A5");
-
-    // Reconstruct the compact outlined cross visible
-    // in the original Human GTK2 notebook reference.
-    const QPolygonF cross {
-        QPointF(-4.5, -2.8),
-        QPointF(-2.8, -4.5),
-        QPointF( 0.0, -1.7),
-        QPointF( 2.8, -4.5),
-        QPointF( 4.5, -2.8),
-        QPointF( 1.7,  0.0),
-        QPointF( 4.5,  2.8),
-        QPointF( 2.8,  4.5),
-        QPointF( 0.0,  1.7),
-        QPointF(-2.8,  4.5),
-        QPointF(-4.5,  2.8),
-        QPointF(-1.7,  0.0)
-    };
-
-    const qreal scale =
-        qMin(10, qMin(rect.width(), rect.height())) / 10.0;
-
-    painter->save();
-    painter->setClipRect(rect, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->translate(QRectF(rect).center());
-    painter->scale(scale, scale);
-    painter->setPen(QPen(outline, 1.0, Qt::SolidLine,
-                         Qt::SquareCap, Qt::MiterJoin));
-    painter->setBrush(fill);
-    painter->drawPolygon(cross);
-    painter->restore();
-
+    _themeRenderer->drawTabClose(painter, option);
     return true;
 }
 
@@ -6125,27 +5977,7 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
 
-    const QRect rect = option->rect;
-
-    painter->save();
-
-    painter->setRenderHint(
-        QPainter::Antialiasing, false
-    );
-
-    painter->setPen(
-        HumanQtChrome::neutral(
-            option->palette, "#C9C6C3"
-        )
-    );
-
-    painter->drawLine(
-        rect.topLeft(),
-        rect.topRight()
-    );
-
-    painter->restore();
-
+    _themeRenderer->drawStatusBar(painter, option);
     return true;
 }
 
@@ -7784,26 +7616,7 @@ bool Style::drawRubberBandControl(
     QPainter *painter,
     const QWidget *) const
 {
-    const QRect r = option->rect;
-
-    if (r.isEmpty())
-        return true;
-
-    QColor fill = option->palette.color(QPalette::Highlight);
-    fill.setAlphaF(0.20);
-
-    const QColor outline =
-        HumanQtChrome::accent(option->palette, "#5681B7");
-
-    painter->save();
-    painter->setClipRect(r, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->fillRect(r, fill);
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(outline, 1));
-    painter->drawRect(r.adjusted(0, 0, -1, -1));
-    painter->restore();
-
+    _themeRenderer->drawRubberBand(painter, option);
     return true;
 }
 
@@ -8543,27 +8356,7 @@ bool Style::drawDockWidgetTitleControl(const QStyleOption *option, QPainter *pai
 //______________________________________________________________
 bool Style::drawSplitterControl(const QStyleOption *option, QPainter *painter, [[maybe_unused]] const QWidget *widget) const
 {
-    const QRect r = option->rect;
-    if (r.isEmpty())
-        return true;
-
-    const QPoint c = r.center();
-    const bool horizontal = option->state.testFlag(State_Horizontal);
-    const QColor grip = HumanQtChrome::neutral(option->palette, "#BAB7B4");
-
-    painter->save();
-    painter->setClipRect(r, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->fillRect(r, option->palette.color(QPalette::Window));
-
-    for (int offset : {-3, 0, 3}) {
-        const QRect line = horizontal
-            ? QRect(c.x() - 1, c.y() + offset, 4, 1)
-            : QRect(c.x() + offset, c.y() - 1, 1, 4);
-        painter->fillRect(line, grip);
-    }
-
-    painter->restore();
+    _themeRenderer->drawSplitter(painter, option);
     return true;
 }
 

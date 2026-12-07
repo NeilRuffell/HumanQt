@@ -27,5 +27,15 @@ public:
     void drawDialogNotebookFrame(QPainter *painter, const QPalette &palette, const QRect &rect, const QRect &gap) const override;
     QColor tabPaneBackground(const QPalette &palette) const override;
     QColor tabPaneOutline(const QPalette &palette) const override;
+    void drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const override;
+    void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const override;
+    void drawTabClose(QPainter *painter, const QStyleOption *option) const override;
+    void drawStatusBar(QPainter *painter, const QStyleOption *option) const override;
+    void drawRubberBand(QPainter *painter, const QStyleOption *option) const override;
+    void drawSplitter(QPainter *painter, const QStyleOption *option) const override;
+    void drawPopupFrame(QPainter *painter, const QStyleOption *option) const override;
+    void drawMenuPanel(QPainter *painter, const QStyleOption *option) const override;
+    QColor popupBackground(const QPalette &palette) const override;
+    QColor popupOutline(const QPalette &palette) const override;
 };
 }
