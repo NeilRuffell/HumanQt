@@ -37,5 +37,11 @@ public:
     void drawMenuPanel(QPainter *painter, const QStyleOption *option) const override;
     QColor popupBackground(const QPalette &palette) const override;
     QColor popupOutline(const QPalette &palette) const override;
+    void drawSliderFocus(QPainter *painter, const QRect &rect, const QPalette &palette) const override;
+    void drawSlider(QPainter *painter, const QStyleOptionSlider *sliderOption, const QRect &grooveRect, const QRect &handleRect) const override;
+    QColor verticalSliderTickColor(const QPalette &palette) const override;
+    void drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const override;
+    void drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const override;
+    void drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const override;
 };
 }

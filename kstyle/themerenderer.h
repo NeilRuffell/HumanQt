@@ -13,6 +13,7 @@ class QRectF;
 class QPainter;
 class QStyleOption;
 class QStyleOptionTab;
+class QStyleOptionSlider;
 class QStyleOptionTabBarBase;
 class QWidget;
 
@@ -54,5 +55,11 @@ public:
     virtual void drawMenuPanel(QPainter *painter, const QStyleOption *option) const = 0;
     virtual QColor popupBackground(const QPalette &palette) const = 0;
     virtual QColor popupOutline(const QPalette &palette) const = 0;
+    virtual void drawSliderFocus(QPainter *painter, const QRect &rect, const QPalette &palette) const = 0;
+    virtual void drawSlider(QPainter *painter, const QStyleOptionSlider *sliderOption, const QRect &grooveRect, const QRect &handleRect) const = 0;
+    virtual QColor verticalSliderTickColor(const QPalette &palette) const = 0;
+    virtual void drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const = 0;
+    virtual void drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const = 0;
 };
 }

@@ -868,4 +868,322 @@ QColor HumanRenderer::popupOutline(const QPalette &palette) const
 {
     return HumanQtChrome::neutral(palette, "#B0ADAA");
 }
+
+void HumanRenderer::drawSliderFocus(QPainter *painter, const QRect &rect, const QPalette &palette) const
+{
+    const QRectF focus =
+        QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
+
+    if (!focus.isEmpty()) {
+        QColor background =
+            HumanQtChrome::accent(palette, "#CADDF4");
+
+        background.setAlphaF(0.18);
+
+        painter->save();
+        painter->setClipRect(rect, Qt::IntersectClip);
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setPen(QPen(palette.color(QPalette::Highlight), 1));
+        painter->setBrush(background);
+        painter->drawRoundedRect(focus, 3, 3);
+        painter->restore();
+    }
+}
+
+void HumanRenderer::drawSlider(QPainter *painter, const QStyleOptionSlider *sliderOption, const QRect &grooveRect, const QRect &handleRect) const
+{
+    const auto &palette = sliderOption->palette;
+    const bool enabled = sliderOption->state & QStyle::State_Enabled;
+    const bool horizontal = sliderOption->orientation == Qt::Horizontal;
+
+    // Human-blue slider rendering.
+    // Reference: Human-blue/qt6/qt.qss and gtk-2.0/gtkrc.
+
+    const QColor referenceWindow("#EDECEB");
+    const QColor referenceAccent("#86ABD9");
+
+    const QColor currentWindow =
+        palette.color(QPalette::Window);
+
+    const QColor currentAccent =
+        palette.color(QPalette::Highlight);
+
+    auto adapt = [](const QColor &source,
+                    const QColor &reference,
+                    const QColor &current) {
+
+        return HumanQtChrome::adapt(source, reference, current);
+    };
+
+    auto neutral = [&](const char *color) {
+        return adapt(
+            QColor(color),
+            referenceWindow,
+            currentWindow
+        );
+    };
+
+    auto selected = [&](const char *color) {
+        return adapt(
+            QColor(color),
+            referenceAccent,
+            currentAccent
+        );
+    };
+
+    const qreal stops[] = {
+        0.0, 0.49, 0.4901, 1.0
+    };
+
+    painter->save();
+    painter->setRenderHint(
+        QPainter::Antialiasing, true
+    );
+
+    // Original Human slider trough.
+    if (sliderOption->subControls & QStyle::SC_SliderGroove) {
+
+        const QRectF groove =
+            QRectF(grooveRect).adjusted(
+                0.5, 0.5, -0.5, -0.5
+            );
+
+        if (!groove.isEmpty()) {
+
+            painter->setPen(
+                QPen(neutral("#B1ADAA"), 1)
+            );
+
+            painter->setBrush(
+                neutral("#D2D0CE")
+            );
+
+            painter->drawRoundedRect(groove, 2, 2);
+
+            // Preserve Breeze's direction and
+            // inversion semantics.
+            if (enabled &&
+                sliderOption->maximum >
+                    sliderOption->minimum &&
+                sliderOption->sliderPosition >
+                    sliderOption->minimum) {
+
+                QRectF fill = groove;
+
+                bool reverse = sliderOption->upsideDown;
+
+                if (horizontal &&
+                    sliderOption->direction == Qt::RightToLeft) {
+                    reverse = !reverse;
+                }
+
+                const QPointF center =
+                    QRectF(handleRect).center();
+
+                if (horizontal) {
+                    if (reverse)
+                        fill.setLeft(center.x());
+                    else
+                        fill.setRight(center.x());
+                } else {
+                    if (reverse)
+                        fill.setTop(center.y());
+                    else
+                        fill.setBottom(center.y());
+                }
+
+                fill = fill.intersected(groove);
+
+                if (!fill.isEmpty()) {
+
+                    QPainterPath clip;
+                    clip.addRoundedRect(groove, 2, 2);
+
+                    painter->save();
+
+                    painter->setClipPath(
+                        clip, Qt::IntersectClip
+                    );
+
+                    QLinearGradient glaze(
+                        fill.topLeft(),
+                        horizontal
+                            ? fill.bottomLeft()
+                            : fill.topRight()
+                    );
+
+                    const char *colors[] = {
+                        "#8FB2DE",
+                        "#83A9D7",
+                        "#6D96C9",
+                        "#638DC1"
+                    };
+
+                    for (int i = 0; i < 4; ++i) {
+                        QColor color = selected(colors[i]);
+                        color.setAlphaF(0.80);
+                        glaze.setColorAt(stops[i], color);
+                    }
+
+                    painter->setBrush(glaze);
+                    painter->setPen(
+                        QPen(selected("#5883B8"), 1)
+                    );
+
+                    painter->drawRoundedRect(fill, 2, 2);
+                    painter->restore();
+                }
+            }
+        }
+    }
+
+    // Original Human rectangular scale handle.
+    if (sliderOption->subControls & QStyle::SC_SliderHandle) {
+
+        const QRectF handle =
+            QRectF(handleRect).adjusted(
+                0.5, 0.5, -0.5, -0.5
+            );
+
+        if (!handle.isEmpty()) {
+
+            QLinearGradient glaze(
+                handle.topLeft(),
+                horizontal
+                    ? handle.bottomLeft()
+                    : handle.topRight()
+            );
+
+            const char *colors[] = {
+                "#F8F8F7",
+                "#F4F3F2",
+                "#E2E0DF",
+                "#DBD9D7"
+            };
+
+            for (int i = 0; i < 4; ++i) {
+                glaze.setColorAt(
+                    stops[i],
+                    neutral(colors[i])
+                );
+            }
+
+            painter->setBrush(glaze);
+            painter->setPen(
+                QPen(neutral("#B1ADAA"), 1)
+            );
+
+            painter->drawRoundedRect(handle, 2, 2);
+        }
+    }
+
+    painter->restore();
+
+}
+
+QColor HumanRenderer::verticalSliderTickColor(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#CECCCA");
+}
+
+void HumanRenderer::drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const
+{
+    auto arc = [&](qreal end, const QColor &color,
+                   qreal width) {
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(color, width,
+            Qt::SolidLine, Qt::FlatCap));
+
+        painter->drawArc(
+            groove,
+            qRound(first * 2880 / 3.14159265358979323846),
+            qRound((end - first) * 2880 / 3.14159265358979323846));
+    };
+
+    if (!groove.isEmpty()) {
+        arc(last, HumanQtChrome::neutral(
+            palette, "#B1ADAA"), thickness);
+
+        arc(last, HumanQtChrome::neutral(
+            palette, "#D2D0CE"), qMax(1.0, thickness - 2));
+
+        if (enabled) {
+            arc(current, HumanQtChrome::accent(
+                palette, "#5883B8"), thickness);
+
+            arc(current, HumanQtChrome::accent(
+                palette, "#83A9D7"),
+                qMax(1.0, thickness - 2));
+        }
+    }
+}
+
+void HumanRenderer::drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const
+{
+    const QColor referenceWindow("#EDECEB");
+
+    const QColor currentWindow =
+        option->palette.color(QPalette::Window);
+
+    auto adapt = [&](const char *value) {
+
+        const QColor source(value);
+
+        return HumanQtChrome::adapt(source, referenceWindow, currentWindow);
+    };
+
+    QRectF r(option->rect);
+    r.adjust(0.5, 0.5, -0.5, -0.5);
+
+    painter->save();
+    painter->setRenderHint(
+        QPainter::Antialiasing, true
+    );
+
+    painter->setBrush(adapt("#F3F2F1"));
+    painter->setPen(
+        QPen(adapt("#C4C2BF"), 1)
+    );
+
+    painter->drawRoundedRect(r, 2, 2);
+    painter->restore();
+}
+
+void HumanRenderer::drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const
+{
+    // Human toolbox header.
+    const QColor outline = selected
+        ? HumanQtChrome::accent(palette, "#5681B7")
+        : HumanQtChrome::neutral(palette, "#B0ADAA");
+
+    QLinearGradient gradient(rect.topLeft(), rect.bottomLeft());
+
+    gradient.setColorAt(0,
+        HumanQtChrome::neutral(palette,
+            selected ? "#D1CFCD" : "#F1F0F0"));
+
+    gradient.setColorAt(0.49,
+        HumanQtChrome::neutral(palette,
+            selected ? "#D8D6D5" : "#F2F2F2"));
+
+    gradient.setColorAt(0.4901,
+        HumanQtChrome::neutral(palette,
+            selected ? "#D1CFCD" : "#E9E8E6"));
+
+    gradient.setColorAt(1,
+        HumanQtChrome::neutral(palette,
+            selected ? "#C8C6C3" : "#E2E0DF"));
+
+    painter->save();
+    painter->setClipRect(rect, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, false);
+
+    painter->fillRect(rect, gradient);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(outline, 1));
+    painter->drawRect(rect.adjusted(0, 0, -1, -1));
+
+    painter->restore();
+
+}
 }

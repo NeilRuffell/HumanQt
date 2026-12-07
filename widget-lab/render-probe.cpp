@@ -7,6 +7,7 @@
 #include <QMenu>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QSlider>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QDialog>
@@ -57,6 +58,7 @@ int main(int argc, char **argv)
     QTabWidget notebook(&dialog);
     notebook.addTab(new QWidget, QStringLiteral("First"));
     notebook.addTab(new QWidget, QStringLiteral("Second"));
+    QSlider sliderWidget(Qt::Horizontal);
     QTreeWidget tree;
     auto *viewport = tree.viewport();
 
@@ -217,6 +219,57 @@ int main(int argc, char **argv)
                         style->drawControl(element, &option, p, nullptr);
                     });
                 }
+                for (const auto orientation : {Qt::Horizontal, Qt::Vertical}) {
+                    const bool horizontal = orientation == Qt::Horizontal;
+                    for (const bool inverted : {false, true}) {
+                        QStyleOptionSlider slider;
+                        slider.orientation = orientation;
+                        slider.minimum = 0;
+                        slider.maximum = 100;
+                        slider.sliderPosition = 45;
+                        slider.sliderValue = 45;
+                        slider.pageStep = 10;
+                        slider.tickInterval = 10;
+                        slider.tickPosition = QSlider::TicksBothSides;
+                        slider.upsideDown = inverted;
+                        slider.subControls = S::SC_SliderGroove | S::SC_SliderHandle | S::SC_SliderTickmarks;
+                        slider.activeSubControls = S::SC_SliderHandle;
+                        render(QStringLiteral("slider-%1-%2").arg(int(orientation)).arg(int(inverted)), slider,
+                               horizontal ? QSize(120, 32) : QSize(32, 120), [&](QPainter *p) {
+                            slider.state.setFlag(S::State_Horizontal, horizontal);
+                            style->drawComplexControl(S::CC_Slider, &slider, p, horizontal ? &sliderWidget : nullptr);
+                        });
+                    }
+                    QStyleOptionSlider scroll;
+                    scroll.orientation = orientation;
+                    scroll.minimum = 0;
+                    scroll.maximum = 100;
+                    scroll.sliderPosition = 45;
+                    scroll.sliderValue = 45;
+                    scroll.pageStep = 10;
+                    scroll.subControls = S::SC_All;
+                    scroll.activeSubControls = S::SC_ScrollBarSlider;
+                    render(QStringLiteral("scrollbar-%1").arg(int(orientation)), scroll,
+                           horizontal ? QSize(120, 20) : QSize(20, 120), [&](QPainter *p) {
+                        scroll.state.setFlag(S::State_Horizontal, horizontal);
+                        style->drawComplexControl(S::CC_ScrollBar, &scroll, p, nullptr);
+                    });
+                }
+                QStyleOptionSlider dial;
+                dial.minimum = 0;
+                dial.maximum = 100;
+                dial.sliderPosition = 45;
+                dial.sliderValue = 45;
+                dial.subControls = S::SC_DialGroove | S::SC_DialHandle;
+                dial.activeSubControls = S::SC_DialHandle;
+                render("dial", dial, QSize(96, 96), [&](QPainter *p) {
+                    style->drawComplexControl(S::CC_Dial, &dial, p, nullptr);
+                });
+                QStyleOptionToolBox toolbox;
+                render("toolbox", toolbox, QSize(96, 28), [&](QPainter *p) {
+                    toolbox.state.setFlag(S::State_Selected, state.testFlag(S::State_On));
+                    style->drawControl(S::CE_ToolBoxTabShape, &toolbox, p, nullptr);
+                });
                 QStyleOption menuOption;
                 render("menubar-empty", menuOption, QSize(96, 24), [&](QPainter *p) {
                     style->drawControl(S::CE_MenuBarEmptyArea, &menuOption, p, &menu);
