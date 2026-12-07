@@ -27,19 +27,17 @@ test -s refactored.txt
 diff -u baseline.txt refactored.txt
 printf 'PASS: %s matching results (%s)\n' "$(wc -l < baseline.txt)" "$(git rev-parse --short HEAD)"
 
-# Verify both experimental factory keys, their palettes and logical geometry.
-for key in AmbianceQt AmbianceQtDark; do
-    "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" "$key" --verify-style
-done
-# Repeat with a non-orange accent to exercise factory palette selection.
+# Test both bundled schemes against one renderer, including a custom accent.
+export AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceLight.colors"
+"$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
+AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceDark.colors" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 AMBIANCE_PREVIEW_ACCENT="#3584e4" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 "$root/build-probe/ambiance-surface-lab" --self-test
-
-# Test the actual Qt style factory path used by external applications.
 stage="$(bash widget-lab/stage-ambiance.sh)"
-for key in AmbianceQt AmbianceQtDark; do
-    QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE="$key" \
-        "$root/build-probe/ambiance-factory-probe" "$key"
+for scheme in AmbianceLight AmbianceDark; do
+    AMBIANCE_TEST_SCHEME="$root/color-schemes/$scheme.colors" QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=AmbianceQt \
+        "$root/build-probe/ambiance-factory-probe" AmbianceQt
 done
-AMBIANCE_PREVIEW_ACCENT="#3584e4" QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=AmbianceQt \
-    "$root/build-probe/ambiance-factory-probe" AmbianceQt
+# Legacy experimental key is an alias, not an independent colour policy.
+AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceDark.colors" QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=AmbianceQtDark \
+    "$root/build-probe/ambiance-factory-probe" AmbianceQtDark

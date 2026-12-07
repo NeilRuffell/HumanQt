@@ -34,7 +34,7 @@ public:
 
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
-    virtual void menuPalette(QPalette &) const {}
+    virtual void menuPalette(QPalette &, bool menuBar = false) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
     // Zero preserves the platform's password-mask choice.
     virtual int passwordCharacter() const { return 0; }

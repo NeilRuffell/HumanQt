@@ -134,6 +134,7 @@ endif()
 install(TARGETS breeze${QT_MAJOR_VERSION}  DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)
 install(FILES breeze.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes RENAME humanqt.themerc)
 install(FILES breeze.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR} RENAME humanqt.kcfg)
+install(FILES ../color-schemes/AmbianceLight.colors ../color-schemes/AmbianceDark.colors DESTINATION ${KDE_INSTALL_DATADIR}/color-schemes)
 
 ########### subdirectories ###############
 

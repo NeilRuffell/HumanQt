@@ -22,10 +22,9 @@ QStyle *StylePlugin::create(const QString &key)
     }
     // Experimental keys are discoverable for isolated application testing.
     if (key.compare(QLatin1String("AmbianceQt"),Qt::CaseInsensitive)==0 || key.compare(QLatin1String("AmbianceQtDark"),Qt::CaseInsensitive)==0) {
-        const bool dark=key.compare(QLatin1String("AmbianceQtDark"),Qt::CaseInsensitive)==0;
         if (qEnvironmentVariableIsSet("AMBIANCE_PREVIEW_TRACE"))
             qInfo().noquote() << "Ambiance factory creating" << key;
-        return new Style(std::make_shared<AmbianceRenderer>(dark ? Ambiance::Appearance::Dark : Ambiance::Appearance::Light, QColor(QString::fromUtf8(qgetenv("AMBIANCE_PREVIEW_ACCENT")))));
+        return new Style(std::make_shared<AmbianceRenderer>());
     }
     return nullptr;
 }

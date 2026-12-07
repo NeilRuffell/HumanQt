@@ -152,6 +152,41 @@ Profile profile(Appearance appearance, const QColor &customAccent)
     return p;
 }
 
+Profile profileFromPalette(const QPalette &palette)
+{
+    const auto active=QPalette::Active;
+    const auto current=palette.currentColorGroup();
+    Profile p;
+    p.window=palette.color(current,QPalette::Window);
+    p.foreground=palette.color(current,QPalette::WindowText);
+    p.base=palette.color(current,QPalette::Base);
+    p.text=palette.color(current,QPalette::Text);
+    p.button=palette.color(current,QPalette::Button);
+    p.disabledButton=palette.color(QPalette::Disabled,QPalette::Button);
+    p.disabledButtonText=palette.color(QPalette::Disabled,QPalette::ButtonText);
+    p.disabledText=palette.color(QPalette::Disabled,QPalette::Text);
+    p.disabledBase=palette.color(QPalette::Disabled,QPalette::Base);
+    p.appearance=palette.color(active,QPalette::Window).lightnessF()<palette.color(active,QPalette::WindowText).lightnessF() ? Appearance::Dark : Appearance::Light;
+    const bool dark=p.appearance==Appearance::Dark;
+    // Fallback chrome for non-KDE or explicitly local widget palettes.
+    p.chrome=dark ? p.window : mix(p.foreground,p.window,0.08);
+    p.chromeText=dark ? p.foreground : p.window;
+    p.menu=shade(p.chrome,1.1);
+    p.menuDisabledText=mix(p.chromeText,p.menu,0.55);
+    p.tooltip=palette.color(current,QPalette::ToolTipBase);
+    p.tooltipText=palette.color(current,QPalette::ToolTipText);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    p.accent=palette.color(current,QPalette::Accent);
+#else
+    p.accent=palette.color(current,QPalette::Highlight);
+#endif
+    p.selectedText=palette.color(current,QPalette::HighlightedText);
+    p.link=palette.color(current,QPalette::Link);
+    p.neutralControlBorder=dark ? mix(p.window,p.foreground,0.35) : QColor();
+    p.rangeHandle=dark ? p.neutralControlBorder : p.window;
+    return p;
+}
+
 ThemeMetrics metrics()
 {
     ThemeMetrics m;

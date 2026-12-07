@@ -9,9 +9,8 @@ namespace Breeze
 class AmbianceRenderer final : public ThemeRenderer
 {
 public:
-    explicit AmbianceRenderer(Ambiance::Appearance appearance, const QColor &accent = {});
-    void polishPalette(QPalette &) const override;
-    void menuPalette(QPalette &) const override;
+    AmbianceRenderer();
+    void menuPalette(QPalette &, bool menuBar = false) const override;
     bool usesHumanQuickStyle() const override { return false; }
     int passwordCharacter() const override { return 0x2022; }
     bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
@@ -68,7 +67,5 @@ public:
     QColor splitButtonSeparator(const QPalette &palette) const override;
     QColor entryOutline(const QPalette &palette, bool enabled) const override;
 
-private:
-    const Ambiance::Profile _profile;
 };
 }

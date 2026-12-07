@@ -6440,7 +6440,7 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
     // copy rect and palette
     const auto &rect(option->rect);
     QPalette palette = option->palette;
-    _themeRenderer->menuPalette(palette);
+    _themeRenderer->menuPalette(palette, true);
     // HumanQt disabled menu palette.
     if (!(option->state & State_Enabled))
         palette.setCurrentColorGroup(QPalette::Disabled);

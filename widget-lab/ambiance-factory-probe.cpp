@@ -1,36 +1,74 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include <QApplication>
+#include "ambiance-test-palette.h"
 #include <QDebug>
 #include <QStyle>
 #include <QStyleFactory>
-#include <QPalette>
+#include <QStyleOption>
+#include <QPainter>
+#include <QImage>
 
-int main(int argc, char **argv)
+int main(int argc,char **argv)
 {
-    QApplication app(argc, argv);
-    if (argc != 2) return 2;
-    const QString key = QString::fromLocal8Bit(argv[1]);
-    const bool dark = key.compare(QStringLiteral("AmbianceQtDark"), Qt::CaseInsensitive) == 0;
-    if (!QStyleFactory::keys().contains(key, Qt::CaseInsensitive) ||
-        app.style()->objectName().compare(key, Qt::CaseInsensitive) != 0 ||
-        app.style()->pixelMetric(QStyle::PM_SliderLength) != 14 ||
-        app.style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter) != 0x2022) {
-        qCritical() << "Factory activation failed:" << key << app.style()->objectName()
-                    << QStyleFactory::keys();
+    QApplication app(argc,argv);
+    if (argc!=2) return 2;
+    const QString key=QString::fromLocal8Bit(argv[1]);
+    if (!QStyleFactory::keys().contains(key,Qt::CaseInsensitive) ||
+        app.style()->objectName().compare(key,Qt::CaseInsensitive)!=0 ||
+        app.style()->pixelMetric(QStyle::PM_SliderLength)!=14 ||
+        app.style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter)!=0x2022) {
+        qCritical() << "Factory activation failed:" << key << app.style()->objectName();
         return 3;
     }
-    const QColor expected(dark ? "#3c3b37" : "#f2f1f0");
-    QColor accent(QString::fromUtf8(qgetenv("AMBIANCE_PREVIEW_ACCENT")));
-    if (!accent.isValid()) accent=QColor("#f07746");
-    accent.setAlpha(255);
-    const QPalette palette=app.palette();
-    if (palette.color(QPalette::Active,QPalette::Window)!=expected ||
-        palette.color(QPalette::Active,QPalette::Highlight)!=accent) {
-        qCritical() << "Startup palette mismatch:" << palette.color(QPalette::Window)
-                    << palette.color(QPalette::Highlight);
-        return 4;
+    if (!applyAmbianceTestScheme(app)) return 4;
+    const auto original=app.palette();
+    if (qEnvironmentVariableIsSet("AMBIANCE_TEST_SCHEME")) {
+        const bool dark=QString::fromLocal8Bit(qgetenv("AMBIANCE_TEST_SCHEME")).endsWith("AmbianceDark.colors");
+        const QColor window(dark ? "#3c3b37" : "#f2f1f0");
+        const QColor base(dark ? "#333230" : "#ffffff");
+        if (original.color(QPalette::Window)!=window ||
+            original.color(QPalette::Base)!=base ||
+            KColorScheme(QPalette::Active,KColorScheme::View).background().color()!=base) {
+            qCritical() << "KDE/Qt scheme mismatch" << original.color(QPalette::Window) << original.color(QPalette::Base);
+            return 5;
+        }
     }
-    qInfo().noquote() << "PASS: Qt factory startup" << key << "| palette" << expected.name()
-                     << "| accent" << accent.name() << "| platform" << QGuiApplication::platformName();
+    auto render=[&](const QPalette &palette,bool checked) {
+        QImage image(120,36,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter p(&image);
+        QStyleOptionButton option;
+        option.rect=checked ? QRect(4,4,16,16) : QRect(4,4,112,28);
+        option.palette=palette;
+        option.state=QStyle::State_Enabled;
+        if (checked) option.state|=QStyle::State_On;
+        app.style()->drawPrimitive(checked ? QStyle::PE_IndicatorCheckBox : QStyle::PE_PanelButtonCommand,&option,&p);
+        p.end();
+        return image;
+    };
+    QPalette custom=original;
+    for (auto group : {QPalette::Active,QPalette::Inactive,QPalette::Disabled}) {
+        custom.setColor(group,QPalette::Window,QColor("#a3b5c7"));
+        custom.setColor(group,QPalette::Button,QColor("#95aabb"));
+        custom.setColor(group,QPalette::Base,QColor("#e0e8ef"));
+    }
+    QPalette polished=custom;
+    app.style()->polish(polished);
+    if (polished.color(QPalette::Window)!=custom.color(QPalette::Window) ||
+        polished.color(QPalette::Base)!=custom.color(QPalette::Base) ||
+        polished.color(QPalette::Button)!=custom.color(QPalette::Button)) return 6;
+    if (render(original,false)==render(custom,false)) return 7;
+    auto accent=original;
+    for (auto group : {QPalette::Active,QPalette::Inactive,QPalette::Disabled}) {
+        accent.setColor(group,QPalette::Highlight,QColor("#3584e4"));
+        accent.setColor(group,QPalette::Accent,QColor("#3584e4"));
+    }
+    if (render(original,false)!=render(accent,false) || render(original,true)==render(accent,true)) {
+        qCritical("Accent isolation check failed"); return 8;
+    }
+    app.setPalette(custom);
+    if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
+    qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key
+        << "| window" << original.color(QPalette::Window).name()
+        << "| accent" << original.color(QPalette::Accent).name();
     return 0;
 }

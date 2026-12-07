@@ -18,7 +18,7 @@ Maintain one Breeze-derived codebase and expose independently selectable Qt styl
 
 ## Ambiance colour policy
 
-The original Ubuntu 10.10 light appearance uses fixed, source-derived colour roles for neutral surfaces, text, borders, and dark chrome. The selected accent is the only user-adjustable colour family; use the historical orange as the default when no custom accent is selected. Store the light and dark profiles centrally, with semantic names rather than passing Human-specific reference hex values through shared code. The dark profile is a new adaptation, not a claim of historical fidelity: retain the existing dark chrome and use explicitly designed dark replacements for light surfaces, including readable foreground and disabled-state colours. Reuse geometry and drawing algorithms across the two profiles. Do not mutate the application-wide palette from a renderer or change Human's existing palette adaptation. Qt Widgets and Qt Quick must agree on profile and accent. Exact historical colours require source verification before implementation.
+Ambiance Light and Ambiance Dark are native KDE colour schemes. The renderer uses the live QPalette for neutral roles and QPalette::Accent (Highlight on older Qt) for historically orange surfaces, not a fixed application palette. Header and Complementary roles provide the contrasting chrome for the bundled schemes; locally supplied unrelated palettes use derived chrome. Both colour schemes work with the same AmbianceQt style. Arbitrary palettes remain supported; historical accuracy is specific to the bundled light scheme. The dark scheme and additional semantic roles are modern adaptations. Human remains unchanged. Qt Quick must consume the same colour roles.
 
 ## Historical source acquisition
 

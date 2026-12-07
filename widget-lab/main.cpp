@@ -3,6 +3,7 @@
 #include <QPainter>
 #include <QPluginLoader>
 #include <QStylePlugin>
+#include "ambiance-test-palette.h"
 
 class HumanQtMenuProbe : public QWidget
 {
@@ -111,7 +112,7 @@ int main(int argc, char **argv)
             qCritical("Requested style was not activated");
             return 5;
         }
-        app.setPalette(requested->standardPalette());
+        if (!applyAmbianceTestScheme(app)) { qCritical("Cannot load test scheme"); return 7; }
     } else if (verifyOnly) {
         qCritical("--verify-style requires --style-library PATH KEY");
         return 2;
@@ -126,12 +127,7 @@ int main(int argc, char **argv)
         const QColor background = app.palette().color(QPalette::Active, QPalette::Window);
         const bool light = styleKey.compare(QStringLiteral("AmbianceQt"), Qt::CaseInsensitive) == 0;
         const bool dark = styleKey.compare(QStringLiteral("AmbianceQtDark"), Qt::CaseInsensitive) == 0;
-        QColor accent(QString::fromUtf8(qgetenv("AMBIANCE_PREVIEW_ACCENT")));
-        if (!accent.isValid()) accent=QColor("#f07746");
-        accent.setAlpha(255);
-        if ((light || dark) && (background != QColor(light ? "#f2f1f0" : "#3c3b37")
-                || app.palette().color(QPalette::Active,QPalette::Highlight) != accent
-                || app.style()->pixelMetric(QStyle::PM_SliderLength) != 14
+        if ((light || dark) && (app.style()->pixelMetric(QStyle::PM_SliderLength) != 14
                 || app.style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter) != 0x2022)) {
             qCritical() << "Unexpected Ambiance palette or geometry:" << background
                         << app.style()->pixelMetric(QStyle::PM_SliderLength);

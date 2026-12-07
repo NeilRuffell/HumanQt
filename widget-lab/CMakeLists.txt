@@ -5,9 +5,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(KF6Config REQUIRED)
+find_package(KF6ColorScheme REQUIRED)
 
 add_executable(humanqt-widget-lab main.cpp)
-target_link_libraries(humanqt-widget-lab PRIVATE Qt6::Widgets)
+target_link_libraries(humanqt-widget-lab PRIVATE Qt6::Widgets KF6::ColorScheme KF6::ConfigCore)
 
 # Render deterministic QStyle cases from an explicitly selected plugin binary.
 add_executable(humanqt-render-probe render-probe.cpp)
@@ -19,4 +21,4 @@ target_link_libraries(ambiance-surface-lab PRIVATE Qt6::Widgets)
 
 # Verify normal Qt discovery and startup without direct QPluginLoader injection.
 add_executable(ambiance-factory-probe ambiance-factory-probe.cpp)
-target_link_libraries(ambiance-factory-probe PRIVATE Qt6::Widgets)
+target_link_libraries(ambiance-factory-probe PRIVATE Qt6::Widgets KF6::ColorScheme KF6::ConfigCore)

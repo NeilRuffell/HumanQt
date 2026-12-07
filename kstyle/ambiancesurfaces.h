@@ -15,8 +15,8 @@ namespace Breeze::Ambiance
 enum class Appearance { Light, Dark };
 enum class ButtonKind { Command, Notebook };
 
-// Fixed neutral roles; only the accent is externally supplied.
-// Dark is an explicit adaptation of the original dark chrome.
+// Semantic rendering roles. The live style derives these from QPalette;
+// the historical reference lab also has explicit reference profiles.
 struct Profile {
     Appearance appearance = Appearance::Light;
     QColor window;
@@ -42,6 +42,7 @@ struct Profile {
 };
 
 Profile profile(Appearance appearance, const QColor &accent = {});
+Profile profileFromPalette(const QPalette &palette);
 ThemeMetrics metrics();
 QPalette palette(const Profile &profile);
 
