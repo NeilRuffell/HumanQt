@@ -135,7 +135,7 @@ int main(int argc,char **argv)
     if (observeDesktop) {
         window->setTitle(widgets ? QStringLiteral("AmbianceQt desktop monitor — QApplication")
                                  : QStringLiteral("AmbianceQt desktop monitor — QGuiApplication"));
-        const auto bus=QDBusConnection::sessionBus();
+        auto bus=QDBusConnection::sessionBus();
         if (!bus.isConnected() || !bus.connect(QString(),QStringLiteral("/KGlobalSettings"),
                 QStringLiteral("org.kde.KGlobalSettings"),QStringLiteral("notifyChange"),
                 &monitor,SLOT(notified(int,int)))) {
