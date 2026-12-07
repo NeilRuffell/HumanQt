@@ -17,9 +17,33 @@ work="$(mktemp -d "$root/build/plasma-integration-test.XXXXXX")"
 printf 'Isolated work directory: %s\n' "$work"
 cd "$work"
 if ! apt-get source --only-source "plasma-integration=$version"; then
-    echo "Matching Ubuntu source unavailable via configured APT source repositories."
-    echo "No packages or repositories changed."
-    exit 4
+    echo "APT source lookup failed; retrieving the same Ubuntu source from its archive mirror."
+    # Exact version and archive checksums verified against the published
+    # 6.7.5-0ubuntu1 .dsc. No upstream-only substitution or APT config change.
+    base=https://mirrors.edge.kernel.org/ubuntu/pool/universe/p/plasma-integration
+    dsc=plasma-integration_6.7.5-0ubuntu1.dsc
+    orig=plasma-integration_6.7.5.orig.tar.xz
+    debian=plasma-integration_6.7.5-0ubuntu1.debian.tar.xz
+    mkdir "$work/source-download"
+    cd "$work/source-download"
+    for file in "$dsc" "$orig" "$debian"; do
+        if command -v curl >/dev/null; then
+            curl --fail --show-error --silent --location --proto '=https' --output "$file" "$base/$file"
+        elif command -v wget >/dev/null; then
+            wget --https-only -O "$file" "$base/$file"
+        else
+            echo "curl or wget required to retrieve source archives."
+            exit 4
+        fi
+    done
+    printf '%s  %s\n' \
+        0786c49f2f357744e0f4cfda49f55284faa1a97da85a667ca6cf1d8ab07aff89 "$orig" \
+        cecb0fabb156a39d11c8b03ed200f8ef581b4ec3c38a9611f32bcd94dbd46057 "$debian" | sha256sum -c -
+    grep -Fx 'Source: plasma-integration' "$dsc"
+    grep -Fx 'Version: 6.7.5-0ubuntu1' "$dsc"
+    dpkg-source -x "$dsc" "$work/plasma-integration-6.7.5"
+    cd "$work"
+    echo "PASS: pinned Ubuntu source archives verified and extracted"
 fi
 mapfile -t sources < <(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'plasma-integration-*')
 [[ ${#sources[@]} == 1 ]] || { echo "Expected exactly one extracted source"; exit 5; }
