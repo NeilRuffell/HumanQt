@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls as C
+import org.kde.kirigami as Kirigami
 import HumanQt.AmbiancePreview 1.0
 
 // Preserve the upstream template, input handling, keyboard navigation,
@@ -9,6 +10,7 @@ C.RangeSlider {
     id: control
     readonly property bool nativeHorizontal: orientation === Qt.Horizontal
     readonly property bool ambianceRangeCandidate: true
+    Kirigami.Theme.colorSet: Kirigami.Theme.Button
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             leftPadding + rightPadding + (nativeHorizontal
@@ -23,6 +25,10 @@ C.RangeSlider {
     component NativeHandle: AmbianceQuickSurface {
         required property var node
         handle: true
+        themeBackground: control.Kirigami.Theme.backgroundColor
+        themeForeground: control.Kirigami.Theme.textColor
+        themeHighlight: control.Kirigami.Theme.highlightColor
+        themeHighlightedText: control.Kirigami.Theme.highlightedTextColor
         horizontal: control.nativeHorizontal
         pressed: node.pressed
         hovered: node.hovered
@@ -41,6 +47,10 @@ C.RangeSlider {
 
     background: AmbianceQuickSurface {
         id: track
+        themeBackground: control.Kirigami.Theme.backgroundColor
+        themeForeground: control.Kirigami.Theme.textColor
+        themeHighlight: control.Kirigami.Theme.highlightColor
+        themeHighlightedText: control.Kirigami.Theme.highlightedTextColor
         horizontal: control.nativeHorizontal
         start: control.first.visualPosition
         end: control.second.visualPosition

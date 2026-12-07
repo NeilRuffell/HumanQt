@@ -44,14 +44,19 @@ C.ApplicationWindow {
         verticalRange.first.handle.y > verticalRange.second.handle.y &&
         onSwitch.indicator !== null &&
         offSwitch.indicator !== null &&
-        onSwitch.indicator.width > 0 &&
-        offSwitch.indicator.width > 0
+        horizontalRange.first.handle.themeBackground === normalSlider.Kirigami.Theme.backgroundColor &&
+        horizontalRange.background.themeBackground === normalSlider.Kirigami.Theme.backgroundColor &&
+        onSwitch.ambianceSwitchCandidate && offSwitch.ambianceSwitchCandidate &&
+        onSwitch.indicator.switchIndicator && offSwitch.indicator.switchIndicator &&
+        onSwitch.indicator.checked && !offSwitch.indicator.checked &&
+        onSwitch.indicator.width > 0 && offSwitch.indicator.width > 0
     readonly property string ambianceControlFixtureSummary:
         "Quick password glyph U+" + passwordField.passwordCharacter.charCodeAt(0).toString(16).toUpperCase() +
         " | mask length " + passwordField.displayText.length +
         " | normal slider handle " + normalSlider.handle.width + "x" + normalSlider.handle.height +
         " | range handles " + horizontalRange.first.handle.width + "x" + horizontalRange.first.handle.height +
         " / " + horizontalRange.second.handle.width + "x" + horizontalRange.second.handle.height +
+        " | range palette " + horizontalRange.background.themeBackground +
         " | switch indicator " + onSwitch.indicator.width + "x" + onSwitch.indicator.height
 
     ColumnLayout {
@@ -131,9 +136,9 @@ C.ApplicationWindow {
                 LayoutMirroring.enabled: rtl.checked
                 LayoutMirroring.childrenInherit: true
                 RowLayout {
-                    C.Switch { id: offSwitch; text: "Off" }
-                    C.Switch { id: onSwitch; text: "On"; checked: true }
-                    C.Switch { text: "Disabled"; checked: true; enabled: false }
+                    AmbianceSwitch { id: offSwitch; text: "Off" }
+                    AmbianceSwitch { id: onSwitch; text: "On"; checked: true }
+                    AmbianceSwitch { text: "Disabled"; checked: true; enabled: false }
                 }
                 RowLayout {
                     C.CheckBox { text: "Unchecked" }

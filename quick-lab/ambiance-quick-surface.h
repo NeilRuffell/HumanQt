@@ -3,6 +3,7 @@
 
 #include <QQuickPaintedItem>
 #include <QPalette>
+#include <QColor>
 
 // Build-tree prototype. The renderer is compiled from the exact shared
 // surface source, not reimplemented as QML gradients.
@@ -10,6 +11,14 @@ class AmbianceQuickSurface : public QQuickPaintedItem
 {
     Q_OBJECT
     Q_PROPERTY(bool handle MEMBER m_handle NOTIFY surfaceChanged)
+    Q_PROPERTY(bool switchIndicator MEMBER m_switchIndicator NOTIFY surfaceChanged)
+    Q_PROPERTY(bool checked MEMBER m_checked NOTIFY surfaceChanged)
+    Q_PROPERTY(bool focused MEMBER m_focused NOTIFY surfaceChanged)
+    Q_PROPERTY(qreal visualPosition MEMBER m_visualPosition NOTIFY surfaceChanged)
+    Q_PROPERTY(QColor themeBackground MEMBER m_themeBackground NOTIFY surfaceChanged)
+    Q_PROPERTY(QColor themeForeground MEMBER m_themeForeground NOTIFY surfaceChanged)
+    Q_PROPERTY(QColor themeHighlight MEMBER m_themeHighlight NOTIFY surfaceChanged)
+    Q_PROPERTY(QColor themeHighlightedText MEMBER m_themeHighlightedText NOTIFY surfaceChanged)
     Q_PROPERTY(bool horizontal MEMBER m_horizontal NOTIFY surfaceChanged)
     Q_PROPERTY(bool pressed MEMBER m_pressed NOTIFY surfaceChanged)
     Q_PROPERTY(bool hovered MEMBER m_hovered NOTIFY surfaceChanged)
@@ -30,6 +39,14 @@ Q_SIGNALS:
 
 private:
     bool m_handle=false;
+    bool m_switchIndicator=false;
+    bool m_checked=false;
+    bool m_focused=false;
+    qreal m_visualPosition=0;
+    QColor m_themeBackground;
+    QColor m_themeForeground;
+    QColor m_themeHighlight;
+    QColor m_themeHighlightedText;
     bool m_horizontal=true;
     bool m_pressed=false;
     bool m_hovered=false;
