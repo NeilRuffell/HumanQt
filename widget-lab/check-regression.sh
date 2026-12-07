@@ -29,7 +29,7 @@ printf 'PASS: %s matching results (%s)\n' "$(wc -l < baseline.txt)" "$(git rev-p
 
 # Test both bundled schemes against one renderer, including a custom accent.
 export AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceLight.colors"
-"$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
+"$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --page "GTK2 Notebooks" --verify-style
 AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceDark.colors" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 AMBIANCE_PREVIEW_ACCENT="#3584e4" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 "$root/build-probe/ambiance-surface-lab" --self-test

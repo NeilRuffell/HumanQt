@@ -70,18 +70,26 @@ int main(int argc, char **argv)
     // Qt reserves -plugin/--plugin for generic plugins, not QStyle plugins.
     QString libraryPath;
     QString styleKey;
+    QString initialPage;
     bool verifyOnly = false;
     int write = 1;
     for (int read = 1; read < argc; ++read) {
         const QByteArray arg(argv[read]);
         if (arg == "--style-library" || arg == "--plugin") {
             if (!libraryPath.isEmpty() || read + 2 >= argc) {
-                qCritical("Usage: humanqt-widget-lab --style-library PATH KEY [--verify-style]");
+                qCritical("Usage: humanqt-widget-lab --style-library PATH KEY [--page TITLE] [--verify-style]");
                 return 2;
             }
             libraryPath = QString::fromLocal8Bit(argv[++read]);
             styleKey = QString::fromLocal8Bit(argv[++read]);
             if (libraryPath.isEmpty() || styleKey.isEmpty()) return 2;
+        } else if (arg == "--page") {
+            if (!initialPage.isEmpty() || read + 1 >= argc) {
+                qCritical("--page requires one exact tab title");
+                return 2;
+            }
+            initialPage = QString::fromLocal8Bit(argv[++read]);
+            if (initialPage.isEmpty()) return 2;
         } else if (arg == "--verify-style") {
             verifyOnly = true;
         } else {
@@ -1120,6 +1128,21 @@ int main(int argc, char **argv)
         "Active style: " + app.style()->objectName()
     );
 
+    if (!initialPage.isEmpty()) {
+        int index = -1;
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabText(i) == initialPage) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) {
+            qCritical() << "Unknown widget lab page:" << initialPage;
+            return 2;
+        }
+        tabs->setCurrentIndex(index);
+        qInfo() << "Selected initial widget lab page:" << tabs->tabText(index);
+    }
     window.show();
     if (!libraryPath.isEmpty()) {
         QTimer::singleShot(0, &window, [&] {
