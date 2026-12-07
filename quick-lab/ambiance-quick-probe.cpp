@@ -89,7 +89,7 @@ int main(int argc,char **argv)
     bool replayed=false;
     auto *application=app.get();
     if (liveAccent) {
-        const auto bus=QDBusConnection::sessionBus();
+        auto bus=QDBusConnection::sessionBus();
         if (!bus.isConnected() || !bus.connect(QString(),QStringLiteral("/KGlobalSettings"),
                 QStringLiteral("org.kde.KGlobalSettings"),QStringLiteral("notifyChange"),
                 &monitor,SLOT(notified(int,int)))) {
