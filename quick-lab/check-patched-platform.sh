@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Build the distribution's matching source in a fresh private directory.
+# Build the distribution's matching source in a private directory.
+# An optional existing test directory resumes an earlier local trial.
 # No sudo, apt install, repository changes, or system plugin replacement.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-[[ $# == 1 ]] || { echo "Usage: $0 STAGED_QUICK_ROOT"; exit 2; }
+[[ $# == 1 || $# == 2 ]] || { echo "Usage: $0 STAGED_QUICK_ROOT [EXISTING_TEST_DIRECTORY]"; exit 2; }
 stage="$(realpath -e "$1")"
 [[ "$stage" == "$root"/build/quick-install.*/root ]] || exit 2
 mapfile -t plugins < <(find "$stage" -type f -name libambiancequick.so)
@@ -13,10 +14,20 @@ plugin="${plugins[0]}"
 imports="$(dirname "$(dirname "$(dirname "$plugin")")")"
 version="$(dpkg-query -W -f='${Version}' plasma-integration)"
 [[ "$version" == 6.7.5-0ubuntu1 ]] || { echo "Unsupported installed version for this trial: $version"; exit 3; }
-work="$(mktemp -d "$root/build/plasma-integration-test.XXXXXX")"
+if [[ $# == 2 ]]; then
+    work="$(realpath -e "$2")"
+    [[ -d "$work" && "$work" == "$root"/build/plasma-integration-test.* && "$(dirname "$work")" == "$root/build" ]] || {
+        echo "Expected an existing isolated test directory directly under build/"
+        exit 2
+    }
+    resume=1
+else
+    work="$(mktemp -d "$root/build/plasma-integration-test.XXXXXX")"
+    resume=0
+fi
 printf 'Isolated work directory: %s\n' "$work"
 cd "$work"
-if ! apt-get source --only-source "plasma-integration=$version"; then
+if [[ "$resume" == 0 ]] && ! apt-get source --only-source "plasma-integration=$version"; then
     echo "APT source lookup failed; retrieving the same Ubuntu source from its archive mirror."
     # Exact version and archive checksums verified against the published
     # 6.7.5-0ubuntu1 .dsc. No upstream-only substitution or APT config change.
@@ -48,9 +59,14 @@ fi
 mapfile -t sources < <(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'plasma-integration-*')
 [[ ${#sources[@]} == 1 ]] || { echo "Expected exactly one extracted source"; exit 5; }
 source="${sources[0]}"
-git -C "$source" apply --check "$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
-git -C "$source" apply "$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
-echo "PASS: patch applied to matching Ubuntu source"
+patch="$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
+if git -C "$source" apply --reverse --check "$patch" >/dev/null 2>&1; then
+    echo "PASS: existing source already contains the expected compatibility patch"
+else
+    git -C "$source" apply --check "$patch"
+    git -C "$source" apply "$patch"
+    echo "PASS: patch applied to matching Ubuntu source"
+fi
 cmake -S "$source" -B "$work/build" -DBUILD_QT5=OFF -DBUILD_QT6=ON -DBUILD_TESTING=OFF
 cmake --build "$work/build" --target KDEPlasmaPlatformTheme6 -j"$(nproc)"
 mapfile -t platforms < <(find "$work/build/bin/platformthemes" -maxdepth 1 -type f -name '*.so')
