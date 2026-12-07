@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "thememetrics.h"
+
+#include <QColor>
+#include <QPalette>
+#include <QRectF>
+#include <QStyle>
+
+class QPainter;
+
+namespace Breeze::Ambiance
+{
+enum class Appearance { Light, Dark };
+enum class ButtonKind { Command, Notebook };
+
+// Fixed neutral roles; only the accent is externally supplied.
+// Dark is an explicit adaptation of the original dark chrome.
+struct Profile {
+    QColor window;
+    QColor foreground;
+    QColor base;
+    QColor text;
+    QColor button;
+    QColor disabledButton;
+    QColor disabledButtonText;
+    QColor chrome;
+    QColor chromeText;
+    QColor menu;
+    QColor menuDisabledText;
+    QColor tooltip;
+    QColor tooltipText;
+    QColor accent;
+    QColor selectedText;
+    QColor link;
+    QColor disabledText;
+    QColor disabledBase;
+};
+
+Profile profile(Appearance appearance, const QColor &accent = {});
+ThemeMetrics metrics();
+QPalette palette(const Profile &profile);
+
+// Murrine 0.98.1.1 shade semantics: scale HSL lightness AND saturation.
+QColor shade(const QColor &color, qreal factor);
+QColor mix(const QColor &first, const QColor &second, qreal amount);
+qreal contrast(qreal value, qreal factor);
+
+void drawButton(QPainter *painter, const QRectF &rect, const Profile &profile,
+                QStyle::State state, bool defaultButton = false,
+                ButtonKind kind = ButtonKind::Command);
+void drawEntry(QPainter *painter, const QRectF &rect, const Profile &profile,
+               QStyle::State state);
+void drawMenuBar(QPainter *painter, const QRectF &rect, const Profile &profile);
+void drawMenuPanel(QPainter *painter, const QRectF &rect, const Profile &profile);
+void drawMenuSelection(QPainter *painter, const QRectF &rect, const Profile &profile,
+                       bool menuBar);
+}

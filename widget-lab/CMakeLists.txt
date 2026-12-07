@@ -12,3 +12,7 @@ target_link_libraries(humanqt-widget-lab PRIVATE Qt6::Widgets)
 # Render deterministic QStyle cases from an explicitly selected plugin binary.
 add_executable(humanqt-render-probe render-probe.cpp)
 target_link_libraries(humanqt-render-probe PRIVATE Qt6::Widgets)
+
+# The same source-derived surface implementation used by the style target.
+add_executable(ambiance-surface-lab ambiance-surface-lab.cpp ../kstyle/ambiancesurfaces.cpp)
+target_link_libraries(ambiance-surface-lab PRIVATE Qt6::Widgets)

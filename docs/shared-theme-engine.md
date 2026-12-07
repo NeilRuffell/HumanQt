@@ -27,7 +27,7 @@ Target the release-era source packages listed by Ubuntu's old-releases archive o
 - https://old-releases.ubuntu.com/ubuntu/pool/main/l/light-themes/
 - https://old-releases.ubuntu.com/ubuntu/pool/main/g/gtk2-engines-murrine/
 
-Verify the downloaded archives against their .dsc checksums, inspect the GTK2 rc files, applied engine patches and copyright notices before deriving paint parameters. No later Ambiance revisions should be silently substituted. The archive listings have been located; source contents are not yet verified.
+Verify the downloaded archives against their .dsc checksums, inspect the GTK2 rc files, applied engine patches and copyright notices before deriving paint parameters. No later Ambiance revisions should be silently substituted. The supplied archives have been verified against the descriptor SHA-256 values. See [reference audit](ambiance-reference.md) for exact hashes, licensing, parameters, and remaining visual verification.
 
 ## Upstream maintenance
 

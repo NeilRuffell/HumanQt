@@ -1,0 +1,30 @@
+# Maverick Ambiance reference audit
+
+The supplied source archives were extracted and checked against the SHA-256 entries in their signed .dsc descriptors. The PGP signatures themselves were not authenticated.
+
+| Archive | SHA-256 |
+| --- | --- |
+| light-themes_0.1.8.2.tar.gz | f6bee59f6e1aff152de669a6cd3a3aacef23e8a8bee9dddd1a218d4896d0dfa4 |
+| gtk2-engines-murrine_0.98.1.1.orig.tar.gz | 8285dff015411234b5d1ba42ea88d455a09d45d22a02b266c9a71bde2ef66353 |
+| gtk2-engines-murrine_0.98.1.1-0ubuntu1.diff.gz | 33a0fc6ad3f83a3608bcbde2aa4c09d1b23045aeaf997c313917ff2912ca1823 |
+
+The Ubuntu patch series contains only the commented-out 01_display_only_selected_menu_items.patch. No listed engine patch is enabled.
+
+## Attribution and licensing
+
+Light Themes: Kenneth Wimer / Ubuntu Artwork Team; Copyright (c) Canonical Ltd 2004–2010. The package's debian/copyright licenses artwork under CC BY-SA 3.0 or later, with trademark and look-and-feel reservation. See https://creativecommons.org/licenses/by-sa/3.0/ and the original package notice. No original artwork or trademark assets are bundled by this patch; numeric configuration parameters are used as references.
+
+Murrine: Copyright (C) 2006–2009 Andrea Cimitan. The cited engine source headers license the library under GNU Library GPL version 2 or later. The adapted Qt code is distributed under GPL-3.0-or-later, consistent with the library license's conversion provision; retain the original attribution. Sources: https://old-releases.ubuntu.com/ubuntu/pool/main/g/gtk2-engines-murrine/ and https://old-releases.ubuntu.com/ubuntu/pool/main/l/light-themes/.
+
+## Source mappings
+
+- Ambiance/gtk-2.0/gtkrc: default, dark, button, notebook_button, entry, menu, menu_item, menubar, menubar_item, scrollbar, scale, radiocheck, progressbar.
+- src/cairo-support.c: murrine_shade, murrine_mix_color, murrine_get_contrast, murrine_get_decreased_shade, murrine_set_gradient, murrine_draw_lightborder, murrine_draw_glaze, murrine_draw_blur_glow.
+- src/murrine_draw.c: murrine_draw_button, murrine_draw_entry, murrine_draw_menubar, murrine_draw_menuitem, murrine_draw_menu_frame.
+- src/murrine_style.c: murrine_style_realize, neutral shade and accent spot factors.
+
+## First implementation
+
+ambiancesurfaces.cpp implements fixed role palettes, source-derived initial metrics, HSL shade/contrast/mix, command and notebook buttons, entry frames, dark menu bar, popup and selected menu surfaces. Dark application surfaces are an explicit new adaptation using the historical dark family. All coordinates are logical pixels; no X11 or GTK dependency. No new style is registered yet. The standalone lab links the same source as the plugin, not a second theme implementation.
+
+Known limitations: Murrine blur glow and menu glow are provisional vector approximations. Cairo/Qt rasterization, widget geometry mapping (including Qt tab overlap sign), inactive/disabled foreground contrast, default button and focus details, and actual reference screenshots need validation. Some shared metric defaults remain until the relevant GTK2 controls are audited. No claim of GTK2 pixel parity is made. The lab's smoke tests verify painting and clipping across profiles and DPRs, not visual equivalence.
