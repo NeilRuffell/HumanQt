@@ -70,7 +70,7 @@ class Style : public ParentStyleClass
 
 public:
     //* constructor
-    explicit Style();
+    explicit Style(std::shared_ptr<const ThemeRenderer> renderer);
 
     //* destructor
     ~Style() override;
@@ -78,6 +78,9 @@ public:
     //* needed to avoid warnings at compilation time
     using ParentStyleClass::polish;
     using ParentStyleClass::unpolish;
+
+    QPalette standardPalette() const override;
+    void polish(QPalette &) override;
 
     //* widget polishing
     void polish(QWidget *) override;

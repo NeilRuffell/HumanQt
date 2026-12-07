@@ -2,7 +2,6 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 
-#include "humanrenderer.h"
 /* SPDX-FileCopyrightText: 2014 Hugo Pereira Da Costa <hugo.pereira@free.fr>
  * SPDX-FileCopyrightText: 2016 The Qt Company Ltd.
  * SPDX-FileCopyrightText: 2021 Noah Davis <noahadvs@gmail.com>
@@ -308,8 +307,8 @@ static QRect dialogNotebookRect(const QRect &rect, const ThemeMetrics &metrics)
 }
 
 //______________________________________________________________
-Style::Style()
-    : _themeRenderer(std::make_shared<HumanRenderer>())
+Style::Style(std::shared_ptr<const ThemeRenderer> renderer)
+    : _themeRenderer(std::move(renderer))
     , _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig(), _themeRenderer))
     , _shadowHelper(std::make_unique<ShadowHelper>(_helper))
     , _animations(std::make_unique<Animations>())
@@ -369,6 +368,20 @@ Style::Style()
 //______________________________________________________________
 Style::~Style()
 {
+}
+
+//______________________________________________________________
+QPalette Style::standardPalette() const
+{
+    QPalette palette = ParentStyleClass::standardPalette();
+    _themeRenderer->polishPalette(palette);
+    return palette;
+}
+
+void Style::polish(QPalette &palette)
+{
+    ParentStyleClass::polish(palette);
+    _themeRenderer->polishPalette(palette);
 }
 
 //______________________________________________________________

@@ -20,6 +20,15 @@ Maintain one Breeze-derived codebase and expose independently selectable Qt styl
 
 The original Ubuntu 10.10 light appearance uses fixed, source-derived colour roles for neutral surfaces, text, borders, and dark chrome. The selected accent is the only user-adjustable colour family; use the historical orange as the default when no custom accent is selected. Store the light and dark profiles centrally, with semantic names rather than passing Human-specific reference hex values through shared code. The dark profile is a new adaptation, not a claim of historical fidelity: retain the existing dark chrome and use explicitly designed dark replacements for light surfaces, including readable foreground and disabled-state colours. Reuse geometry and drawing algorithms across the two profiles. Do not mutate the application-wide palette from a renderer or change Human's existing palette adaptation. Qt Widgets and Qt Quick must agree on profile and accent. Exact historical colours require source verification before implementation.
 
+## Historical source acquisition
+
+Target the release-era source packages listed by Ubuntu's old-releases archive on 2010-10-05: light-themes 0.1.8.2 and gtk2-engines-murrine 0.98.1.1-0ubuntu1 (upstream tarball plus Ubuntu diff). Archive directories:
+
+- https://old-releases.ubuntu.com/ubuntu/pool/main/l/light-themes/
+- https://old-releases.ubuntu.com/ubuntu/pool/main/g/gtk2-engines-murrine/
+
+Verify the downloaded archives against their .dsc checksums, inspect the GTK2 rc files, applied engine patches and copyright notices before deriving paint parameters. No later Ambiance revisions should be silently substituted. The archive listings have been located; source contents are not yet verified.
+
 ## Upstream maintenance
 
 Retain existing upstream file paths and minimize changes in Breeze-derived event, geometry and dispatch code. Keep theme-specific code outside upstream files where feasible. Maintain one upstream integration path and test both styles when merging an upstream update. Do not duplicate the entire style or Qt Quick codebase merely to add another appearance.
@@ -27,3 +36,7 @@ Retain existing upstream file paths and minimize changes in Breeze-derived event
 ## Validation
 
 Build in an isolated build directory; do not install untested changes system-wide. Test with the repository's existing widget-lab and quick-lab tools. The first migration is not accepted as visually unchanged until runtime regression checks pass.
+
+## Local regression command
+
+After the initial baseline and probe builds are configured, run `bash widget-lab/check-regression.sh` from the development worktree. This builds the current plugin and probe, compares both against the existing baseline, and prints one pass line or the failure details. Build warnings remain in `build/regression-build.log`.

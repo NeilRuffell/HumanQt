@@ -23,8 +23,8 @@
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    if (argc != 3) {
-        qCritical("Usage: humanqt-render-probe /absolute/path/to/plugin.so output.txt");
+    if (argc != 3 && argc != 4) {
+        qCritical("Usage: humanqt-render-probe /absolute/path/to/plugin.so output.txt [style-key]");
         return 1;
     }
 
@@ -35,9 +35,10 @@ int main(int argc, char **argv)
         qCritical() << loader.errorString();
         return 2;
     }
-    auto *style = plugin->create(QStringLiteral("HumanQt"));
+    const QString key = argc == 4 ? QString::fromLocal8Bit(argv[3]) : QStringLiteral("HumanQt");
+    auto *style = plugin->create(key);
     if (!style) {
-        qCritical("Plugin did not create HumanQt");
+        qCritical() << "Plugin did not create" << key;
         return 3;
     }
     app.setStyle(style);
@@ -460,6 +461,21 @@ int main(int argc, char **argv)
             const QRect rect = style->subControlRect(S::CC_SpinBox, &spin, control, nullptr);
             report << prefix << "spin-" << int(control) << ' ' << rect.x() << ' ' << rect.y()
                    << ' ' << rect.width() << ' ' << rect.height() << '\n';
+        }
+    }
+    QPalette custom = app.palette();
+    custom.setColor(QPalette::Active, QPalette::Window, QColor("#a3b5c7"));
+    custom.setColor(QPalette::Active, QPalette::Highlight, QColor("#147ace"));
+    style->polish(custom);
+    const auto standard = style->standardPalette();
+    for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        for (const auto role : {QPalette::Window, QPalette::WindowText, QPalette::Base,
+                                QPalette::Text, QPalette::Button, QPalette::ButtonText,
+                                QPalette::Highlight, QPalette::HighlightedText,
+                                QPalette::ToolTipBase, QPalette::ToolTipText}) {
+            report << "palette-" << int(group) << '-' << int(role) << ' '
+                   << custom.color(group, role).name(QColor::HexArgb) << ' '
+                   << standard.color(group, role).name(QColor::HexArgb) << '\n';
         }
     }
     report.flush();

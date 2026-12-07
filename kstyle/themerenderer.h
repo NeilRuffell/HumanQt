@@ -29,6 +29,9 @@ class ThemeRenderer
 public:
     virtual ~ThemeRenderer() = default;
 
+    // Human preserves the caller's palette. Other renderers may supply fixed roles.
+    virtual void polishPalette(QPalette &) const {}
+
     const ThemeMetrics &metrics() const noexcept
     {
         return _metrics;
