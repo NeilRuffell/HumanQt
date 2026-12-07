@@ -5,7 +5,7 @@
 #include <QPalette>
 #include <QColor>
 
-// Build-tree prototype. The renderer is compiled from the exact shared
+// Native Quick surface. The renderer is compiled from the exact shared
 // surface source, not reimplemented as QML gradients.
 class AmbianceQuickSurface : public QQuickPaintedItem
 {

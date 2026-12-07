@@ -2,7 +2,7 @@
 import QtQuick
 import org.kde.desktop as C
 import org.kde.kirigami as Kirigami
-import HumanQt.AmbiancePreview 1.0
+import HumanQt.AmbianceSurfaces 1.0
 
 // Preserve the upstream template, input handling, keyboard navigation,
 // accessibility, and value semantics. Only replace its visual delegates.

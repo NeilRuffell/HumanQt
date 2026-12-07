@@ -17,15 +17,11 @@ target_link_libraries(humanqt-gui-only-probe PRIVATE
     Qt6::Gui Qt6::Qml Qt6::Quick)
 
 # Test the upstream KDE desktop style bridge in both application types.
-add_executable(ambiance-quick-probe ambiance-quick-probe.cpp
-    ambiance-quick-surface.cpp ambiance-quick-surface.h ../kstyle/ambiancesurfaces.cpp)
+add_executable(ambiance-quick-probe ambiance-quick-probe.cpp)
 set_target_properties(ambiance-quick-probe PROPERTIES AUTOMOC ON)
 target_link_libraries(ambiance-quick-probe PRIVATE Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus KF6::ConfigCore KF6::ColorScheme)
 
-# Stage only the three refined controls. Do not install system files.
-set(ambiance_style_dir "${CMAKE_CURRENT_BINARY_DIR}/qml/AmbianceQtQuick")
-file(MAKE_DIRECTORY "${ambiance_style_dir}")
-configure_file(AmbianceQtQuick.qmldir "${ambiance_style_dir}/qmldir" COPYONLY)
-foreach(control RangeSlider Switch TextField)
-    configure_file("Ambiance${control}.qml" "${ambiance_style_dir}/${control}.qml" COPYONLY)
-endforeach()
+# Use the exact same QML plugin target and sources as the main build.
+set(AMBIANCE_QML_BUILD_ROOT "${CMAKE_CURRENT_BINARY_DIR}/qml")
+add_subdirectory(../qml-ambiance ambiance-qml)
+add_dependencies(ambiance-quick-probe ambiancequick)

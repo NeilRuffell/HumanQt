@@ -160,6 +160,9 @@ function(build_Qt6)
 
     add_subdirectory(kstyle kstyle6)
     add_subdirectory(libbreezecommon libbreezecommon6)
+    if(BUILD_WITH_QTQUICK)
+        add_subdirectory(qml-ambiance)
+    endif()
     add_subdirectory(misc)
 
     if(WITH_DECORATIONS)

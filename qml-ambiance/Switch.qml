@@ -2,7 +2,7 @@
 import QtQuick
 import org.kde.desktop as C
 import org.kde.kirigami as Kirigami
-import HumanQt.AmbiancePreview 1.0
+import HumanQt.AmbianceSurfaces 1.0
 
 // Keep KDE's Switch template, labels, mnemonic, accessibility and drag
 // semantics. Only supply the candidate visual indicator.

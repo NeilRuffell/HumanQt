@@ -3,8 +3,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
-#include <qqml.h>
-#include "ambiance-quick-surface.h"
+#include <QFile>
 #include <QQuickWindow>
 #include <QStyle>
 #include <QTimer>
@@ -36,13 +35,14 @@ public Q_SLOTS:
 
 int main(int argc,char **argv)
 {
-    bool widgets=false,verify=false,liveAccent=false,fusionControl=false,extension=false;
+    bool widgets=false,verify=false,liveAccent=false,fusionControl=false,extension=false,environmentStyle=false;
     QString file;
     int out=1;
     for (int i=1;i<argc;++i) {
         const QByteArray arg(argv[i]);
         if (arg=="--widgets") widgets=true;
         else if (arg=="--extension") extension=true;
+        else if (arg=="--environment-style") environmentStyle=true;
         else if (arg=="--verify") verify=true;
         else if (arg=="--live-accent") { verify=true; liveAccent=true; }
         else if (arg=="--control-fusion") fusionControl=true;
@@ -55,7 +55,8 @@ int main(int argc,char **argv)
     std::unique_ptr<QGuiApplication> app;
     if (widgets) app=std::make_unique<QApplication>(argc,argv);
     else app=std::make_unique<QGuiApplication>(argc,argv);
-    QQuickStyle::setStyle(extension ? QStringLiteral("AmbianceQtQuick") : QStringLiteral("org.kde.desktop"));
+    if (!environmentStyle)
+        QQuickStyle::setStyle(extension ? QStringLiteral("AmbianceQtQuick") : QStringLiteral("org.kde.desktop"));
     const QString expectedStyle=fusionControl ? QStringLiteral("Fusion") : QStringLiteral("AmbianceQt");
     if (widgets && QApplication::style()->objectName().compare(expectedStyle,Qt::CaseInsensitive)!=0) {
         qCritical() << "Widget style not active:" << QApplication::style()->objectName();
@@ -76,15 +77,23 @@ int main(int argc,char **argv)
             return 8;
         }
     }
-    qmlRegisterType<AmbianceQuickSurface>("HumanQt.AmbiancePreview",1,0,"AmbianceQuickSurface");
     QQmlApplicationEngine engine;
     if (extension)
         engine.addImportPath(QCoreApplication::applicationDirPath()+QStringLiteral("/qml"));
     engine.load(QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()));
     if (engine.rootObjects().isEmpty()) return 4;
-    if (extension && QQuickStyle::name()!=QStringLiteral("AmbianceQtQuick")) {
+    if ((extension || environmentStyle) && QQuickStyle::name()!=QStringLiteral("AmbianceQtQuick")) {
         qCritical("Quick extension style selection failed");
         return 18;
+    }
+    const auto expectedModule=qgetenv("AMBIANCE_EXPECTED_QUICK_MODULE");
+    if (!expectedModule.isEmpty()) {
+        QFile maps(QStringLiteral("/proc/self/maps"));
+        if (!maps.open(QIODevice::ReadOnly) || !maps.readAll().contains(expectedModule)) {
+            qCritical() << "Expected staged QML plugin not mapped:" << expectedModule;
+            return 19;
+        }
+        qInfo() << "PASS: staged QML plugin mapped:" << expectedModule;
     }
     auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) return 5;
