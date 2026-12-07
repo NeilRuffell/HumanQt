@@ -152,7 +152,7 @@ void AmbianceRenderer::drawArrow(QPainter *painter, const QPointF &center, const
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->translate(center);
-    const qreal half=size/2, sign=up ? -1 : 1;
+    const qreal half=qMin(size,qreal(6))/2, sign=up ? -1 : 1;
     painter->setPen(Qt::NoPen);
     painter->setBrush(color);
     painter->drawPolygon(QPolygonF{QPointF(-half,-sign*half/2),QPointF(half,-sign*half/2),QPointF(0,sign*half/2)});
@@ -442,6 +442,70 @@ bool AmbianceRenderer::drawDeterminateProgress(QPainter *painter, const QStyleOp
     const qreal fraction=span>0 ? (qreal(option->progress)-option->minimum)/span : (option->progress>=option->maximum ? 1 : 0);
     const bool reverse=((horizontal && option->direction==Qt::RightToLeft) || !horizontal) != option->invertedAppearance;
     A::drawProgress(painter,groove,_profile,fraction,horizontal,reverse);
+    return true;
+}
+
+bool AmbianceRenderer::drawComboSurface(QPainter *p, const QStyleOptionComboBox *option, const QRect &arrow) const
+{
+    const bool enabled=option->state.testFlag(QStyle::State_Enabled);
+    auto state=option->state;
+    if (state.testFlag(QStyle::State_On)) state.setFlag(QStyle::State_Sunken);
+    if (!option->editable || arrow.isEmpty()) {
+        if (option->subControls.testFlag(QStyle::SC_ComboBoxFrame))
+            A::drawButton(p,option->rect,_profile,state);
+        return true;
+    }
+    // One outer entry border and one contiguous button segment. Extend the
+    // button into the field before clipping so the shared seam is square.
+    if (option->subControls.testFlag(QStyle::SC_ComboBoxFrame))
+        A::drawEntry(p,option->rect,_profile,state);
+    if (option->subControls.testFlag(QStyle::SC_ComboBoxArrow)) {
+        const bool rtl=option->direction==Qt::RightToLeft;
+        QRect extended=arrow;
+        if (rtl) extended.adjust(0,0,6,0);
+        else extended.adjust(-6,0,0,0);
+        p->save();
+        p->setClipRect(arrow,Qt::IntersectClip);
+        A::drawButton(p,extended,_profile,state,false,A::ButtonKind::Notebook);
+        p->restore();
+        const qreal x=rtl ? arrow.right()+0.5 : arrow.left()+0.5;
+        p->save();
+        p->setPen(QPen(enabled ? entryOutline(option->palette) : entryOutline(option->palette,false),1));
+        p->drawLine(QPointF(x,option->rect.top()+2),QPointF(x,option->rect.bottom()-1));
+        p->restore();
+    }
+    return true;
+}
+
+bool AmbianceRenderer::drawComboArrow(QPainter *p, const QStyleOptionComboBox *option, const QRect &rect) const
+{
+    const bool enabled=option->state.testFlag(QStyle::State_Enabled);
+    const QColor color=enabled ? A::mix(_profile.foreground,_profile.button,0.28) : _profile.disabledButtonText;
+    drawArrow(p,QRectF(rect).center(),color,false,7);
+    return true;
+}
+
+bool AmbianceRenderer::drawScrollStepper(QPainter *p, const QRect &rect, const QStyleOptionSlider *option, bool add) const
+{
+    if (rect.isEmpty()) return true;
+    const bool horizontal=option->state.testFlag(QStyle::State_Horizontal);
+    const bool reverse=horizontal && option->direction==Qt::RightToLeft;
+    const bool enabled=option->state.testFlag(QStyle::State_Enabled) &&
+        (add ? option->sliderValue<option->maximum : option->sliderValue>option->minimum);
+    const auto control=add ? QStyle::SC_ScrollBarAddLine : QStyle::SC_ScrollBarSubLine;
+    const bool active=enabled && option->activeSubControls.testFlag(control);
+    const QRectF panel=QRectF(rect).adjusted(0.5,0.5,-0.5,-0.5);
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QColor fill=A::shade(_profile.window,active && option->state.testFlag(QStyle::State_Sunken) ? 0.92 : 1.02);
+    p->setPen(QPen(A::shade(_profile.window,0.85),1));
+    p->setBrush(fill);
+    p->drawRoundedRect(panel,4,4);
+    p->translate(QRectF(rect).center());
+    if (horizontal) p->rotate(90);
+    drawArrow(p,QPointF(),enabled ? _profile.foreground : _profile.disabledButtonText,horizontal ? add!=reverse : !add,5);
+    p->restore();
     return true;
 }
 }

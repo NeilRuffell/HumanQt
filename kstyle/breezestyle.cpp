@@ -7007,6 +7007,9 @@ bool Style::drawScrollBarAddLineControl(const QStyleOption *option, QPainter *pa
         rect.setLeft(PenWidth::Frame);
     }
 
+    if (_addLineButtons == SingleButton && _themeRenderer->drawScrollStepper(painter, rect, sliderOption, true))
+        return true;
+
     QColor color;
     QStyleOptionSlider copy(*sliderOption);
     if (_addLineButtons == DoubleButton) {
@@ -7085,6 +7088,9 @@ bool Style::drawScrollBarSubLineControl(const QStyleOption *option, QPainter *pa
     } else {
         rect.setLeft(PenWidth::Frame);
     }
+
+    if (_subLineButtons == SingleButton && _themeRenderer->drawScrollStepper(painter, rect, sliderOption, false))
+        return true;
 
     QColor color;
     QStyleOptionSlider copy(*sliderOption);
@@ -8443,7 +8449,8 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
             painter->save();
 
-            if (combo->subControls & SC_ComboBoxFrame) {
+            const bool customSurface = _themeRenderer->drawComboSurface(painter, combo, arrowRect);
+            if (!customSurface && (combo->subControls & SC_ComboBoxFrame)) {
 
                 if (combo->editable) {
 
@@ -8477,7 +8484,7 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
             if (combo->subControls & SC_ComboBoxArrow) {
 
-                if (combo->editable) {
+                if (!customSurface && combo->editable) {
                     _themeRenderer->drawInputButton(
                         painter, arrowRect, palette,
                         enabled, focused,
@@ -8486,6 +8493,11 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
                         (combo->activeSubControls &
                          SC_ComboBoxArrow)
                     );
+                }
+
+                if (_themeRenderer->drawComboArrow(painter, combo, arrowRect)) {
+                    painter->restore();
+                    return true;
                 }
 
                 const QColor color = palette.color(

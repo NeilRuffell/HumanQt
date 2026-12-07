@@ -18,6 +18,7 @@ class QStyleOptionTab;
 class QStyleOptionFrame;
 class QStyleOptionSlider;
 class QStyleOptionSpinBox;
+class QStyleOptionComboBox;
 class QStyleOptionProgressBar;
 class QStyleOptionTabBarBase;
 class QWidget;
@@ -35,6 +36,9 @@ public:
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
+    virtual bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
+    virtual bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
+    virtual bool drawScrollStepper(QPainter *, const QRect &, const QStyleOptionSlider *, bool) const { return false; }
     virtual bool drawDeterminateProgress(QPainter *painter, const QStyleOptionProgressBar *option, const QRect &groove) const { return false; }
     virtual bool drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const { return false; }
 

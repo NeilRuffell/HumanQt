@@ -469,8 +469,12 @@ void drawIndicator(QPainter *p, const QRectF &rect, const Profile &profile,
         p->setPen(Qt::NoPen);
         p->setBrush(dot);
         if (mixed) {
-            p->setPen(QPen(dot,2,Qt::SolidLine,Qt::RoundCap));
-            p->drawLine(QPointF(4,9),QPointF(14,9));
+            // Original GTK2 check fixture displays an orange unmarked square.
+            // Retain a visible mixed mark in radio and menu contexts.
+            if (radio || inMenu) {
+                p->setPen(QPen(dot,2,Qt::SolidLine,Qt::RoundCap));
+                p->drawLine(QPointF(4,9),QPointF(14,9));
+            }
         } else if (radio) {
             if (!inMenu) {
                 p->setBrush(alpha(QColor("#ffffff"),enabled ? 0.3 : 0.06));
@@ -562,6 +566,17 @@ void drawScaleHandle(QPainter *p, const QRectF &rect, const Profile &profile,
     p->setBrush(Qt::NoBrush);
     p->setPen(QPen(QBrush(borderGradient(r,border,0.9,0.8)),1));
     p->drawPath(path);
+    // Reference handle has three short etched horizontal grip marks.
+    if (r.width() >= 8 && r.height() >= 12) {
+        const QPointF center(r.center().x(),r.top()+r.height()*0.43);
+        for (int row=-1;row<=1;++row) {
+            const qreal y=center.y()+row*2;
+            p->setPen(QPen(alpha(shade(fill,0.72),0.7),0.8));
+            p->drawLine(QPointF(center.x()-2,y),QPointF(center.x()+2,y));
+            p->setPen(QPen(alpha(shade(fill,1.3),0.6),0.8));
+            p->drawLine(QPointF(center.x()-2,y+0.8),QPointF(center.x()+2,y+0.8));
+        }
+    }
     p->restore();
 }
 
@@ -592,6 +607,16 @@ void drawScrollHandle(QPainter *p, const QRectF &rect, const Profile &profile,
     const QColor fill=shade(state.testFlag(QStyle::State_Enabled) ? profile.rangeHandle : profile.window,active ? 0.96 : hover ? 1.04 : 1);
     const QColor border=mix(shade(profile.window,0.5*0.95),fill,0.4);
     surface(p,r,fill,border,Stops{1.2,1,1,0.86},20,0.925,0.925,1.3);
+    if (r.width() >= 22 && r.height() >= 8) {
+        const QPointF center=r.center();
+        for (int col=-1;col<=1;++col) {
+            const qreal x=center.x()+col*3;
+            p->setPen(QPen(alpha(shade(fill,0.68),0.65),0.8));
+            p->drawLine(QPointF(x,center.y()-2),QPointF(x,center.y()+2));
+            p->setPen(QPen(alpha(shade(fill,1.3),0.65),0.8));
+            p->drawLine(QPointF(x+1,center.y()-2),QPointF(x+1,center.y()+2));
+        }
+    }
     p->restore();
 }
 

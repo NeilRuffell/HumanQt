@@ -13,6 +13,9 @@ public:
     void polishPalette(QPalette &) const override;
     void menuPalette(QPalette &) const override;
     bool usesHumanQuickStyle() const override { return false; }
+    bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
+    bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
+    bool drawScrollStepper(QPainter *, const QRect &, const QStyleOptionSlider *, bool) const override;
     bool drawDeterminateProgress(QPainter *painter, const QStyleOptionProgressBar *option, const QRect &groove) const override;
     bool drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const override;
     bool drawPrimitive(QStyle::PrimitiveElement element, const QStyleOption *option,

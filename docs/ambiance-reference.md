@@ -50,3 +50,7 @@ The reference lab uses original GTK2 controls, the verified Maverick gtkrc and a
 ### Modern C compiler compatibility
 
 The original 0.98.1.1 archive defines four functions without declaring them in the appropriate headers: murrine_object_is_a, murrine_widget_is_ltr, murrine_rc_style_register_types, and murrine_style_register_types. The private reference build adds declarations matching the original definitions after archive checksum verification. It does not suppress compiler errors or change rendering code. The source archives remain untouched. The build script reports errors from the entire log as well as its final lines. Compilation on the target machine remains to be verified.
+
+## First live GTK2 comparison
+
+The supplied native GTK2 screenshot confirms joined editable combos, a single small down arrow on both combo types, etched grips on scale/scrollbar handles, small scrollbar stepper arrows in separate rounded panels, and an orange mixed checkbox without a dash. This patch maps these visible details to Qt, with renderer hooks retaining shared subcontrol layout and hit testing. The original 14x23 logical slider dimensions remain until DPR-normalized comparison; the apparent screenshot-size difference alone is not enough to change them. The Qt grip stroke positions, stepper geometry and combo clipping are provisional visual mappings, not a pixel-exact port. The screenshot uses a different effective window size from the Qt lab; no pixel-by-pixel equivalence is asserted. Human renderer defaults are unchanged.
