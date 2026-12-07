@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include <QApplication>
+#include <QCryptographicHash>
+#include <QFile>
+#include <QImage>
+#include <QMenuBar>
+#include <QPainter>
+#include <QPluginLoader>
+#include <QStyleOption>
+#include <QStylePlugin>
+#include <QTextStream>
+#include <QToolBar>
+#include <QTreeWidget>
+#include <array>
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    if (argc != 3) {
+        qCritical("Usage: humanqt-render-probe /absolute/path/to/plugin.so output.txt");
+        return 1;
+    }
+
+    // Load the requested binary directly; never fall back to an installed style.
+    QPluginLoader loader(QString::fromLocal8Bit(argv[1]));
+    auto *plugin = qobject_cast<QStylePlugin *>(loader.instance());
+    if (!plugin) {
+        qCritical() << loader.errorString();
+        return 2;
+    }
+    auto *style = plugin->create(QStringLiteral("HumanQt"));
+    if (!style) {
+        qCritical("Plugin did not create HumanQt");
+        return 3;
+    }
+    app.setStyle(style);
+
+    QFile output(QString::fromLocal8Bit(argv[2]));
+    if (!output.open(QIODevice::WriteOnly | QIODevice::Text))
+        return 4;
+    QTextStream report(&output);
+
+    QMenuBar menu;
+    menu.resize(96, 24);
+    QToolBar toolbar;
+    toolbar.resize(96, 24);
+    QTreeWidget tree;
+    auto *viewport = tree.viewport();
+
+    using S = QStyle;
+    const std::array<S::State, 7> states = {
+        S::State_Enabled, S::State_Enabled | S::State_MouseOver,
+        S::State_Enabled | S::State_HasFocus, S::State_Enabled | S::State_Sunken,
+        S::State_Enabled | S::State_On, S::State_Enabled | S::State_NoChange,
+        S::State_None
+    };
+
+    for (const bool dark : {false, true}) {
+        QPalette palette = app.palette();
+        for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+            const QColor window(dark ? "#333333" : "#EDECEB");
+            const QColor text(group == QPalette::Disabled ? "#999999" : dark ? "#eeeeee" : "#252525");
+            palette.setColor(group, QPalette::Window, window);
+            palette.setColor(group, QPalette::Button, window);
+            palette.setColor(group, QPalette::Base, QColor(dark ? "#282828" : "#ffffff"));
+            palette.setColor(group, QPalette::Text, text);
+            palette.setColor(group, QPalette::WindowText, text);
+            palette.setColor(group, QPalette::ButtonText, text);
+            palette.setColor(group, QPalette::Highlight, QColor("#86ABD9"));
+            palette.setColor(group, QPalette::HighlightedText, QColor("#ffffff"));
+        }
+        for (const qreal dpr : {1.0, 2.0}) {
+            for (const auto state : states) {
+                auto render = [&](const QString &name, QStyleOption &option, const QSize &size, auto draw) {
+                    option.rect = QRect(QPoint(0, 0), size);
+                    option.palette = palette;
+                    option.state = state;
+                    option.direction = Qt::LeftToRight;
+                    option.fontMetrics = app.fontMetrics();
+                    QImage image(size * dpr, QImage::Format_ARGB32_Premultiplied);
+                    image.setDevicePixelRatio(dpr);
+                    image.fill(palette.color(QPalette::Window));
+                    QPainter painter(&image);
+                    draw(&painter);
+                    painter.end();
+                    const QByteArrayView pixels(reinterpret_cast<const char *>(image.constBits()), image.sizeInBytes());
+                    report << (dark ? "dark" : "light") << ' ' << dpr << ' ' << state.toInt()
+                           << ' ' << name << ' ' << QCryptographicHash::hash(pixels, QCryptographicHash::Sha256).toHex() << '\n';
+                };
+
+                for (const auto element : {S::PE_PanelLineEdit, S::PE_FrameLineEdit}) {
+                    QStyleOptionFrame option;
+                    option.lineWidth = 1;
+                    render(QString::number(element), option, QSize(96, 24), [&](QPainter *p) {
+                        style->drawPrimitive(element, &option, p, nullptr);
+                    });
+                }
+                for (const auto element : {S::PE_IndicatorCheckBox, S::PE_IndicatorItemViewItemCheck, S::PE_IndicatorRadioButton}) {
+                    QStyleOptionButton option;
+                    render(QString::number(element), option, QSize(18, 18), [&](QPainter *p) {
+                        style->drawPrimitive(element, &option, p, nullptr);
+                    });
+                    render(QString::number(element) + "-itemview", option, QSize(18, 18), [&](QPainter *p) {
+                        style->drawPrimitive(element, &option, p, viewport);
+                    });
+                }
+                for (const auto element : {S::CE_ProgressBarGroove, S::CE_ProgressBarContents}) {
+                    for (const bool horizontal : {false, true}) {
+                        QStyleOptionProgressBar option;
+                        option.minimum = 0;
+                        option.maximum = 100;
+                        option.progress = 45;
+                        const QSize size = horizontal ? QSize(96, 18) : QSize(18, 96);
+                        render(QString::number(element) + (horizontal ? "-horizontal" : "-vertical"), option, size, [&](QPainter *p) {
+                            option.state.setFlag(S::State_Horizontal, horizontal);
+                            style->drawControl(element, &option, p, nullptr);
+                        });
+                        if (horizontal) {
+                            render(QString::number(element) + "-itemview", option, size, [&](QPainter *p) {
+                                option.state.setFlag(S::State_Horizontal);
+                                style->drawControl(element, &option, p, viewport);
+                            });
+                        }
+                    }
+                }
+                for (const auto element : {S::CE_ScrollBarSlider, S::CE_ScrollBarAddLine, S::CE_ScrollBarSubLine, S::CE_ScrollBarAddPage, S::CE_ScrollBarSubPage}) {
+                    QStyleOptionSlider option;
+                    option.orientation = Qt::Horizontal;
+                    render(QString::number(element), option, QSize(32, 16), [&](QPainter *p) {
+                        option.state.setFlag(S::State_Horizontal);
+                        style->drawControl(element, &option, p, nullptr);
+                    });
+                }
+                QStyleOption menuOption;
+                render("menubar-empty", menuOption, QSize(96, 24), [&](QPainter *p) {
+                    style->drawControl(S::CE_MenuBarEmptyArea, &menuOption, p, &menu);
+                });
+                QStyleOptionToolBar toolbarOption;
+                render("toolbar", toolbarOption, QSize(96, 24), [&](QPainter *p) {
+                    style->drawControl(S::CE_ToolBar, &toolbarOption, p, &toolbar);
+                });
+                QStyleOptionMenuItem item;
+                item.text = QStringLiteral("File");
+                item.font = app.font();
+                item.menuItemType = QStyleOptionMenuItem::Normal;
+                render("menubar-item", item, QSize(96, 24), [&](QPainter *p) {
+                    style->drawControl(S::CE_MenuBarItem, &item, p, &menu);
+                });
+            }
+        }
+    }
+    report.flush();
+    return report.status() == QTextStream::Ok && output.error() == QFileDevice::NoError ? 0 : 5;
+}
