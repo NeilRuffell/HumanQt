@@ -129,6 +129,26 @@ int main(int argc,char **argv)
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);
     gtk_container_add(GTK_CONTAINER(scroll),tree);
     gtk_notebook_append_page(GTK_NOTEBOOK(book),scroll,gtk_label_new("List view"));
+    /* Same ordinary tab states and orientation layout as the Qt fixture. */
+    GtkWidget *notebooks=gtk_table_new(2,2,TRUE);
+    gtk_table_set_row_spacings(GTK_TABLE(notebooks),6);
+    gtk_table_set_col_spacings(GTK_TABLE(notebooks),6);
+    gtk_container_set_border_width(GTK_CONTAINER(notebooks),6);
+    const GtkPositionType positions[]={GTK_POS_TOP,GTK_POS_BOTTOM,GTK_POS_LEFT,GTK_POS_RIGHT};
+    const gchar *names[]={"Top","Bottom","Left","Right"};
+    for (guint i=0;i<G_N_ELEMENTS(positions);++i) {
+        GtkWidget *group=gtk_vbox_new(FALSE,4);
+        GtkWidget *heading=gtk_label_new(names[i]);
+        gtk_misc_set_alignment(GTK_MISC(heading),0.0,0.5);
+        gtk_box_pack_start(GTK_BOX(group),heading,FALSE,FALSE,0);
+        GtkWidget *comparison=gtk_notebook_new();
+        gtk_notebook_set_tab_pos(GTK_NOTEBOOK(comparison),positions[i]);
+        gtk_notebook_append_page(GTK_NOTEBOOK(comparison),gtk_label_new("General content"),gtk_label_new("General"));
+        gtk_notebook_append_page(GTK_NOTEBOOK(comparison),gtk_label_new("Advanced content"),gtk_label_new("Advanced"));
+        gtk_box_pack_start(GTK_BOX(group),comparison,TRUE,TRUE,0);
+        gtk_table_attach_defaults(GTK_TABLE(notebooks),group,i%2,i%2+1,i/2,i/2+1);
+    }
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),notebooks,gtk_label_new("GTK2 Notebooks"));
     gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
     gtk_widget_show_all(window);
     gtk_widget_ensure_style(normal);

@@ -410,6 +410,39 @@ int main(int argc, char **argv)
 
     tabs->addTab(notebooks, "Notebooks");
 
+    // Matched native GTK2 comparison: ordinary, non-closable tabs, equal
+    // notebook areas and identical labels/selected pages in four positions.
+    auto *referenceNotebooks = new QWidget;
+    auto *referenceNotebookLayout = new QGridLayout(referenceNotebooks);
+    const QTabWidget::TabPosition referencePositions[] = {
+        QTabWidget::North, QTabWidget::South, QTabWidget::West, QTabWidget::East
+    };
+    const QStringList referenceNames = {"Top", "Bottom", "Left", "Right"};
+    for (int i = 0; i < 4; ++i) {
+        auto *group = new QWidget;
+        auto *groupLayout = new QVBoxLayout(group);
+        groupLayout->addWidget(new QLabel(referenceNames[i]));
+        auto *book = new QTabWidget;
+        book->setTabPosition(referencePositions[i]);
+        book->setDocumentMode(false);
+        book->setTabsClosable(false);
+        book->tabBar()->setExpanding(false);
+        for (const auto &label : {"General", "Advanced"}) {
+            auto *page = new QWidget;
+            auto *pageLayout = new QVBoxLayout(page);
+            pageLayout->addWidget(new QLabel(QString::fromLatin1(label) + " content"), 0, Qt::AlignCenter);
+            book->addTab(page, QString::fromLatin1(label));
+        }
+        book->setCurrentIndex(0);
+        groupLayout->addWidget(book, 1);
+        referenceNotebookLayout->addWidget(group, i / 2, i % 2);
+    }
+    referenceNotebookLayout->setRowStretch(0, 1);
+    referenceNotebookLayout->setRowStretch(1, 1);
+    referenceNotebookLayout->setColumnStretch(0, 1);
+    referenceNotebookLayout->setColumnStretch(1, 1);
+    tabs->addTab(referenceNotebooks, "GTK2 Notebooks");
+
 
     // Human item-view and embedded-control test coverage.
     auto *tableTests = new QTabWidget;
