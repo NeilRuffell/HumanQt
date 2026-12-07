@@ -36,4 +36,20 @@ for scheme in light dark; do
         done
     done
 done
-printf 'PASS: staged Quick module validated at %s\n' "$stage"
+# Automatic QApplication selection: use private KDE configuration and a
+# normal QML import path, but no forced widget or Quick style.
+export AMBIANCE_EXPECTED_WIDGET_MODULE="$root/build/bin/humanqt6.so"
+for scheme in light dark; do
+    printf '\n--- Native QApplication startup: %s ---\n' "$scheme"
+    bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+        env -u QT_STYLE_OVERRIDE -u QT_QUICK_CONTROLS_STYLE \
+        "$root/build-quick-lab/ambiance-quick-probe" --widgets --environment-style \
+        --qml "$root/quick-lab/ambiance-controls.qml" --verify
+    printf '\n--- Explicit KDE Quick style remains authoritative: %s ---\n' "$scheme"
+    bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+        env -u QT_STYLE_OVERRIDE -u AMBIANCE_EXPECTED_QUICK_MODULE \
+        QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
+        "$root/build-quick-lab/ambiance-quick-probe" --widgets --environment-style \
+        --expect-quick-style org.kde.desktop --qml "$root/quick-lab/ambiance.qml" --verify
+done
+printf 'PASS: staged Quick module and QApplication startup validated at %s\n' "$stage"

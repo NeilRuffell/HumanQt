@@ -33,6 +33,7 @@
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QFileInfo>
+#include <QDir>
 #include <QLibraryInfo>
 #include <QQuickStyle>
 #include <KConfigGroup>
@@ -578,6 +579,45 @@ void Style::polish(QWidget *widget)
 void Style::polish(QApplication *application)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Only change the native desktop default during QApplication startup,
+    // never on a live widget-style change or from a QGuiApplication factory.
+    // Keep explicit environment/config choices and other Quick styles intact.
+    if (_themeRenderer->usesAmbianceQuickStyle() && application &&
+        QCoreApplication::startingUp() && !QCoreApplication::closingDown() &&
+        !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE") &&
+        !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_FALLBACK_STYLE") &&
+        !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_CONF") &&
+        !QFileInfo::exists(QStringLiteral(":/qtquickcontrols2.conf"))) {
+        const KConfigGroup kde(KSharedConfig::openConfig(QStringLiteral("kdeglobals"),
+                                   KConfig::NoGlobals),QStringLiteral("KDE"));
+        const auto selected=kde.readEntry("widgetStyle",QString()).toLower();
+        if ((selected==QStringLiteral("ambianceqt") || selected==QStringLiteral("ambianceqtdark")) &&
+            QQuickStyle::name()==QStringLiteral("org.kde.desktop")) {
+            QStringList roots=qEnvironmentVariable("QML_IMPORT_PATH").split(QDir::listSeparator(),Qt::SkipEmptyParts);
+            roots+=qEnvironmentVariable("QML2_IMPORT_PATH").split(QDir::listSeparator(),Qt::SkipEmptyParts);
+            roots+=QLibraryInfo::path(QLibraryInfo::QmlImportsPath);
+            // Require a complete module in one import root; do not select a
+            // partial installation. This also permits private staged testing.
+            const QStringList required={
+                QStringLiteral("AmbianceQtQuick/qmldir"),
+                QStringLiteral("AmbianceQtQuick/RangeSlider.qml"),
+                QStringLiteral("AmbianceQtQuick/Switch.qml"),
+                QStringLiteral("AmbianceQtQuick/TextField.qml"),
+                QStringLiteral("HumanQt/AmbianceSurfaces/qmldir"),
+                QStringLiteral("HumanQt/AmbianceSurfaces/libambiancequick.so")
+            };
+            for (const auto &root: roots) {
+                const QDir dir(root);
+                bool complete=true;
+                for (const auto &file: required)
+                    complete=complete && QFileInfo(dir.filePath(file)).isFile();
+                if (complete) {
+                    QQuickStyle::setStyle(QStringLiteral("AmbianceQtQuick"));
+                    break;
+                }
+            }
+        }
+    }
     // HumanQt R40: select the matching Quick style at startup.
     if (_themeRenderer->usesHumanQuickStyle() && application &&
         QCoreApplication::startingUp() &&

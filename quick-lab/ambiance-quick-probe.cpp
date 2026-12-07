@@ -37,12 +37,14 @@ int main(int argc,char **argv)
 {
     bool widgets=false,verify=false,liveAccent=false,fusionControl=false,extension=false,environmentStyle=false;
     QString file;
+    QString expectedQuickStyle=QStringLiteral("AmbianceQtQuick");
     int out=1;
     for (int i=1;i<argc;++i) {
         const QByteArray arg(argv[i]);
         if (arg=="--widgets") widgets=true;
         else if (arg=="--extension") extension=true;
         else if (arg=="--environment-style") environmentStyle=true;
+        else if (arg=="--expect-quick-style" && i+1<argc) expectedQuickStyle=QString::fromLocal8Bit(argv[++i]);
         else if (arg=="--verify") verify=true;
         else if (arg=="--live-accent") { verify=true; liveAccent=true; }
         else if (arg=="--control-fusion") fusionControl=true;
@@ -82,9 +84,18 @@ int main(int argc,char **argv)
         engine.addImportPath(QCoreApplication::applicationDirPath()+QStringLiteral("/qml"));
     engine.load(QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()));
     if (engine.rootObjects().isEmpty()) return 4;
-    if ((extension || environmentStyle) && QQuickStyle::name()!=QStringLiteral("AmbianceQtQuick")) {
-        qCritical("Quick extension style selection failed");
+    if ((extension || environmentStyle) && QQuickStyle::name()!=expectedQuickStyle) {
+        qCritical() << "Quick style selection failed: expected" << expectedQuickStyle << "actual" << QQuickStyle::name();
         return 18;
+    }
+    const auto expectedWidget=qgetenv("AMBIANCE_EXPECTED_WIDGET_MODULE");
+    if (!expectedWidget.isEmpty()) {
+        QFile maps(QStringLiteral("/proc/self/maps"));
+        if (!maps.open(QIODevice::ReadOnly) || !maps.readAll().contains(expectedWidget)) {
+            qCritical() << "Expected candidate widget plugin not mapped:" << expectedWidget;
+            return 20;
+        }
+        qInfo() << "PASS: candidate widget plugin mapped:" << expectedWidget;
     }
     const auto expectedModule=qgetenv("AMBIANCE_EXPECTED_QUICK_MODULE");
     if (!expectedModule.isEmpty()) {

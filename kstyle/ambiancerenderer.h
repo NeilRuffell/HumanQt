@@ -12,6 +12,7 @@ public:
     AmbianceRenderer();
     void menuPalette(QPalette &, bool menuBar = false) const override;
     bool usesHumanQuickStyle() const override { return false; }
+    bool usesAmbianceQuickStyle() const override { return true; }
     int passwordCharacter() const override { return 0x2022; }
     bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
     bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
