@@ -4880,16 +4880,7 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
             }
         }
 
-        const QRectF border = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
-        BreezePrivate::PainterStateSaver save(painter);
-        painter->setRenderHint(QPainter::Antialiasing);
-        painter->setClipRegion(QRegion(rect).subtracted(QRegion(gap)), Qt::IntersectClip);
-        painter->setBrush(option->palette.color(QPalette::Window));
-        painter->setPen(HumanQtChrome::neutral(option->palette, "#B3ABA2"));
-        painter->drawRoundedRect(border, 2, 2);
-        painter->setBrush(Qt::NoBrush);
-        painter->setPen(HumanQtChrome::neutral(option->palette, "#EFEEED"));
-        painter->drawRoundedRect(border.adjusted(1, 1, -1, -1), 1, 1);
+        _themeRenderer->drawDialogNotebookFrame(painter, option->palette, rect, gap);
         return true;
     }
 
@@ -4901,16 +4892,8 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
 
     // define colors
     const auto &palette(option->palette);
-    const QColor reference("#EDECEB");
-    const QColor current =
-        palette.color(QPalette::Window);
-
-    auto adapt = [&](const QColor &color) {
-        return HumanQtChrome::adapt(color, reference, current);
-    };
-
-    const QColor background = adapt(QColor("#F8F7F7"));
-    const QColor outline = adapt(QColor("#B0ADAA"));
+    const QColor background = _themeRenderer->tabPaneBackground(palette);
+    const QColor outline = _themeRenderer->tabPaneOutline(palette);
 
     Corners corners = AllCorners;
 
@@ -5056,66 +5039,7 @@ bool Style::drawFrameTabBarBasePrimitive(
     if (!tab || usesDialogNotebookTabBar(widget))
         return true;
 
-    const QRect r = option->rect;
-
-    if (r.isEmpty())
-        return true;
-
-    const QColor outline =
-        HumanQtChrome::neutral(option->palette, "#B0ADAA");
-
-    const bool vertical =
-        tab->shape == QTabBar::RoundedWest ||
-        tab->shape == QTabBar::TriangularWest ||
-        tab->shape == QTabBar::RoundedEast ||
-        tab->shape == QTabBar::TriangularEast;
-
-    painter->save();
-    painter->setClipRect(r, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(outline, 1));
-
-    // Keep the selected document tab connected to its pane.
-    if (tab->documentMode && !tab->selectedTabRect.isEmpty()) {
-
-        const QRect gap = vertical
-            ? tab->selectedTabRect.adjusted(0, 1, 0, -1)
-            : tab->selectedTabRect.adjusted(1, 0, -1, 0);
-
-        if (!gap.isEmpty()) {
-            painter->setClipRegion(
-                QRegion(r).subtracted(QRegion(gap)),
-                Qt::IntersectClip);
-        }
-    }
-
-    switch (tab->shape) {
-    case QTabBar::RoundedNorth:
-    case QTabBar::TriangularNorth:
-        painter->drawLine(r.bottomLeft(), r.bottomRight());
-        break;
-
-    case QTabBar::RoundedSouth:
-    case QTabBar::TriangularSouth:
-        painter->drawLine(r.topLeft(), r.topRight());
-        break;
-
-    case QTabBar::RoundedWest:
-    case QTabBar::TriangularWest:
-        painter->drawLine(r.topRight(), r.bottomRight());
-        break;
-
-    case QTabBar::RoundedEast:
-    case QTabBar::TriangularEast:
-        painter->drawLine(r.topLeft(), r.bottomLeft());
-        break;
-
-    default:
-        break;
-    }
-
-    painter->restore();
+    _themeRenderer->drawTabBarBase(painter, tab);
     return true;
 }
 
@@ -8190,207 +8114,7 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
     }
 
 
-    // Human notebook rendering.
-    // Reference: Human-blue/qt6/qt.qss.
-
-    {
-        const bool selected =
-            option->state & State_Selected;
-
-        const bool south =
-            tabOption->shape == QTabBar::RoundedSouth ||
-            tabOption->shape == QTabBar::TriangularSouth;
-
-        const bool west =
-            tabOption->shape == QTabBar::RoundedWest ||
-            tabOption->shape == QTabBar::TriangularWest;
-
-        const bool east =
-            tabOption->shape == QTabBar::RoundedEast ||
-            tabOption->shape == QTabBar::TriangularEast;
-
-        const bool north = !south && !west && !east;
-        const bool vertical = west || east;
-
-        const QColor reference("#EDECEB");
-
-        // HumanQt R31: insensitive tabs retain the neutral window base.
-        const bool enabled = option->state & State_Enabled;
-
-        const QColor current = enabled
-            ? option->palette.color(QPalette::Window)
-            : (qobject_cast<const QTabBar *>(widget)
-                ? option->palette.color(QPalette::Active, QPalette::Window)
-                : QGuiApplication::palette().color(QPalette::Active, QPalette::Window));
-
-        auto adapt = [&](const char *value) {
-            const QColor color(value);
-
-            return HumanQtChrome::adapt(color, reference, current);
-        };
-
-        QRectF r(option->rect);
-
-        // Human inactive tabs are recessed by one pixel
-        // relative to the selected tab.
-        if (!selected) {
-            if (north)
-                r.adjust(0, 1, 0, 0);
-            else if (south)
-                r.adjust(0, 0, 0, -1);
-            else if (west)
-                r.adjust(1, 0, 0, 0);
-            else
-                r.adjust(0, 0, -1, 0);
-        }
-
-        r.adjust(0.5, 0.5, -0.5, -0.5);
-
-        if (r.isEmpty())
-            return true;
-
-        QPointF from;
-        QPointF to;
-
-        if (north) {
-            from = r.topLeft();
-            to = r.bottomLeft();
-        } else if (south) {
-            from = r.bottomLeft();
-            to = r.topLeft();
-        } else if (west) {
-            from = r.topLeft();
-            to = r.topRight();
-        } else {
-            from = r.topRight();
-            to = r.topLeft();
-        }
-
-        QLinearGradient glaze(from, to);
-
-        if (usesDialogNotebookTabBar(widget)) {
-            // Extend the shape into the pane so only the exposed corners are rounded.
-            auto shape = r;
-            auto clip = option->rect;
-            const int seam = selected ? 0 : 1;
-            if (north) {
-                shape.adjust(0, 0, 0, 3);
-                clip.adjust(0, 0, 0, -seam);
-            } else if (south) {
-                shape.adjust(0, -3, 0, 0);
-                clip.adjust(0, seam, 0, 0);
-            } else if (west) {
-                shape.adjust(0, 0, 3, 0);
-                clip.adjust(0, 0, -seam, 0);
-            } else {
-                shape.adjust(-3, 0, 0, 0);
-                clip.adjust(seam, 0, 0, 0);
-            }
-
-            // Match the GTK2 tab shades relative to the current dialog background.
-            glaze.setColorAt(0, adapt(selected ? "#F5F5F7" : "#E5E2DF"));
-            glaze.setColorAt(0.12, adapt(selected ? "#F3F3F4" : "#DDD9D4"));
-            glaze.setColorAt(1, selected ? option->palette.color(QPalette::Window) : adapt("#D8D3CE"));
-
-            BreezePrivate::PainterStateSaver save(painter);
-            painter->setClipRect(clip, Qt::IntersectClip);
-            painter->setRenderHint(QPainter::Antialiasing);
-            painter->setBrush(glaze);
-            painter->setPen(adapt(selected ? "#B3ABA2" : "#B7AFA6"));
-            painter->drawRoundedRect(shape, 2, 2);
-            return true;
-        }
-
-        const qreal midpoint =
-            vertical ? 0.5000 : 0.5100;
-
-        const qreal stops[] = {
-            0.0,
-            midpoint,
-            midpoint + 0.0001,
-            1.0
-        };
-
-        const char *inactive[] = {
-            "#EAE8E7",
-            "#E9E7E6",
-            "#DEDCDA",
-            "#D9D7D5"
-        };
-
-        const char *active[] = {
-            "#FFFFFF",
-            "#FDFDFD",
-            "#F2F1F0",
-            "#F8F7F7"
-        };
-
-        for (int i = 0; i < 4; ++i) {
-            glaze.setColorAt(
-                stops[i],
-                adapt(selected ? active[i] : inactive[i])
-            );
-        }
-
-        const QColor border =
-            adapt(selected ? "#B0ADAA" : "#C3C0BD");
-
-        const QColor paneBorder = adapt("#B0ADAA");
-
-        painter->save();
-        painter->setRenderHint(
-            QPainter::Antialiasing, false
-        );
-
-        painter->fillRect(r, glaze);
-        painter->setPen(QPen(border, 1));
-
-        // Paint all edges except the selected tab's
-        // adjoining content-pane edge.
-        if (!(selected && south))
-            painter->drawLine(
-                r.topLeft(), r.topRight()
-            );
-
-        if (!(selected && north))
-            painter->drawLine(
-                r.bottomLeft(), r.bottomRight()
-            );
-
-        if (!(selected && east))
-            painter->drawLine(
-                r.topLeft(), r.bottomLeft()
-            );
-
-        if (!(selected && west))
-            painter->drawLine(
-                r.topRight(), r.bottomRight()
-            );
-
-        // Inactive tabs retain the notebook border
-        // along their content-facing edge.
-        if (!selected) {
-            painter->setPen(QPen(paneBorder, 1));
-
-            if (north)
-                painter->drawLine(
-                    r.bottomLeft(), r.bottomRight()
-                );
-            else if (south)
-                painter->drawLine(
-                    r.topLeft(), r.topRight()
-                );
-            else if (west)
-                painter->drawLine(
-                    r.topRight(), r.bottomRight()
-                );
-            else
-                painter->drawLine(
-                    r.topLeft(), r.bottomLeft()
-                );
-        }
-
-        painter->restore();
+    if (_themeRenderer->drawTabShape(painter, tabOption, widget, usesDialogNotebookTabBar(widget))) {
         return true;
     }
 

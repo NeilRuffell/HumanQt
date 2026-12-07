@@ -7,6 +7,9 @@
 #include <QMenu>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QTabBar>
+#include <QTabWidget>
+#include <QDialog>
 #include <QPainter>
 #include <QPluginLoader>
 #include <QStyleOption>
@@ -50,6 +53,10 @@ int main(int argc, char **argv)
     QMenu popup;
     QComboBox comboWidget;
     QSpinBox spinWidget;
+    QDialog dialog;
+    QTabWidget notebook(&dialog);
+    notebook.addTab(new QWidget, QStringLiteral("First"));
+    notebook.addTab(new QWidget, QStringLiteral("Second"));
     QTreeWidget tree;
     auto *viewport = tree.viewport();
 
@@ -157,6 +164,41 @@ int main(int argc, char **argv)
                     QStyleOption arrow;
                     render(QStringLiteral("arrow-%1").arg(int(element)), arrow, QSize(18, 18), [&](QPainter *p) {
                         style->drawPrimitive(element, &arrow, p, nullptr);
+                    });
+                }
+                for (const auto shape : {QTabBar::RoundedNorth, QTabBar::RoundedSouth, QTabBar::RoundedWest, QTabBar::RoundedEast}) {
+                    const bool vertical = shape == QTabBar::RoundedWest || shape == QTabBar::RoundedEast;
+                    const QSize size = vertical ? QSize(28, 96) : QSize(96, 28);
+                    for (const bool selected : {false, true}) {
+                        QStyleOptionTab tab;
+                        tab.shape = shape;
+                        tab.position = QStyleOptionTab::Beginning;
+                        const QString name = QStringLiteral("tab-%1-%2").arg(int(shape)).arg(int(selected));
+                        render(name, tab, size, [&](QPainter *p) {
+                            tab.state.setFlag(S::State_Selected, selected);
+                            style->drawControl(S::CE_TabBarTabShape, &tab, p, nullptr);
+                        });
+                        render(name + "-dialog", tab, size, [&](QPainter *p) {
+                            tab.state.setFlag(S::State_Selected, selected);
+                            style->drawControl(S::CE_TabBarTabShape, &tab, p, notebook.tabBar());
+                        });
+                    }
+                    QStyleOptionTabBarBase base;
+                    base.shape = shape;
+                    base.documentMode = true;
+                    base.selectedTabRect = vertical ? QRect(0, 5, 28, 40) : QRect(5, 0, 40, 28);
+                    render(QStringLiteral("tab-base-%1").arg(int(shape)), base, size, [&](QPainter *p) {
+                        style->drawPrimitive(S::PE_FrameTabBarBase, &base, p, nullptr);
+                    });
+                    QStyleOptionTabWidgetFrame frame;
+                    frame.shape = shape;
+                    frame.tabBarSize = size;
+                    frame.tabBarRect = QRect(QPoint(5, 5), size);
+                    render(QStringLiteral("tab-frame-%1").arg(int(shape)), frame, QSize(160, 120), [&](QPainter *p) {
+                        style->drawPrimitive(S::PE_FrameTabWidget, &frame, p, nullptr);
+                    });
+                    render(QStringLiteral("tab-dialog-frame-%1").arg(int(shape)), frame, QSize(160, 120), [&](QPainter *p) {
+                        style->drawPrimitive(S::PE_FrameTabWidget, &frame, p, &notebook);
                     });
                 }
                 QStyleOption menuOption;

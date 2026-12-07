@@ -12,6 +12,8 @@ class QRect;
 class QRectF;
 class QPainter;
 class QStyleOption;
+class QStyleOptionTab;
+class QStyleOptionTabBarBase;
 class QWidget;
 
 namespace Breeze
@@ -37,5 +39,10 @@ public:
     virtual void drawTableHeader(QPainter *painter, const QStyleOption *option, bool vertical) const = 0;
     virtual bool drawCommandButton(QPainter *painter, const QStyleOption *option, const QWidget *widget, bool flat, bool roundButton, bool defaultButton, bool visualFocus) const = 0;
     virtual void drawButtonFrame(QPainter *painter, const QRectF &rect, const QPalette &palette, const QHash<QByteArray, bool> &stateProperties, qreal bgAnimation, qreal penAnimation, const QColor &neutralHighlight) const = 0;
+    virtual bool drawTabShape(QPainter *painter, const QStyleOptionTab *tabOption, const QWidget *widget, bool dialogNotebook) const = 0;
+    virtual void drawTabBarBase(QPainter *painter, const QStyleOptionTabBarBase *tab) const = 0;
+    virtual void drawDialogNotebookFrame(QPainter *painter, const QPalette &palette, const QRect &rect, const QRect &gap) const = 0;
+    virtual QColor tabPaneBackground(const QPalette &palette) const = 0;
+    virtual QColor tabPaneOutline(const QPalette &palette) const = 0;
 };
 }
