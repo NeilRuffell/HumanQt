@@ -34,6 +34,9 @@ public:
     int grooveThickness() const;
     void paint(QPainter *painter) override;
 
+protected:
+    bool eventFilter(QObject *watched,QEvent *event) override;
+
 Q_SIGNALS:
     void surfaceChanged();
 

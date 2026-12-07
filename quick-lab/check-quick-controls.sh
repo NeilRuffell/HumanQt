@@ -11,6 +11,10 @@ for scheme in light dark; do
         if [[ "$mode" == widgets ]]; then args+=(--widgets); fi
         bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
             "$root/build-quick-lab/ambiance-quick-probe" \
-            --qml "$root/quick-lab/ambiance-controls.qml" --verify "${args[@]}"
+            --qml "$root/quick-lab/ambiance-controls.qml" --extension --verify "${args[@]}"
+        # Also check unchanged controls through the same style.
+        bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" \
+            "$root/build-quick-lab/ambiance-quick-probe" \
+            --qml "$root/quick-lab/ambiance.qml" --extension --verify "${args[@]}"
     done
 done

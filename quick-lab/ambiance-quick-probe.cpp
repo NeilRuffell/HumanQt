@@ -36,12 +36,13 @@ public Q_SLOTS:
 
 int main(int argc,char **argv)
 {
-    bool widgets=false,verify=false,liveAccent=false,fusionControl=false;
+    bool widgets=false,verify=false,liveAccent=false,fusionControl=false,extension=false;
     QString file;
     int out=1;
     for (int i=1;i<argc;++i) {
         const QByteArray arg(argv[i]);
         if (arg=="--widgets") widgets=true;
+        else if (arg=="--extension") extension=true;
         else if (arg=="--verify") verify=true;
         else if (arg=="--live-accent") { verify=true; liveAccent=true; }
         else if (arg=="--control-fusion") fusionControl=true;
@@ -54,7 +55,7 @@ int main(int argc,char **argv)
     std::unique_ptr<QGuiApplication> app;
     if (widgets) app=std::make_unique<QApplication>(argc,argv);
     else app=std::make_unique<QGuiApplication>(argc,argv);
-    QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
+    QQuickStyle::setStyle(extension ? QStringLiteral("AmbianceQtQuick") : QStringLiteral("org.kde.desktop"));
     const QString expectedStyle=fusionControl ? QStringLiteral("Fusion") : QStringLiteral("AmbianceQt");
     if (widgets && QApplication::style()->objectName().compare(expectedStyle,Qt::CaseInsensitive)!=0) {
         qCritical() << "Widget style not active:" << QApplication::style()->objectName();
@@ -77,8 +78,14 @@ int main(int argc,char **argv)
     }
     qmlRegisterType<AmbianceQuickSurface>("HumanQt.AmbiancePreview",1,0,"AmbianceQuickSurface");
     QQmlApplicationEngine engine;
+    if (extension)
+        engine.addImportPath(QCoreApplication::applicationDirPath()+QStringLiteral("/qml"));
     engine.load(QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()));
     if (engine.rootObjects().isEmpty()) return 4;
+    if (extension && QQuickStyle::name()!=QStringLiteral("AmbianceQtQuick")) {
+        qCritical("Quick extension style selection failed");
+        return 18;
+    }
     auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) return 5;
     qInfo() << "Application:" << app->metaObject()->className()

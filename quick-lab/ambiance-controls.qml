@@ -4,7 +4,7 @@ import QtQuick.Controls as C
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Candidate fixture: native KDE controls with only the experimental visual overrides.
+// Ordinary application imports only. The selected style must supply the overrides.
 C.ApplicationWindow {
     id: root
     visible: true
@@ -78,7 +78,7 @@ C.ApplicationWindow {
                     text: "password"
                     Layout.fillWidth: true
                 }
-                AmbianceTextField {
+                C.TextField {
                     id: passwordField
                     text: "password"
                     echoMode: TextInput.Password
@@ -101,13 +101,13 @@ C.ApplicationWindow {
                     C.Label { text: "Ordinary slider (native QStyle bridge)" }
                     C.Slider { id: normalSlider; value: 0.45; Layout.fillWidth: true }
                     C.Label { text: "Range slider" }
-                    AmbianceRangeSlider {
+                    C.RangeSlider {
                         id: horizontalRange
                         first.value: 0.25
                         second.value: 0.75
                         Layout.fillWidth: true
                     }
-                    AmbianceRangeSlider {
+                    C.RangeSlider {
                         first.value: 0.25
                         second.value: 0.75
                         enabled: false
@@ -119,7 +119,7 @@ C.ApplicationWindow {
                     value: 0.45
                     Layout.preferredHeight: 120
                 }
-                AmbianceRangeSlider {
+                C.RangeSlider {
                     id: verticalRange
                     orientation: Qt.Vertical
                     first.value: 0.25
@@ -136,9 +136,9 @@ C.ApplicationWindow {
                 LayoutMirroring.enabled: rtl.checked
                 LayoutMirroring.childrenInherit: true
                 RowLayout {
-                    AmbianceSwitch { id: offSwitch; text: "Off" }
-                    AmbianceSwitch { id: onSwitch; text: "On"; checked: true }
-                    AmbianceSwitch { text: "Disabled"; checked: true; enabled: false }
+                    C.Switch { id: offSwitch; text: "Off" }
+                    C.Switch { id: onSwitch; text: "On"; checked: true }
+                    C.Switch { text: "Disabled"; checked: true; enabled: false }
                 }
                 RowLayout {
                     C.CheckBox { text: "Unchecked" }

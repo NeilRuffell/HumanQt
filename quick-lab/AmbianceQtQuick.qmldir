@@ -1,0 +1,8 @@
+module AmbianceQtQuick
+import org.kde.desktop 1.0
+RangeSlider 2.0 RangeSlider.qml
+RangeSlider 6.0 RangeSlider.qml
+Switch 2.0 Switch.qml
+Switch 6.0 Switch.qml
+TextField 2.0 TextField.qml
+TextField 6.0 TextField.qml

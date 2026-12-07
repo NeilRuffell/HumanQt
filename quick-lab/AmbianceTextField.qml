@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import QtQuick.Controls as C
+import org.kde.desktop as C
 
 // Preserve native TextField behaviour, including echo mode and editing.
 C.TextField {

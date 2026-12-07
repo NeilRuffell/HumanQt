@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Controls as C
+import org.kde.desktop as C
 import org.kde.kirigami as Kirigami
 import HumanQt.AmbiancePreview 1.0
 

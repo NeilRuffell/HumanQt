@@ -2,6 +2,7 @@
 #include "ambiance-quick-surface.h"
 #include "../kstyle/ambiancesurfaces.h"
 #include <QGuiApplication>
+#include <QEvent>
 #include <QPainter>
 
 namespace A = Breeze::Ambiance;
@@ -12,10 +13,16 @@ AmbianceQuickSurface::AmbianceQuickSurface(QQuickItem *parent)
     setAntialiasing(true);
     connect(this,&AmbianceQuickSurface::surfaceChanged,this,[this] { update(); });
     connect(this,&QQuickItem::enabledChanged,this,[this] { update(); });
-    connect(qGuiApp,&QGuiApplication::paletteChanged,this,[this](const QPalette &palette) {
-        m_palette=palette;
+    qGuiApp->installEventFilter(this);
+}
+
+bool AmbianceQuickSurface::eventFilter(QObject *watched,QEvent *event)
+{
+    if (watched==qGuiApp && event->type()==QEvent::ApplicationPaletteChange) {
+        m_palette=QGuiApplication::palette();
         update();
-    });
+    }
+    return QQuickPaintedItem::eventFilter(watched,event);
 }
 
 int AmbianceQuickSurface::handleLength() const { return A::metrics().Slider_HandleLength; }
