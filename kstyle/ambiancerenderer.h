@@ -64,6 +64,7 @@ public:
     QColor sidePanelOutline(const QPalette &palette) const override;
     QColor entryOutline(const QPalette &palette) const override;
     QColor itemColumnSeparator(const QPalette &palette) const override;
+    bool solidItemColumnSeparators() const override { return true; }
     QColor splitButtonSeparator(const QPalette &palette) const override;
     QColor entryOutline(const QPalette &palette, bool enabled) const override;
 

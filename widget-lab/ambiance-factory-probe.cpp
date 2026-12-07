@@ -8,6 +8,8 @@
 #include <QImage>
 #include <QFile>
 #include <QFileInfo>
+#include <QTreeWidget>
+#include <QHeaderView>
 
 int main(int argc,char **argv)
 {
@@ -160,6 +162,45 @@ int main(int argc,char **argv)
                 ++headerCases;
             }
     qInfo() << "PASS:" << headerCases << "header coverage and palette cases";
+    QTreeWidget tree;
+    tree.setColumnCount(3);
+    tree.setRootIsDecorated(false);
+    tree.setAlternatingRowColors(true);
+    auto *item=new QTreeWidgetItem(&tree,QStringList{"Name","Size","Modified"});
+    int separatorCases=0;
+    for (auto direction : {Qt::LeftToRight,Qt::RightToLeft}) {
+        tree.setLayoutDirection(direction);
+        for (bool selected : {false,true})
+            for (bool last : {false,true}) {
+                QImage image(60,24,QImage::Format_ARGB32_Premultiplied);
+                const QColor base=original.color(QPalette::Active,QPalette::AlternateBase);
+                image.fill(base);
+                QPainter painter(&image);
+                QStyleOptionViewItem option;
+                option.rect=image.rect();
+                option.palette=original;
+                option.direction=direction;
+                option.widget=&tree;
+                option.index=tree.indexFromItem(item,last ? 2 : 0);
+                option.state=QStyle::State_Enabled|QStyle::State_Active;
+                if (selected) option.state|=QStyle::State_Selected;
+                option.features=QStyleOptionViewItem::Alternate;
+                app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem,&option,&painter,&tree);
+                painter.end();
+                const int x=direction==Qt::RightToLeft ? 0 : image.width()-1;
+                const QColor interior=image.pixelColor(image.width()/2,0);
+                for (int y=0;y<image.height();++y) {
+                    const QColor edge=image.pixelColor(x,y);
+                    if ((selected || last) ? edge!=interior
+                        : (edge==interior || edge!=image.pixelColor(x,0))) {
+                        qCritical() << "List separator regression" << direction << selected << last << y;
+                        return 15;
+                    }
+                }
+                ++separatorCases;
+            }
+    }
+    qInfo() << "PASS:" << separatorCases << "solid item separator cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

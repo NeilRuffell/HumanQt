@@ -95,6 +95,7 @@ public:
     virtual QColor sidePanelOutline(const QPalette &palette) const = 0;
     virtual QColor entryOutline(const QPalette &palette) const = 0;
     virtual QColor itemColumnSeparator(const QPalette &palette) const = 0;
+    virtual bool solidItemColumnSeparators() const { return false; }
     virtual QColor splitButtonSeparator(const QPalette &palette) const = 0;
     virtual QColor entryOutline(const QPalette &palette, bool enabled) const = 0;
 protected:

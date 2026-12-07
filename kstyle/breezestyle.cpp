@@ -5456,10 +5456,14 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
                     _themeRenderer->itemColumnSeparator(pal)
                 );
 
-                for (int y = r.top() + 3;
-                     y <= r.bottom(); y += 4) {
-
-                    painter->drawPoint(x, y);
+                if (_themeRenderer->solidItemColumnSeparators()) {
+                    painter->fillRect(QRect(x, r.top(), 1, r.height()),
+                                      _themeRenderer->itemColumnSeparator(pal));
+                } else {
+                    for (int y = r.top() + 3;
+                         y <= r.bottom(); y += 4) {
+                        painter->drawPoint(x, y);
+                    }
                 }
             }
         }

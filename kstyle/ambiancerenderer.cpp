@@ -488,7 +488,9 @@ QColor AmbianceRenderer::entryOutline(const QPalette &palette) const
 
 QColor AmbianceRenderer::itemColumnSeparator(const QPalette &palette) const
 {
-    return frameOutline(palette);
+    const auto profile=A::profileFromPalette(palette);
+    // Subtle GTK2-style vertical grid line, derived from the view roles.
+    return A::mix(profile.base,profile.text,0.17);
 }
 
 QColor AmbianceRenderer::splitButtonSeparator(const QPalette &palette) const
