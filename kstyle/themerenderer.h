@@ -2,11 +2,14 @@
 #pragma once
 
 #include <QStyle>
+#include <QHash>
+#include <QByteArray>
 
 class QColor;
 class QPalette;
 class QPointF;
 class QRect;
+class QRectF;
 class QPainter;
 class QStyleOption;
 class QWidget;
@@ -32,5 +35,7 @@ public:
     virtual void drawInputButton(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused, bool pressed, bool hovered) const = 0;
     virtual void drawArrow(QPainter *painter, const QPointF &center, const QColor &color, bool up, qreal size) const = 0;
     virtual void drawTableHeader(QPainter *painter, const QStyleOption *option, bool vertical) const = 0;
+    virtual bool drawCommandButton(QPainter *painter, const QStyleOption *option, const QWidget *widget, bool flat, bool roundButton, bool defaultButton, bool visualFocus) const = 0;
+    virtual void drawButtonFrame(QPainter *painter, const QRectF &rect, const QPalette &palette, const QHash<QByteArray, bool> &stateProperties, qreal bgAnimation, qreal penAnimation, const QColor &neutralHighlight) const = 0;
 };
 }

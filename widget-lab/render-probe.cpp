@@ -137,6 +137,28 @@ int main(int argc, char **argv)
                         style->drawControl(element, &option, p, nullptr);
                     });
                 }
+                for (const auto features : {QStyleOptionButton::None, QStyleOptionButton::Flat, QStyleOptionButton::DefaultButton, QStyleOptionButton::HasMenu}) {
+                    QStyleOptionButton button;
+                    button.features = features;
+                    render(QStringLiteral("button-%1").arg(int(features)), button, QSize(100, 28), [&](QPainter *p) {
+                        button.state.setFlag(S::State_Active);
+                        button.state.setFlag(S::State_KeyboardFocusChange, state.testFlag(S::State_HasFocus));
+                        style->drawPrimitive(S::PE_PanelButtonCommand, &button, p, nullptr);
+                    });
+                }
+                for (const bool flat : {false, true}) {
+                    QStyleOptionToolButton tool;
+                    render(flat ? "tool-flat" : "tool-button", tool, QSize(28, 28), [&](QPainter *p) {
+                        tool.state.setFlag(S::State_AutoRaise, flat);
+                        style->drawPrimitive(S::PE_PanelButtonTool, &tool, p, nullptr);
+                    });
+                }
+                for (const auto element : {S::PE_IndicatorArrowUp, S::PE_IndicatorArrowDown, S::PE_IndicatorArrowLeft, S::PE_IndicatorArrowRight}) {
+                    QStyleOption arrow;
+                    render(QStringLiteral("arrow-%1").arg(int(element)), arrow, QSize(18, 18), [&](QPainter *p) {
+                        style->drawPrimitive(element, &arrow, p, nullptr);
+                    });
+                }
                 QStyleOption menuOption;
                 render("menubar-empty", menuOption, QSize(96, 24), [&](QPainter *p) {
                     style->drawControl(S::CE_MenuBarEmptyArea, &menuOption, p, &menu);

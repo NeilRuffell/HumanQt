@@ -9,8 +9,7 @@
 #include <QGuiApplication>
 
 #include "breezehelper.h"
-#include "humanqtinputs.h"
-#include "humanqtchrome.h"
+#include "humanrenderer.h"
 
 #include "breeze.h"
 #include "breezepropertynames.h"
@@ -79,7 +78,13 @@ bool PaletteChangedEventFilter::eventFilter(QObject *watched, QEvent *event)
 
 //____________________________________________________________________
 Helper::Helper(KSharedConfig::Ptr config)
+    : Helper(std::move(config), std::make_shared<HumanRenderer>())
+{
+}
+
+Helper::Helper(KSharedConfig::Ptr config, std::shared_ptr<const ThemeRenderer> renderer)
     : QObject()
+    , _themeRenderer(std::move(renderer))
     , _config(std::move(config))
     , _kwinConfig(KSharedConfig::openConfig("kwinrc"))
     , _eventFilter(new PaletteChangedEventFilter(this))
@@ -613,117 +618,9 @@ void Helper::renderButtonFrame(QPainter *painter,
                                qreal bgAnimation,
                                qreal penAnimation) const
 {
-    // HumanQt shared fallback button renderer.
-    Q_UNUSED(bgAnimation);
-    Q_UNUSED(penAnimation);
-
-    const bool enabled =
-        stateProperties.value("enabled", true);
-
-    const bool focused =
-        enabled && stateProperties.value("visualFocus");
-
-    const bool hovered =
-        enabled && stateProperties.value("hovered");
-
-    const bool pressed = enabled &&
-        (stateProperties.value("down") ||
-         stateProperties.value("checked"));
-
-    const bool flat = stateProperties.value("flat");
-
-    const bool defaultButton = enabled &&
-        stateProperties.value("defaultButton") &&
-        stateProperties.value("isActiveWindow", true);
-
-    const bool roundButton =
-        stateProperties.value("roundButton");
-
-    if (flat && !(focused || hovered ||
-                  pressed || defaultButton))
-        return;
-
-    const QRectF bounds =
-        rect.adjusted(0.5, 0.5, -0.5, -0.5);
-
-    if (bounds.isEmpty())
-        return;
-
-    const char *normal[] = {
-        "#F1F0F0", "#F2F2F2",
-        "#E9E8E6", "#E2E0DF"
-    };
-
-    const char *prelight[] = {
-        "#FFFFFF", "#F8F8F7",
-        "#E4E3E1", "#DDDBDA"
-    };
-
-    const char *sunken[] = {
-        "#D1CFCD", "#D8D6D5",
-        "#D1CFCD", "#C8C6C3"
-    };
-
-    const char *disabled[] = {
-        "#EFEDED", "#F1EFEF",
-        "#EEEDEC", "#E9E8E7"
-    };
-
-    const auto colors = !enabled ? disabled
-        : pressed ? sunken
-        : hovered ? prelight : normal;
-
-    const qreal stops[] = {
-        0.0, 0.49, 0.4901, 1.0
-    };
-
-    QLinearGradient gradient(
-        bounds.topLeft(), bounds.bottomLeft());
-
-    for (int i = 0; i < 4; ++i) {
-        gradient.setColorAt(stops[i],
-            HumanQtChrome::neutral(palette, colors[i]));
-    }
-
-    QColor border = HumanQtChrome::neutral(
-        palette, !enabled ? "#CECCCA"
-            : pressed ? "#979593" : "#ABA9A7");
-
-    if (focused || defaultButton)
-        border = palette.color(QPalette::Highlight);
-
-    if (enabled &&
-        stateProperties.value("hasNeutralHighlight"))
-        border = neutralText(palette);
-
-    const qreal radius = roundButton
-        ? qMin(bounds.width(), bounds.height()) / 2
-        : 2.0;
-
-    painter->save();
-    painter->setClipRect(rect, Qt::IntersectClip);
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    painter->setPen(QPen(border, 1));
-    painter->setBrush(gradient);
-    painter->drawRoundedRect(bounds, radius, radius);
-
-    const QRectF inner =
-        bounds.adjusted(1, 1, -1, -1);
-
-    if (!inner.isEmpty()) {
-        painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(
-            HumanQtChrome::neutral(
-                palette, pressed ? "#CAC8C6" : "#EBEAE8"),
-            1));
-
-        painter->drawRoundedRect(
-            inner, qMax(0.0, radius - 1),
-            qMax(0.0, radius - 1));
-    }
-
-    painter->restore();
+    const QColor neutralHighlight = stateProperties.value("enabled", true) && stateProperties.value("hasNeutralHighlight")
+        ? neutralText(palette) : QColor();
+    _themeRenderer->drawButtonFrame(painter, rect, palette, stateProperties, bgAnimation, penAnimation, neutralHighlight);
 }
 
 //______________________________________________________________________________
@@ -1530,7 +1427,7 @@ void Helper::renderArrow(
     painter->translate(rect.center());
     painter->rotate(rotation);
 
-    HumanQtInputs::arrow(
+    _themeRenderer->drawArrow(
         painter, QPointF(0, 0),
         color, false, size);
 

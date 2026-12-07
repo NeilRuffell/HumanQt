@@ -312,7 +312,7 @@ static QRect dialogNotebookRect(const QRect &rect)
 //______________________________________________________________
 Style::Style()
     : _themeRenderer(std::make_shared<HumanRenderer>())
-    , _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
+    , _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig(), _themeRenderer))
     , _shadowHelper(std::make_unique<ShadowHelper>(_helper))
     , _animations(std::make_unique<Animations>())
     , _mnemonics(std::make_unique<Mnemonics>())
@@ -5318,134 +5318,8 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
     stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
     stateProperties["roundButton"] = roundButton;
 
-    // Human GTK2 command-button rendering.
-    // Colours sampled from the original Human-blue reference.
-    const bool sunken = enabled && (down || checked);
-
-    const bool humanFocus =
-        enabled && activeFocus &&
-        (!widget || !widget->focusProxy());
-
-    const bool prelight =
-        enabled && hovered && !sunken && !defaultButton;
-
-    if (buttonOption && !flat && !roundButton
-        && (!enabled || sunken || humanFocus
-            || !(visualFocus || defaultButton))) {
-
-        QPalette palette = option->palette;
-
-        if (!enabled)
-            palette.setCurrentColorGroup(QPalette::Disabled);
-
-        const auto color = [&](const char *hex) {
-            return HumanQtChrome::neutral(palette, hex);
-        };
-
-        // Human GTK2: bg[PRELIGHT] = shade (1.02, @bg_color).
-        const auto surfaceColor = [&](const char *hex) {
-            QColor source(hex);
-
-            if (prelight)
-                source = source.lighter(102);
-
-            return HumanQtChrome::adapt(
-                source,
-                QColor("#EDECEB"),
-                palette.color(QPalette::Window)
-            );
-        };
-
-        struct ButtonProfile {
-            const char *fill[4];
-            const char *bevel[4];
-            const char *border;
-            const char *reliefTop;
-            const char *reliefBottom;
-        };
-
-        static const ButtonProfile normalProfile = {
-            {"#F1F0F0", "#F2F2F2", "#E9E8E6", "#E2E0DF"},
-            {"#ECEBEA", "#EBEAE8", "#DEDDDB", "#DCDBD9"},
-            "#ABA9A7", "#E4E3E2", "#E4E3E2"
-        };
-
-        static const ButtonProfile disabledProfile = {
-            {"#EFEDED", "#F1EFEF", "#EEEDEC", "#E9E8E7"},
-            {"#ECEAE9", "#EBEAE9", "#E7E6E5", "#E6E5E4"},
-            "#CECCCA", "#E4E2E1", "#F4F4F3"
-        };
-
-        static const ButtonProfile pressedProfile = {
-            {"#D1CFCD", "#D8D6D5", "#D1CFCD", "#C8C6C3"},
-            {"#CFCCCA", "#CFCCCA", "#CAC8C6", "#C8C6C3"},
-            "#979593", "#E4E2E1", "#F4F4F3"
-        };
-
-        const ButtonProfile &profile =
-            !enabled ? disabledProfile :
-            sunken ? pressedProfile :
-            normalProfile;
-
-        const QRectF outer =
-            QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
-
-        const QRectF frame =
-            outer.adjusted(1, 1, -1, -1);
-
-        const QRectF inner =
-            frame.adjusted(1, 1, -1, -1);
-
-        if (inner.width() > 2 && inner.height() > 2) {
-
-            const qreal stops[] = {
-                0.0, 0.49, 0.4901, 1.0
-            };
-
-            QLinearGradient fill(
-                inner.topLeft(), inner.bottomLeft());
-
-            QLinearGradient bevel(
-                inner.topLeft(), inner.bottomLeft());
-
-            QLinearGradient relief(
-                outer.topLeft(), outer.bottomLeft());
-
-            for (int i = 0; i < 4; ++i) {
-                fill.setColorAt(stops[i], surfaceColor(profile.fill[i]));
-                bevel.setColorAt(stops[i], surfaceColor(profile.bevel[i]));
-            }
-
-            relief.setColorAt(0, color(profile.reliefTop));
-            relief.setColorAt(1, color(profile.reliefBottom));
-
-            painter->save();
-            painter->setClipRect(option->rect, Qt::IntersectClip);
-            painter->setRenderHint(QPainter::Antialiasing, true);
-
-            // Outer one-pixel relief.
-            painter->setBrush(Qt::NoBrush);
-            painter->setPen(QPen(QBrush(relief), 1.0));
-            painter->drawRoundedRect(outer, 3.0, 3.0);
-
-            // Main gradient and border.
-            painter->setBrush(QBrush(fill));
-            painter->setPen(QPen(
-                humanFocus
-                    ? palette.color(QPalette::Highlight)
-                    : color(profile.border),
-                1.0
-            ));
-            painter->drawRoundedRect(frame, 2.0, 2.0);
-
-            // Inner bevel.
-            painter->setBrush(Qt::NoBrush);
-            painter->setPen(QPen(QBrush(bevel), 1.0));
-            painter->drawRoundedRect(inner, 1.0, 1.0);
-
-            painter->restore();
-            return true;
-        }
+    if (_themeRenderer->drawCommandButton(painter, option, widget, flat, roundButton, defaultButton, visualFocus)) {
+        return true;
     }
 
     _helper->renderButtonFrame(painter, option->rect, option->palette, stateProperties, bgAnimation, penAnimation);
