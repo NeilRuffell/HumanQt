@@ -61,24 +61,46 @@ mapfile -t sources < <(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'plasm
 source="${sources[0]}"
 patch="$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
 revision="$root/compatibility/plasma-integration/ambiance-pure-gui-selection.patch"
-if git -C "$source" apply --reverse --check "$revision" >/dev/null 2>&1; then
+# Extracted source is nested in HumanQt's worktree, but is not itself a
+# Git checkout. Without a discovery ceiling git apply silently skips
+# paths outside its current repository prefix, even on --reverse --check.
+apply_source_patch() {
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+        GIT_CEILING_DIRECTORIES="$work" git -C "$source" apply --verbose "$@"
+}
+cpp="$source/qt6/src/platformtheme/kdeplatformtheme.cpp"
+marker="Ambiance pure GUI selection:"
+test -f "$cpp"
+if grep -Fq "$marker" "$cpp"; then
+    apply_source_patch --reverse --check "$revision"
     echo "PASS: existing source contains revised selection patch"
 else
-    if git -C "$source" apply --reverse --check "$patch" >/dev/null 2>&1; then
-        echo "PASS: existing source already contains the base compatibility patch"
+    if grep -Fq 'Local AmbianceQt integration:' "$cpp"; then
+        apply_source_patch --reverse --check "$patch"
+        echo "PASS: existing source contains base compatibility patch"
     else
-        git -C "$source" apply --check "$patch"
-        git -C "$source" apply "$patch"
+        apply_source_patch --check "$patch"
+        apply_source_patch "$patch"
+        grep -Fq 'Local AmbianceQt integration:' "$cpp"
     fi
-    git -C "$source" apply --check "$revision"
-    git -C "$source" apply "$revision"
-    echo "PASS: revised selection patch applied"
+    apply_source_patch --check "$revision"
+    apply_source_patch "$revision"
 fi
+# Validate the actual file, not merely the exit status from git apply.
+grep -Fq "$marker" "$cpp"
+grep -Fq 'Ambiance pure GUI selected:' "$cpp"
+grep -Fq 'KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::NoGlobals)' "$cpp"
+echo "PASS: revised selection code verified in source"
 cmake -S "$source" -B "$work/build" -DBUILD_QT5=OFF -DBUILD_QT6=ON -DBUILD_TESTING=OFF
 cmake --build "$work/build" --target KDEPlasmaPlatformTheme6 -j"$(nproc)"
 mapfile -t platforms < <(find "$work/build/bin/platformthemes" -maxdepth 1 -type f -name '*.so')
 [[ ${#platforms[@]} == 1 ]] || { echo "Expected exactly one platform plugin"; exit 6; }
 platform="${platforms[0]}"
+if ! grep -aFq "$marker" "$platform"; then
+    echo "ERROR: compiled platform plugin does not contain revised selection code"
+    exit 7
+fi
+echo "PASS: revised selection marker verified in compiled platform plugin"
 cmake -S "$root/quick-lab" -B "$root/build-quick-lab"
 cmake --build "$root/build-quick-lab" --target ambiance-native-gui-probe -j"$(nproc)"
 probe="$root/build-quick-lab/ambiance-native-gui-probe"
