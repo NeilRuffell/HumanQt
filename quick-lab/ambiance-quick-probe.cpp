@@ -5,6 +5,9 @@
 #include <QQuickStyle>
 #include <QFile>
 #include <QQuickWindow>
+#include <QScreen>
+#include <QStandardPaths>
+#include <QStringList>
 #include <QStyle>
 #include <QTimer>
 #include <QDebug>
@@ -36,6 +39,7 @@ public Q_SLOTS:
 int main(int argc,char **argv)
 {
     bool widgets=false,verify=false,liveAccent=false,fusionControl=false,extension=false,environmentStyle=false;
+    bool observeDesktop=false;
     QString file;
     QString expectedQuickStyle=QStringLiteral("AmbianceQtQuick");
     int out=1;
@@ -46,6 +50,7 @@ int main(int argc,char **argv)
         else if (arg=="--environment-style") environmentStyle=true;
         else if (arg=="--expect-quick-style" && i+1<argc) expectedQuickStyle=QString::fromLocal8Bit(argv[++i]);
         else if (arg=="--verify") verify=true;
+        else if (arg=="--observe-desktop") observeDesktop=true;
         else if (arg=="--live-accent") { verify=true; liveAccent=true; }
         else if (arg=="--control-fusion") fusionControl=true;
         else if (arg=="--qml" && i+1<argc) file=QString::fromLocal8Bit(argv[++i]);
@@ -53,7 +58,7 @@ int main(int argc,char **argv)
     }
     argc=out;
     argv[out]=nullptr;
-    if (file.isEmpty()) return 2;
+    if (file.isEmpty() || (observeDesktop && (verify || liveAccent || fusionControl))) return 2;
     std::unique_ptr<QGuiApplication> app;
     if (widgets) app=std::make_unique<QApplication>(argc,argv);
     else app=std::make_unique<QGuiApplication>(argc,argv);
@@ -127,6 +132,23 @@ int main(int argc,char **argv)
     QColor diskAccent;
     bool replayed=false;
     auto *application=app.get();
+    if (observeDesktop) {
+        window->setTitle(widgets ? QStringLiteral("AmbianceQt desktop monitor — QApplication")
+                                 : QStringLiteral("AmbianceQt desktop monitor — QGuiApplication"));
+        const auto bus=QDBusConnection::sessionBus();
+        if (!bus.isConnected() || !bus.connect(QString(),QStringLiteral("/KGlobalSettings"),
+                QStringLiteral("org.kde.KGlobalSettings"),QStringLiteral("notifyChange"),
+                &monitor,SLOT(notified(int,int)))) {
+            qWarning("Desktop palette notification subscription unavailable; polling remains active");
+        }
+        for (const auto *screen : QGuiApplication::screens())
+            qInfo() << "Desktop output:" << screen->name() << screen->geometry()
+                    << "| screen DPR:" << screen->devicePixelRatio();
+        for (const char *name : {"QT_SCALE_FACTOR","QT_SCREEN_SCALE_FACTORS",
+                                  "QT_SCALE_FACTOR_ROUNDING_POLICY","QT_WAYLAND_DISABLE_FRACTIONAL_SCALE"})
+            if (qEnvironmentVariableIsSet(name)) qInfo() << "Inherited scale override:" << name << qgetenv(name);
+        qInfo("Desktop monitor is read-only; close the window to finish.");
+    }
     if (liveAccent) {
         auto bus=QDBusConnection::sessionBus();
         if (!bus.isConnected() || !bus.connect(QString(),QStringLiteral("/KGlobalSettings"),
@@ -172,6 +194,63 @@ int main(int argc,char **argv)
             if (widgets)
                 qInfo().noquote() << "QStyle password glyph U+" + QString::number(
                     QApplication::style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter),16).toUpper();
+        }
+        if (observeDesktop) {
+            // Poll settled states instead of assuming screen DPR equals the
+            // Wayland surface DPR. A palette notification may precede the write.
+            auto *timer=new QTimer(window);
+            timer->setInterval(500);
+            const auto configPath=QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
+                .filePath(QStringLiteral("kdeglobals"));
+            auto diskConfig=KSharedConfig::openConfig(configPath,KConfig::SimpleConfig);
+            QObject::connect(timer,&QTimer::timeout,window,
+                [application,window,diskConfig,configPath,&monitor,widgets,
+                 pending=QString(),last=QString(),stable=0]() mutable {
+                    if (!window->isExposed() || !window->screen()) return;
+                    const auto palette=application->palette();
+                    const auto qtAccent=palette.color(QPalette::Highlight);
+                    const auto qtWindow=palette.color(QPalette::Window);
+                    const auto quickAccent=window->property("ambianceKirigamiAccent").value<QColor>();
+                    const auto quickWindow=window->property("ambianceKirigamiWindow").value<QColor>();
+                    QColor diskAccent,diskWindow;
+                    if (QFileInfo::exists(configPath)) {
+                        diskConfig->reparseConfiguration();
+                        const auto disk=KColorScheme::createApplicationPalette(diskConfig);
+                        diskAccent=disk.color(QPalette::Highlight);
+                        diskWindow=disk.color(QPalette::Window);
+                    }
+                    const auto dpr=window->effectiveDevicePixelRatio();
+                    const bool geometry=window->property("ambianceBridgeVerified").toBool()
+                        && window->property("ambianceControlFixtureVerified").toBool();
+                    const bool match=qtAccent==quickAccent && qtWindow==quickWindow;
+                    const bool diskMatch=diskAccent.isValid() && diskWindow.isValid()
+                        && diskAccent==qtAccent && diskWindow==qtWindow;
+                    const auto summary=window->property("ambianceControlFixtureSummary").toString();
+                    const QString state=QStringList{window->screen()->name(),QString::number(dpr),
+                        QString::number(window->screen()->devicePixelRatio()),
+                        qtWindow.name(),qtAccent.name(),quickWindow.name(),quickAccent.name(),
+                        diskWindow.name(),diskAccent.name(),QString::number(geometry),
+                        QString::number(match),QString::number(diskMatch),QString::number(monitor.count),summary}.join('|');
+                    if (state!=pending) { pending=state; stable=1; return; }
+                    if (++stable<3 || state==last) return;
+                    last=state;
+                    const auto image=window->grabWindow();
+                    qInfo().noquote() << (widgets ? "QApplication" : "QGuiApplication")
+                        << "| output" << window->screen()->name()
+                        << "| effective DPR" << dpr << "| screen DPR" << window->screen()->devicePixelRatio()
+                        << "| disk" << diskWindow.name() << diskAccent.name()
+                        << "| Qt" << qtWindow.name() << qtAccent.name()
+                        << "| Kirigami" << quickWindow.name() << quickAccent.name()
+                        << "| notifications" << monitor.count
+                        << "| geometry" << geometry << "| Qt/Kirigami agreement" << match
+                        << "| disk agreement" << diskMatch
+                        << "| capture" << image.size();
+                    qInfo().noquote() << summary;
+                    if (!geometry || !match || image.isNull())
+                        qWarning("Desktop monitor observed a settled rendering or palette discrepancy");
+                });
+            timer->start();
+            return;
         }
         if (liveAccent) {
             const auto oldAccent=initial.color(QPalette::Highlight);
