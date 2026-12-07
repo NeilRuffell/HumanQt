@@ -76,6 +76,17 @@ int main(int argc,char **argv)
         qInfo() << "PASS: native KDE scheme" << nativeScheme
             << "| effective selection" << selection.name() << "| focus" << focus.name();
     }
+    const QString testScheme=QString::fromLocal8Bit(qgetenv("AMBIANCE_TEST_SCHEME"));
+    if (!nativeScheme.isEmpty() || !testScheme.isEmpty()) {
+        const bool dark=nativeScheme==QStringLiteral("AmbianceDark") || testScheme.endsWith("AmbianceDark.colors");
+        const QColor alternate(dark ? "#3c3b37" : "#efefef");
+        if (original.color(QPalette::Active,QPalette::AlternateBase)!=alternate ||
+            KColorScheme(QPalette::Active,KColorScheme::View).background(KColorScheme::AlternateBackground).color()!=alternate) {
+            qCritical() << "Alternating row role mismatch:" << original.color(QPalette::AlternateBase);
+            return 14;
+        }
+        qInfo() << "PASS: Qt/KDE alternating row colour" << alternate.name();
+    }
     auto render=[&](const QPalette &palette,bool checked) {
         QImage image(120,36,QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);

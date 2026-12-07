@@ -43,7 +43,7 @@ DecorationHover=240,119,70
 
 [Colors:View]
 BackgroundNormal=255,255,255
-BackgroundAlternate=248,247,247
+BackgroundAlternate=239,239,239
 ForegroundNormal=60,60,60
 ForegroundInactive=156,156,156
 ForegroundActive=240,119,70

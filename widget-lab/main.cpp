@@ -290,6 +290,25 @@ int main(int argc, char **argv)
 
     tabs->addTab(tree, "List View");
 
+    // Match the original GTK2 reference notebook's list data. Retain the
+    // existing long scrolling fixture independently.
+    auto *referenceTree = new QTreeWidget;
+    referenceTree->setHeaderLabels({"Name", "Size / type", "Modified"});
+    referenceTree->setRootIsDecorated(false);
+    referenceTree->setAlternatingRowColors(true);
+    referenceTree->setSelectionBehavior(QAbstractItemView::SelectRows);
+    for (const QStringList &row : {
+            QStringList{"Documents", "Folder", "Today"},
+            QStringList{"Downloads", "Folder", "Yesterday"},
+            QStringList{"Example.txt", "4 KiB", "Today"},
+            QStringList{"Pictures", "Folder", "Yesterday"}}) {
+        new QTreeWidgetItem(referenceTree, row);
+    }
+    referenceTree->header()->setSectionResizeMode(QHeaderView::Stretch);
+    referenceTree->setSortingEnabled(true);
+    referenceTree->sortItems(0, Qt::AscendingOrder);
+    tabs->addTab(referenceTree, "GTK2 List");
+
     auto *editor = new QTextEdit;
     editor->setPlainText(
         QString("HumanQt text area and scrollbar test.\n\n")
