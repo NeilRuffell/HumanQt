@@ -32,6 +32,30 @@ int main(int argc,char **argv)
             return 5;
         }
     }
+    const QString nativeScheme=QString::fromLocal8Bit(qgetenv("AMBIANCE_NATIVE_TEST_SCHEME"));
+    if (!nativeScheme.isEmpty()) {
+        const bool dark=nativeScheme==QStringLiteral("AmbianceDark");
+        const QColor window(dark ? "#3c3b37" : "#f2f1f0");
+        const QColor base(dark ? "#333230" : "#ffffff");
+        const QColor button(dark ? "#4d4c48" : "#cdcdcd");
+        const auto selection=KColorScheme(QPalette::Active,KColorScheme::Selection).background().color();
+        const auto focus=KColorScheme(QPalette::Active,KColorScheme::View).decoration(KColorScheme::FocusColor).color();
+        const QColor requested(QString::fromLocal8Bit(qgetenv("AMBIANCE_NATIVE_TEST_ACCENT")));
+        if (original.color(QPalette::Window)!=window ||
+            original.color(QPalette::Base)!=base ||
+            original.color(QPalette::Button)!=button ||
+            KColorScheme(QPalette::Active,KColorScheme::View).background().color()!=base ||
+            original.color(QPalette::Highlight)!=selection ||
+            original.color(QPalette::Accent)!=selection ||
+            (requested.isValid() && (focus!=requested || selection==QColor("#f07746")))) {
+            qCritical() << "Native palette mismatch:" << original.color(QPalette::Window)
+                << original.color(QPalette::Base) << original.color(QPalette::Button)
+                << original.color(QPalette::Accent) << selection << focus << requested;
+            return 10;
+        }
+        qInfo() << "PASS: native KDE scheme" << nativeScheme
+            << "| effective selection" << selection.name() << "| focus" << focus.name();
+    }
     auto render=[&](const QPalette &palette,bool checked) {
         QImage image(120,36,QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
@@ -58,9 +82,10 @@ int main(int argc,char **argv)
         polished.color(QPalette::Button)!=custom.color(QPalette::Button)) return 6;
     if (render(original,false)==render(custom,false)) return 7;
     auto accent=original;
+    const QColor alternateAccent=original.color(QPalette::Accent)==QColor("#3584e4") ? QColor("#9564bf") : QColor("#3584e4");
     for (auto group : {QPalette::Active,QPalette::Inactive,QPalette::Disabled}) {
-        accent.setColor(group,QPalette::Highlight,QColor("#3584e4"));
-        accent.setColor(group,QPalette::Accent,QColor("#3584e4"));
+        accent.setColor(group,QPalette::Highlight,alternateAccent);
+        accent.setColor(group,QPalette::Accent,alternateAccent);
     }
     if (render(original,false)!=render(accent,false) || render(original,true)==render(accent,true)) {
         qCritical("Accent isolation check failed"); return 8;

@@ -6,12 +6,21 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:-}" in
   light) scheme=AmbianceLight ;;
   dark) scheme=AmbianceDark ;;
-  *) echo "Usage: $0 light|dark application [args...]"; exit 2 ;;
+  *) echo "Usage: $0 light|dark [--accent \"#RRGGBB\"] application [args...]"; exit 2 ;;
 esac
 shift
+accent=""
+if [[ "${1:-}" == --accent ]]; then
+    [[ "${2:-}" =~ ^#[[:xdigit:]]{6}$ ]] || { echo 'Expected --accent "#RRGGBB"'; exit 2; }
+    accent="$2"
+    shift 2
+    for tool in dbus-run-session plasma-apply-colorscheme; do
+        command -v "$tool" >/dev/null || { echo "Missing required native accent test tool: $tool"; exit 2; }
+    done
+fi
 test "$#" -gt 0
 stage="$(bash "$root/widget-lab/stage-ambiance.sh")"
-testroot="$root/build/ambiance-app-test/$scheme"
+testroot="$root/build/ambiance-app-test/$scheme${accent:+-accent-${accent#\#}}"
 mkdir -p "$testroot/config" "$testroot/data/color-schemes"
 cp "$root/color-schemes/$scheme.colors" "$testroot/data/color-schemes/$scheme.colors"
 cp "$root/color-schemes/$scheme.colors" "$testroot/config/kdeglobals"
@@ -22,4 +31,15 @@ export XDG_DATA_HOME="$testroot/data"
 export QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QT_STYLE_OVERRIDE=AmbianceQt
 export AMBIANCE_PREVIEW_TRACE=1
+unset AMBIANCE_TEST_SCHEME AMBIANCE_PREVIEW_ACCENT
+export AMBIANCE_NATIVE_TEST_SCHEME="$scheme"
+if [[ -n "$accent" ]]; then
+    # KDE's native applicator broadcasts changes over D-Bus. Use a private
+    # bus and isolated config/data locations, never the desktop session bus.
+    QT_QPA_PLATFORM=offscreen QT_STYLE_OVERRIDE=Fusion \
+        dbus-run-session -- plasma-apply-colorscheme --accent-color "$accent"
+    export AMBIANCE_NATIVE_TEST_ACCENT="$accent"
+else
+    unset AMBIANCE_NATIVE_TEST_ACCENT
+fi
 exec "$@"
