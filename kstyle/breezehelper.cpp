@@ -92,6 +92,12 @@ Helper::Helper(KSharedConfig::Ptr config, std::shared_ptr<const ThemeRenderer> r
 }
 
 //____________________________________________________________________
+qreal Helper::frameRadius(const int penWidth, const qreal bias) const
+{
+    return qMax(_themeRenderer->metrics().Frame_FrameRadius - (0.5 * penWidth) + bias, 0.0);
+}
+
+//____________________________________________________________________
 KSharedConfig::Ptr Helper::config() const
 {
     return _config;
@@ -532,7 +538,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
         painter->setRenderHint(QPainter::Antialiasing);
         QRectF frameRect(rect);
 
-        qreal radius(Metrics::Frame_FrameRadius);
+        qreal radius(_themeRenderer->metrics().Frame_FrameRadius);
 
         frameRect.adjust( //
             seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
@@ -590,7 +596,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
     if (roundCorners) {
         QRectF frameRect(widget->rect());
 
-        qreal radius(Metrics::Frame_FrameRadius);
+        qreal radius(_themeRenderer->metrics().Frame_FrameRadius);
 
         frameRect.adjust( //
             seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
@@ -969,7 +975,7 @@ void Helper::renderSliderGroove(QPainter *painter, const QRectF &rect, const QCo
 
     QRectF baseRect(rect);
     baseRect.adjust(0.5, 0.5, -0.5, -0.5);
-    const qreal radius(0.5 * Metrics::Slider_GrooveThickness);
+    const qreal radius(0.5 * _themeRenderer->metrics().Slider_GrooveThickness);
 
     // content
     // content
@@ -990,7 +996,7 @@ void Helper::renderDialGroove(QPainter *painter, const QRectF &rect, const QColo
 
     // content
     if (fg.isValid()) {
-        const qreal penWidth(Metrics::Slider_GrooveThickness);
+        const qreal penWidth(_themeRenderer->metrics().Slider_GrooveThickness);
         const QRectF grooveRect(rect.adjusted(penWidth / 2, penWidth / 2, -penWidth / 2, -penWidth / 2));
 
         // setup angles
@@ -1092,7 +1098,7 @@ void Helper::renderProgressBarGroove(QPainter *painter, const QRectF &rect, cons
 
     QRectF baseRect(rect);
     baseRect.adjust(0.5, 0.5, -0.5, -0.5);
-    const qreal radius(0.5 * Metrics::ProgressBar_Thickness);
+    const qreal radius(0.5 * _themeRenderer->metrics().ProgressBar_Thickness);
 
     // content
     if (fg.isValid()) {
@@ -1115,24 +1121,24 @@ void Helper::renderProgressBarBusyContents(QPainter *painter,
     painter->setRenderHint(QPainter::Antialiasing, true);
 
     const QRectF baseRect(rect);
-    const qreal radius(0.5 * Metrics::ProgressBar_Thickness);
+    const qreal radius(0.5 * _themeRenderer->metrics().ProgressBar_Thickness);
 
     // setup brush
-    QPixmap pixmap(horizontal ? 2 * Metrics::ProgressBar_BusyIndicatorSize : 1, horizontal ? 1 : 2 * Metrics::ProgressBar_BusyIndicatorSize);
+    QPixmap pixmap(horizontal ? 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize : 1, horizontal ? 1 : 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize);
     pixmap.fill(second);
     if (horizontal) {
         QPainter painter(&pixmap);
         painter.setBrush(first);
         painter.setPen(Qt::NoPen);
 
-        progress %= 2 * Metrics::ProgressBar_BusyIndicatorSize;
+        progress %= 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize;
         if (reverse) {
-            progress = 2 * Metrics::ProgressBar_BusyIndicatorSize - progress - 1;
+            progress = 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize - progress - 1;
         }
-        painter.drawRect(QRect(0, 0, Metrics::ProgressBar_BusyIndicatorSize, 1).translated(progress, 0));
+        painter.drawRect(QRect(0, 0, _themeRenderer->metrics().ProgressBar_BusyIndicatorSize, 1).translated(progress, 0));
 
-        if (progress > Metrics::ProgressBar_BusyIndicatorSize) {
-            painter.drawRect(QRect(0, 0, Metrics::ProgressBar_BusyIndicatorSize, 1).translated(progress - 2 * Metrics::ProgressBar_BusyIndicatorSize, 0));
+        if (progress > _themeRenderer->metrics().ProgressBar_BusyIndicatorSize) {
+            painter.drawRect(QRect(0, 0, _themeRenderer->metrics().ProgressBar_BusyIndicatorSize, 1).translated(progress - 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize, 0));
         }
 
     } else {
@@ -1140,12 +1146,12 @@ void Helper::renderProgressBarBusyContents(QPainter *painter,
         painter.setBrush(first);
         painter.setPen(Qt::NoPen);
 
-        progress %= 2 * Metrics::ProgressBar_BusyIndicatorSize;
-        progress = 2 * Metrics::ProgressBar_BusyIndicatorSize - progress - 1;
-        painter.drawRect(QRect(0, 0, 1, Metrics::ProgressBar_BusyIndicatorSize).translated(0, progress));
+        progress %= 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize;
+        progress = 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize - progress - 1;
+        painter.drawRect(QRect(0, 0, 1, _themeRenderer->metrics().ProgressBar_BusyIndicatorSize).translated(0, progress));
 
-        if (progress > Metrics::ProgressBar_BusyIndicatorSize) {
-            painter.drawRect(QRect(0, 0, 1, Metrics::ProgressBar_BusyIndicatorSize).translated(0, progress - 2 * Metrics::ProgressBar_BusyIndicatorSize));
+        if (progress > _themeRenderer->metrics().ProgressBar_BusyIndicatorSize) {
+            painter.drawRect(QRect(0, 0, 1, _themeRenderer->metrics().ProgressBar_BusyIndicatorSize).translated(0, progress - 2 * _themeRenderer->metrics().ProgressBar_BusyIndicatorSize));
         }
     }
 
@@ -1161,7 +1167,7 @@ void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const 
     painter->setRenderHint(QPainter::Antialiasing, true);
 
     const QRectF baseRect(rect);
-    const qreal radius(0.5 * std::min({baseRect.width(), baseRect.height(), (qreal)Metrics::ScrollBar_SliderWidth}));
+    const qreal radius(0.5 * std::min({baseRect.width(), baseRect.height(), (qreal)_themeRenderer->metrics().ScrollBar_SliderWidth}));
 
     painter->setPen(Qt::NoPen);
     painter->setPen(QPen(transparentize(fg, frameIntensityBias()), 1.001));
@@ -1227,9 +1233,9 @@ void Helper::renderStaticTabBarTab(QPainter *painter,
         painter->setPen(QPen(penBrush, PenWidth::Frame));
         QRectF highlightRect = frameRect;
         if (north || south) {
-            highlightRect.setHeight(Metrics::TabBar_ActiveEffectSize);
+            highlightRect.setHeight(_themeRenderer->metrics().TabBar_ActiveEffectSize);
         } else if (west || east) {
-            highlightRect.setWidth(Metrics::TabBar_ActiveEffectSize);
+            highlightRect.setWidth(_themeRenderer->metrics().TabBar_ActiveEffectSize);
         }
         if (south) {
             highlightRect.moveBottom(frameRect.bottom());
@@ -1354,9 +1360,9 @@ void Helper::renderTabBarTab(QPainter *painter,
         painter->setPen(QPen(penBrush, PenWidth::Frame));
         QRectF highlightRect = frameRect;
         if (north || south) {
-            highlightRect.setHeight(Metrics::TabBar_ActiveEffectSize);
+            highlightRect.setHeight(_themeRenderer->metrics().TabBar_ActiveEffectSize);
         } else if (west || east) {
-            highlightRect.setWidth(Metrics::TabBar_ActiveEffectSize);
+            highlightRect.setWidth(_themeRenderer->metrics().TabBar_ActiveEffectSize);
         }
         if (south) {
             highlightRect.moveBottom(frameRect.bottom());
@@ -1365,7 +1371,7 @@ void Helper::renderTabBarTab(QPainter *painter,
         }
         QPainterPath path = roundedPath(strokedRect(frameRect), corners, frameRadius(PenWidth::Frame));
         painter->drawPath(path);
-        QPainterPath highlightPath = roundedPath(highlightRect, corners, Metrics::Frame_FrameRadius);
+        QPainterPath highlightPath = roundedPath(highlightRect, corners, _themeRenderer->metrics().Frame_FrameRadius);
         painter->setBrush(palette.color(QPalette::Highlight));
         painter->setPen(Qt::NoPen);
         painter->drawPath(highlightPath);
@@ -1386,7 +1392,7 @@ void Helper::renderTabBarTab(QPainter *painter,
         }
         painter->setBrush(bgBrush);
         painter->setPen(Qt::NoPen);
-        QPainterPath path = roundedPath(frameRect, corners, Metrics::Frame_FrameRadius);
+        QPainterPath path = roundedPath(frameRect, corners, _themeRenderer->metrics().Frame_FrameRadius);
         painter->drawPath(path);
     }
 }
@@ -1622,7 +1628,7 @@ QRectF Helper::strokedRect(const QRectF &rect, const qreal penWidth) const
 
 QMargins Helper::itemViewItemMargins(const QStyleOptionViewItem *option) const
 {
-    QMargins margins(Metrics::ItemView_ItemMarginLeft, Metrics::ItemView_ItemMarginTop, Metrics::ItemView_ItemMarginRight, Metrics::ItemView_ItemMarginBottom);
+    QMargins margins(_themeRenderer->metrics().ItemView_ItemMarginLeft, _themeRenderer->metrics().ItemView_ItemMarginTop, _themeRenderer->metrics().ItemView_ItemMarginRight, _themeRenderer->metrics().ItemView_ItemMarginBottom);
     if (!option) {
         return margins;
     }
@@ -1635,7 +1641,7 @@ QMargins Helper::itemViewItemMargins(const QStyleOptionViewItem *option) const
     const bool reverse = option->direction == Qt::RightToLeft;
 
     if (isFirst) {
-        margins.setTop(Metrics::ItemView_FirstItemTopMarginHeight);
+        margins.setTop(_themeRenderer->metrics().ItemView_FirstItemTopMarginHeight);
     }
 
     // Breeze frame has one extra white pixel

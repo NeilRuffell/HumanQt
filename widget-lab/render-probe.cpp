@@ -388,6 +388,55 @@ int main(int argc, char **argv)
             const QSize size = style->sizeFromContents(type, &button, QSize(60, 18), nullptr);
             report << prefix << "size-" << int(type) << ' ' << size.width() << ' ' << size.height() << '\n';
         }
+        for (const auto metric : {S::PM_ScrollBarExtent, S::PM_ScrollBarSliderMin,
+                                  S::PM_SliderThickness, S::PM_SliderControlThickness,
+                                  S::PM_TabBarTabHSpace, S::PM_TabBarTabVSpace,
+                                  S::PM_ToolBarItemMargin, S::PM_ToolBarItemSpacing}) {
+            report << prefix << "metric-" << int(metric) << ' ' << style->pixelMetric(metric, &button, nullptr) << '\n';
+        }
+        for (const auto orientation : {Qt::Horizontal, Qt::Vertical}) {
+            const bool horizontal = orientation == Qt::Horizontal;
+            const QString key = prefix + QString::number(int(orientation)) + ' ';
+            QStyleOptionSlider range;
+            range.direction = direction;
+            range.orientation = orientation;
+            range.rect = QRect(QPoint(0, 0), horizontal ? QSize(160, 32) : QSize(32, 160));
+            range.minimum = 0;
+            range.maximum = 100;
+            range.sliderPosition = 45;
+            range.sliderValue = 45;
+            range.pageStep = 10;
+            range.tickPosition = QSlider::TicksBothSides;
+            range.tickInterval = 10;
+            range.state = S::State_Enabled;
+            range.state.setFlag(S::State_Horizontal, horizontal);
+            range.fontMetrics = button.fontMetrics;
+            range.subControls = S::SC_All;
+            const auto recordRect = [&](const QString &name, const QRect &rect) {
+                report << key << name << ' ' << rect.x() << ' ' << rect.y()
+                       << ' ' << rect.width() << ' ' << rect.height() << '\n';
+            };
+            for (const auto control : {S::SC_SliderGroove, S::SC_SliderHandle}) {
+                recordRect(QStringLiteral("slider-%1").arg(int(control)),
+                           style->subControlRect(S::CC_Slider, &range, control, nullptr));
+            }
+            for (const auto control : {S::SC_ScrollBarGroove, S::SC_ScrollBarSlider, S::SC_ScrollBarAddLine,
+                                       S::SC_ScrollBarSubLine, S::SC_ScrollBarAddPage}) {
+                recordRect(QStringLiteral("scroll-%1").arg(int(control)),
+                           style->subControlRect(S::CC_ScrollBar, &range, control, nullptr));
+            }
+            const auto sliderSize = style->sizeFromContents(S::CT_Slider, &range, range.rect.size(), nullptr);
+            report << key << "slider-size " << sliderSize.width() << ' ' << sliderSize.height() << '\n';
+            QStyleOptionProgressBar progress;
+            progress.state = range.state;
+            progress.direction = direction;
+            progress.fontMetrics = range.fontMetrics;
+            progress.minimum = 0;
+            progress.maximum = 100;
+            progress.progress = 45;
+            const auto progressSize = style->sizeFromContents(S::CT_ProgressBar, &progress, range.rect.size(), nullptr);
+            report << key << "progress-size " << progressSize.width() << ' ' << progressSize.height() << '\n';
+        }
         QStyleOptionComboBox combo;
         combo.direction = direction;
         combo.rect = button.rect;

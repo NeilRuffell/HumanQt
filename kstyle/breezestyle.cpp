@@ -300,10 +300,10 @@ static bool usesDialogNotebookTabBar(const QWidget *widget)
     return usesDialogNotebook(book) && book->tabBar() == bar;
 }
 
-static QRect dialogNotebookRect(const QRect &rect)
+static QRect dialogNotebookRect(const QRect &rect, const ThemeMetrics &metrics)
 {
-    constexpr int horizontal = Metrics::TabWidget_DialogHorizontalMargin;
-    constexpr int vertical = Metrics::TabWidget_DialogVerticalMargin;
+    const int horizontal = metrics.TabWidget_DialogHorizontalMargin;
+    const int vertical = metrics.TabWidget_DialogVerticalMargin;
     return rect.adjusted(horizontal, vertical, -horizontal, -vertical);
 }
 
@@ -500,7 +500,7 @@ void Style::polish(QWidget *widget)
         };
 
         const Position position = static_cast<Position>(widget->property("position").toInt());
-        const auto splitterWidth = Metrics::Splitter_SplitterWidth;
+        const auto splitterWidth = _themeRenderer->metrics().Splitter_SplitterWidth;
 
         int left = 0, right = 0;
         if ((position == Position::Left && widget->layoutDirection() == Qt::LeftToRight)
@@ -767,7 +767,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
             return 0;
         }
         if (qobject_cast<const QMenu *>(widget)) {
-            return Metrics::Menu_FrameWidth;
+            return _themeRenderer->metrics().Menu_FrameWidth;
         }
         if (qobject_cast<const QLineEdit *>(widget)
             || (widget && widget->inherits("KUrlNavigator"))) {
@@ -781,7 +781,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
                 return _themeRenderer->metrics().ComboBox_FrameWidth;
             }
 
-            return Metrics::Frame_FrameWidth;
+            return _themeRenderer->metrics().Frame_FrameWidth;
         }
 
         const auto forceFrame = widget->property(PropertyNames::forceFrame);
@@ -789,7 +789,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
             return 0;
         }
         if ((forceFrame.isValid() && forceFrame.toBool()) || widget->property(PropertyNames::bordersSides).isValid()) {
-            return Metrics::Frame_FrameWidth;
+            return _themeRenderer->metrics().Frame_FrameWidth;
         }
 
         if (qobject_cast<const QAbstractScrollArea *>(widget)) {
@@ -808,20 +808,20 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
                 if (auto grid = qobject_cast<const QGridLayout *>(layout)) {
                     if (grid->horizontalSpacing() > 0 || grid->verticalSpacing() > 0) {
-                        return Metrics::Frame_FrameWidth;
+                        return _themeRenderer->metrics().Frame_FrameWidth;
                     }
                 }
 
                 // Add frame when scroll area is in a layout with more than an item and the
                 // layout has some spacing.
                 if (layout->spacing() > 0 && layout->count() > 1) {
-                    return Metrics::Frame_FrameWidth;
+                    return _themeRenderer->metrics().Frame_FrameWidth;
                 }
             }
         }
 
         if (qobject_cast<const QTabWidget *>(widget) || qobject_cast<const QTextBrowser *>(widget)) {
-            return Metrics::Frame_FrameWidth;
+            return _themeRenderer->metrics().Frame_FrameWidth;
         }
 
         // fallback
@@ -836,9 +836,9 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_SpinBoxFrameWidth:
         return _themeRenderer->metrics().SpinBox_FrameWidth;
     case PM_ToolBarFrameWidth:
-        return Metrics::ToolBar_FrameWidth;
+        return _themeRenderer->metrics().ToolBar_FrameWidth;
     case PM_ToolTipLabelFrameWidth:
-        return Metrics::ToolTip_FrameWidth;
+        return _themeRenderer->metrics().ToolTip_FrameWidth;
 
     case PM_FocusFrameVMargin:
     case PM_FocusFrameHMargin:
@@ -911,7 +911,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // toolbars
     case PM_ToolBarHandleExtent:
-        return Metrics::ToolBar_HandleExtent;
+        return _themeRenderer->metrics().ToolBar_HandleExtent;
     case PM_ToolBarSeparatorExtent:
         if (widget &&
             (qobject_cast<const QToolBar *>(widget) ||
@@ -919,14 +919,14 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
                  widget->parentWidget()))) {
             return 12;
         }
-        return Metrics::ToolBar_SeparatorWidth;
+        return _themeRenderer->metrics().ToolBar_SeparatorWidth;
     case PM_ToolBarExtensionExtent:
         return pixelMetric(PM_SmallIconSize, option, widget) + 2 * _themeRenderer->metrics().ToolButton_MarginWidth;
 
     case PM_ToolBarItemMargin:
-        return Metrics::ToolBar_ItemMargin;
+        return _themeRenderer->metrics().ToolBar_ItemMargin;
     case PM_ToolBarItemSpacing:
-        return Metrics::ToolBar_ItemSpacing;
+        return _themeRenderer->metrics().ToolBar_ItemSpacing;
 
     // tabbars
     case PM_TabBarTabShiftVertical:
@@ -934,35 +934,35 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_TabBarTabShiftHorizontal:
         return 0;
     case PM_TabBarTabOverlap:
-        return Metrics::TabBar_TabOverlap;
+        return _themeRenderer->metrics().TabBar_TabOverlap;
     case PM_TabBarBaseOverlap:
-        return Metrics::TabBar_BaseOverlap;
+        return _themeRenderer->metrics().TabBar_BaseOverlap;
     case PM_TabBarTabHSpace:
-        return usesDialogNotebookTabBar(widget) ? 8 : 2 * Metrics::TabBar_TabMarginWidth;
+        return usesDialogNotebookTabBar(widget) ? 8 : 2 * _themeRenderer->metrics().TabBar_TabMarginWidth;
     case PM_TabBarTabVSpace:
-        return 2 * Metrics::TabBar_TabMarginHeight;
+        return 2 * _themeRenderer->metrics().TabBar_TabMarginHeight;
     case PM_TabCloseIndicatorWidth:
     case PM_TabCloseIndicatorHeight:
         return pixelMetric(PM_SmallIconSize, option, widget);
 
     // scrollbars
     case PM_ScrollBarExtent:
-        return Metrics::ScrollBar_Extend;
+        return _themeRenderer->metrics().ScrollBar_Extend;
     case PM_ScrollBarSliderMin:
-        return Metrics::ScrollBar_MinSliderHeight;
+        return _themeRenderer->metrics().ScrollBar_MinSliderHeight;
 
     // title bar
     case PM_TitleBarHeight:
-        return 2 * Metrics::TitleBar_MarginWidth + pixelMetric(PM_SmallIconSize, option, widget);
+        return 2 * _themeRenderer->metrics().TitleBar_MarginWidth + pixelMetric(PM_SmallIconSize, option, widget);
 
     // sliders
     case PM_SliderThickness:
-        return Metrics::Slider_ControlThickness;
+        return _themeRenderer->metrics().Slider_ControlThickness;
     case PM_SliderControlThickness:
-        return Metrics::Slider_ControlThickness;
+        return _themeRenderer->metrics().Slider_ControlThickness;
     case PM_SliderLength:
         return qobject_cast<const QDial *>(widget)
-            ? Metrics::Slider_ControlThickness : 20;
+            ? _themeRenderer->metrics().Slider_ControlThickness : 20;
 
     // checkboxes and radio buttons
     case PM_IndicatorWidth:
@@ -977,16 +977,16 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // list headers
     case PM_HeaderMarkSize:
-        return Metrics::Header_ArrowSize;
+        return _themeRenderer->metrics().Header_ArrowSize;
     case PM_HeaderMargin:
-        return Metrics::Header_MarginWidth;
+        return _themeRenderer->metrics().Header_MarginWidth;
 
     // dock widget
     // return 0 here, since frame is handled directly in polish
     case PM_DockWidgetFrameWidth:
         return 0;
     case PM_DockWidgetTitleMargin:
-        return Metrics::Frame_FrameWidth;
+        return _themeRenderer->metrics().Frame_FrameWidth;
     case PM_DockWidgetTitleBarButtonMargin:
         return _themeRenderer->metrics().ToolButton_MarginWidth;
 
@@ -1176,14 +1176,14 @@ QRect Style::subElementRect(SubElement element, const QStyleOption *option, cons
         if (viewOption && (viewOption->decorationPosition == QStyleOptionViewItem::Left || viewOption->decorationPosition == QStyleOptionViewItem::Right)) {
             if ((option->direction == Qt::RightToLeft) != (viewOption->decorationPosition == QStyleOptionViewItem::Right)) {
                 // Move from right to left either right aligned icons on ltr layouts or left aligned on rtl layouts
-                const auto adjustment = baseRect.right() - margins.right() - Metrics::ItemView_ItemPaddingWidth + marginAdjust;
+                const auto adjustment = baseRect.right() - margins.right() - _themeRenderer->metrics().ItemView_ItemPaddingWidth + marginAdjust;
                 if (viewOption->rect.width() > adjustment) {
                     baseRect.moveRight(adjustment);
                 }
 
             } else {
                 // Move from left to right either left aligned icons on ltr layouts or right aligned icons on rtl layouts
-                const auto adjustment = baseRect.left() + margins.left() + Metrics::ItemView_ItemPaddingWidth - marginAdjust;
+                const auto adjustment = baseRect.left() + margins.left() + _themeRenderer->metrics().ItemView_ItemPaddingWidth - marginAdjust;
                 if (viewOption->rect.width() > adjustment) {
                     baseRect.moveLeft(adjustment);
                 }
@@ -1201,8 +1201,8 @@ QRect Style::subElementRect(SubElement element, const QStyleOption *option, cons
         QRect rect = ParentStyleClass::subElementRect(element, option, widget);
         if (viewItem) {
             const QMargins margins = _helper->itemViewItemMargins(viewItem);
-            const int leftInset = margins.left() + Metrics::ItemView_ItemPaddingWidth;
-            const int rightInset = margins.right() + Metrics::ItemView_ItemPaddingWidth;
+            const int leftInset = margins.left() + _themeRenderer->metrics().ItemView_ItemPaddingWidth;
+            const int rightInset = margins.right() + _themeRenderer->metrics().ItemView_ItemPaddingWidth;
 
             // Use the font metrics to inset only as far as the text can spare,
             // so the inset itself cannot cause elision.
@@ -1565,7 +1565,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
         };
 
         const Position position = static_cast<Position>(widget->property("position").toInt());
-        const auto splitterWidth = Metrics::Splitter_SplitterWidth;
+        const auto splitterWidth = _themeRenderer->metrics().Splitter_SplitterWidth;
         QRect rect = option->rect;
 
         if (position == Position::Top || position == Position::Bottom) {
@@ -1977,8 +1977,8 @@ bool Style::eventFilterPageViewHeader(QWidget *widget, QEvent *event)
             } else {
                 rect.setLeft(rect.width() - 1);
             }
-            rect.setHeight(rect.height() - Metrics::ToolBar_SeparatorVerticalMargin * 2);
-            rect.setY(Metrics::ToolBar_SeparatorVerticalMargin);
+            rect.setHeight(rect.height() - _themeRenderer->metrics().ToolBar_SeparatorVerticalMargin * 2);
+            rect.setY(_themeRenderer->metrics().ToolBar_SeparatorVerticalMargin);
 
             // define color and render
             const auto color(_helper->separatorColor(palette));
@@ -2231,7 +2231,7 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
         drawControl(QStyle::CE_PushButton, &option, &painter, button);
 
         // offset
-        const int margin(_themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth);
+        const int margin(_themeRenderer->metrics().Button_MarginWidth + _themeRenderer->metrics().Frame_FrameWidth);
         QPoint offset(margin, margin);
 
         // state
@@ -2432,7 +2432,7 @@ void Style::loadConfiguration()
 //___________________________________________________________________________________________________________________
 QRect Style::pushButtonContentsRect(const QStyleOption *option, const QWidget *) const
 {
-    return insideMargin(option->rect, Metrics::Frame_FrameWidth);
+    return insideMargin(option->rect, _themeRenderer->metrics().Frame_FrameWidth);
 }
 
 //___________________________________________________________________________________________________________________
@@ -2492,7 +2492,7 @@ QRect Style::progressBarGrooveRect(const QStyleOption *option, const QWidget *wi
 
         return centerRect(
             r, r.width(),
-            qMin(r.height(), int(Metrics::ProgressBar_Thickness) - 2)
+            qMin(r.height(), int(_themeRenderer->metrics().ProgressBar_Thickness) - 2)
         );
     }
 
@@ -2508,15 +2508,15 @@ QRect Style::progressBarGrooveRect(const QStyleOption *option, const QWidget *wi
     if (textVisible && !busy && horizontal) {
         auto textRect(subElementRect(SE_ProgressBarLabel, option, widget));
         textRect = visualRect(option, textRect);
-        rect.setRight(textRect.left() - Metrics::ProgressBar_ItemSpacing - 1);
+        rect.setRight(textRect.left() - _themeRenderer->metrics().ProgressBar_ItemSpacing - 1);
         rect = visualRect(option, rect);
-        rect = centerRect(rect, rect.width(), Metrics::ProgressBar_Thickness);
+        rect = centerRect(rect, rect.width(), _themeRenderer->metrics().ProgressBar_Thickness);
 
     } else if (horizontal) {
-        rect = centerRect(rect, rect.width(), Metrics::ProgressBar_Thickness);
+        rect = centerRect(rect, rect.width(), _themeRenderer->metrics().ProgressBar_Thickness);
 
     } else {
-        rect = centerRect(rect, Metrics::ProgressBar_Thickness, rect.height());
+        rect = centerRect(rect, _themeRenderer->metrics().ProgressBar_Thickness, rect.height());
     }
 
     return rect;
@@ -2633,7 +2633,7 @@ QRect Style::progressBarLabelRect(const QStyleOption *option, const QWidget *) c
     int textWidth = qMax(option->fontMetrics.size(_mnemonics->textFlags(), progressBarOption->text).width(),
                          option->fontMetrics.size(_mnemonics->textFlags(), QStringLiteral("100%")).width());
 
-    auto rect(insideMargin(option->rect, Metrics::Frame_FrameWidth, 0));
+    auto rect(insideMargin(option->rect, _themeRenderer->metrics().Frame_FrameWidth, 0));
     rect.setLeft(rect.right() - textWidth + 1);
     rect = visualRect(option, rect);
 
@@ -2654,8 +2654,8 @@ QRect Style::headerArrowRect(const QStyleOption *option, const QWidget *) const
         return QRect();
     }
 
-    auto arrowRect(insideMargin(option->rect, Metrics::Header_MarginWidth));
-    arrowRect.setLeft(arrowRect.right() - Metrics::Header_ArrowSize + 1);
+    auto arrowRect(insideMargin(option->rect, _themeRenderer->metrics().Header_MarginWidth));
+    arrowRect.setLeft(arrowRect.right() - _themeRenderer->metrics().Header_ArrowSize + 1);
 
     return visualRect(option, arrowRect);
 }
@@ -2670,12 +2670,12 @@ QRect Style::headerLabelRect(const QStyleOption *option, const QWidget *) const
     }
 
     // check if arrow is necessary
-    auto labelRect(insideMargin(option->rect, Metrics::Header_MarginWidth, 0));
+    auto labelRect(insideMargin(option->rect, _themeRenderer->metrics().Header_MarginWidth, 0));
     if (headerOption->sortIndicator == QStyleOptionHeader::None) {
         return labelRect;
     }
 
-    labelRect.adjust(0, 0, -Metrics::Header_ArrowSize - Metrics::Header_ItemSpacing, 0);
+    labelRect.adjust(0, 0, -_themeRenderer->metrics().Header_ArrowSize - _themeRenderer->metrics().Header_ItemSpacing, 0);
     return visualRect(option, labelRect);
 }
 
@@ -2696,7 +2696,7 @@ QRect Style::tabBarTabLeftButtonRect(const QStyleOption *option, const QWidget *
         && qobject_cast<const QTabBar *>(widget)) {
 
         buttonRect.moveCenter(rect.center());
-        buttonRect.moveLeft(rect.left() + Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveLeft(rect.left() + _themeRenderer->metrics().TabBar_TabMarginWidth);
         return visualRect(option, buttonRect);
     }
 
@@ -2707,7 +2707,7 @@ QRect Style::tabBarTabLeftButtonRect(const QStyleOption *option, const QWidget *
 
     case QTabBar::RoundedSouth:
     case QTabBar::TriangularSouth:
-        buttonRect.moveLeft(rect.left() + Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveLeft(rect.left() + _themeRenderer->metrics().TabBar_TabMarginWidth);
         buttonRect.moveTop((rect.height() - buttonRect.height()) / 2);
         buttonRect = visualRect(option, buttonRect);
         break;
@@ -2748,7 +2748,7 @@ QRect Style::tabBarTabRightButtonRect(const QStyleOption *option, const QWidget 
         && qobject_cast<const QTabBar *>(widget)) {
 
         buttonRect.moveCenter(rect.center());
-        buttonRect.moveRight(rect.right() - Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveRight(rect.right() - _themeRenderer->metrics().TabBar_TabMarginWidth);
         return visualRect(option, buttonRect);
     }
 
@@ -2759,20 +2759,20 @@ QRect Style::tabBarTabRightButtonRect(const QStyleOption *option, const QWidget 
 
     case QTabBar::RoundedSouth:
     case QTabBar::TriangularSouth:
-        buttonRect.moveRight(rect.right() - Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveRight(rect.right() - _themeRenderer->metrics().TabBar_TabMarginWidth);
         buttonRect.moveTop((rect.height() - buttonRect.height()) / 2);
         buttonRect = visualRect(option, buttonRect);
         break;
 
     case QTabBar::RoundedWest:
     case QTabBar::TriangularWest:
-        buttonRect.moveTop(rect.top() + Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveTop(rect.top() + _themeRenderer->metrics().TabBar_TabMarginWidth);
         buttonRect.moveLeft((rect.width() - buttonRect.width()) / 2);
         break;
 
     case QTabBar::RoundedEast:
     case QTabBar::TriangularEast:
-        buttonRect.moveBottom(rect.bottom() - Metrics::TabBar_TabMarginWidth);
+        buttonRect.moveBottom(rect.bottom() - _themeRenderer->metrics().TabBar_TabMarginWidth);
         buttonRect.moveLeft((rect.width() - buttonRect.width()) / 2);
         break;
 
@@ -2799,7 +2799,7 @@ QRect Style::tabWidgetTabBarRect(const QStyleOption *option, const QWidget *widg
     const QSize tabBarSize(tabOption->tabBarSize);
 
     if (usesDialogNotebook(tabWidget) && !tabBarSize.isEmpty()) {
-        const auto outer = dialogNotebookRect(option->rect);
+        const auto outer = dialogNotebookRect(option->rect, _themeRenderer->metrics());
         const auto naturalSize = documentMode ? tabWidget->tabBar()->sizeHint() : tabBarSize;
         const bool center = styleHint(SH_TabBar_Alignment, option, widget) == Qt::AlignCenter;
 
@@ -2902,7 +2902,7 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
     const auto rect = tabWidgetTabPaneRect(option, widget);
 
     if (usesDialogNotebook(qobject_cast<const QTabWidget *>(widget))) {
-        return insideMargin(rect, Metrics::TabWidget_DialogPageMargin);
+        return insideMargin(rect, _themeRenderer->metrics().TabWidget_DialogPageMargin);
     }
 
     const bool documentMode(tabOption->lineWidth == 0);
@@ -2911,26 +2911,26 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
         switch (tabOption->shape) {
         case QTabBar::RoundedNorth:
         case QTabBar::TriangularNorth:
-            return rect.adjusted(0, Metrics::TabWidget_MarginWidth, 0, 0);
+            return rect.adjusted(0, _themeRenderer->metrics().TabWidget_MarginWidth, 0, 0);
 
         case QTabBar::RoundedSouth:
         case QTabBar::TriangularSouth:
-            return rect.adjusted(0, 0, 0, -Metrics::TabWidget_MarginWidth);
+            return rect.adjusted(0, 0, 0, -_themeRenderer->metrics().TabWidget_MarginWidth);
 
         case QTabBar::RoundedWest:
         case QTabBar::TriangularWest:
-            return rect.adjusted(Metrics::TabWidget_MarginWidth, 0, 0, 0);
+            return rect.adjusted(_themeRenderer->metrics().TabWidget_MarginWidth, 0, 0, 0);
 
         case QTabBar::RoundedEast:
         case QTabBar::TriangularEast:
-            return rect.adjusted(0, 0, -Metrics::TabWidget_MarginWidth, 0);
+            return rect.adjusted(0, 0, -_themeRenderer->metrics().TabWidget_MarginWidth, 0);
 
         default:
             return rect;
         }
 
     } else {
-        return insideMargin(rect, Metrics::TabWidget_MarginWidth);
+        return insideMargin(rect, _themeRenderer->metrics().TabWidget_MarginWidth);
     }
 }
 
@@ -2942,10 +2942,10 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *wid
         return option->rect;
     }
 
-    const int overlap = Metrics::TabBar_BaseOverlap - 1;
+    const int overlap = _themeRenderer->metrics().TabBar_BaseOverlap - 1;
     const QSize tabBarSize(tabOption->tabBarSize - QSize(overlap, overlap));
 
-    auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect) : option->rect;
+    auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect, _themeRenderer->metrics()) : option->rect;
     switch (tabOption->shape) {
     case QTabBar::RoundedNorth:
     case QTabBar::TriangularNorth:
@@ -2995,7 +2995,7 @@ QRect Style::tabWidgetCornerRect(SubElement element, const QStyleOption *option,
         return QRect();
     }
 
-    const auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect) : option->rect;
+    const auto rect = usesDialogNotebook(qobject_cast<const QTabWidget *>(widget)) ? dialogNotebookRect(option->rect, _themeRenderer->metrics()) : option->rect;
     QRect cornerRect;
     switch (element) {
     case SE_TabWidgetLeftCorner:
@@ -3053,7 +3053,7 @@ QRect Style::toolBoxTabContentsRect(const QStyleOption *option, const QWidget *w
         contentsWidth += iconSize;
 
         if (!toolBoxOption->text.isEmpty()) {
-            contentsWidth += Metrics::ToolBox_TabItemSpacing;
+            contentsWidth += _themeRenderer->metrics().ToolBox_TabItemSpacing;
         }
     }
 
@@ -3062,16 +3062,16 @@ QRect Style::toolBoxTabContentsRect(const QStyleOption *option, const QWidget *w
         contentsWidth += textWidth;
     }
 
-    contentsWidth += 2 * Metrics::ToolBox_TabMarginWidth;
+    contentsWidth += 2 * _themeRenderer->metrics().ToolBox_TabMarginWidth;
     contentsWidth = qMin(contentsWidth, rect.width());
-    contentsWidth = qMax(contentsWidth, int(Metrics::ToolBox_TabMinWidth));
+    contentsWidth = qMax(contentsWidth, int(_themeRenderer->metrics().ToolBox_TabMinWidth));
     return centerRect(rect, contentsWidth, rect.height());
 }
 
 //____________________________________________________________________
 QRect Style::genericLayoutItemRect(const QStyleOption *option, const QWidget *) const
 {
-    return insideMargin(option->rect, -Metrics::Frame_FrameWidth);
+    return insideMargin(option->rect, -_themeRenderer->metrics().Frame_FrameWidth);
 }
 
 //______________________________________________________________
@@ -3117,7 +3117,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         }
 
         // take out frame width
-        rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+        rect = insideMargin(rect, _themeRenderer->metrics().Frame_FrameWidth);
 
         // get state
         const bool checkable(groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox);
@@ -3134,7 +3134,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
 
         // add margin
         if (titleHeight > 0) {
-            titleHeight += 2 * Metrics::GroupBox_TitleMarginWidth;
+            titleHeight += 2 * _themeRenderer->metrics().GroupBox_TitleMarginWidth;
         }
 
         rect.adjust(0, titleHeight, 0, 0);
@@ -3150,7 +3150,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         }
 
         // take out frame width
-        rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+        rect = insideMargin(rect, _themeRenderer->metrics().Frame_FrameWidth);
 
         const bool emptyText(groupBoxOption->text.isEmpty());
         const bool checkable(groupBoxOption->subControls & QStyle::SC_GroupBoxCheckBox);
@@ -3186,7 +3186,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         // adjust height
         auto titleRect(rect);
         titleRect.setHeight(titleHeight);
-        titleRect.translate(0, Metrics::GroupBox_TitleMarginWidth);
+        titleRect.translate(0, _themeRenderer->metrics().GroupBox_TitleMarginWidth);
 
         // Human: heading at the leading edge.
         titleRect.setWidth(titleWidth);
@@ -3244,7 +3244,7 @@ QRect Style::toolButtonSubControlRect(const QStyleOptionComplex *option, SubCont
 
         auto menuRect(rect);
         if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineSmall) {
-            QRect arrowRect(0, 0, Metrics::SmallArrowSize, Metrics::SmallArrowSize);
+            QRect arrowRect(0, 0, _themeRenderer->metrics().SmallArrowSize, _themeRenderer->metrics().SmallArrowSize);
             arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(4, 3));
             menuRect = arrowRect;
         } else {
@@ -3331,7 +3331,7 @@ QRect Style::comboBoxSubControlRect(const QStyleOptionComplex *option, SubContro
     case SC_ComboBoxArrow: {
         // take out frame width
         if (!flat) {
-            rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+            rect = insideMargin(rect, _themeRenderer->metrics().Frame_FrameWidth);
         }
 
         QRect arrowRect(rect.right() - _themeRenderer->metrics().MenuButton_IndicatorWidth + 1, rect.top(), _themeRenderer->metrics().MenuButton_IndicatorWidth, rect.height());
@@ -3423,8 +3423,8 @@ QRect Style::spinBoxSubControlRect(const QStyleOptionComplex *option, SubControl
     case SC_SpinBoxUp:
     case SC_SpinBoxDown: {
         // take out frame width
-        if (!flat && rect.height() >= 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth) {
-            rect = insideMargin(rect, Metrics::Frame_FrameWidth);
+        if (!flat && rect.height() >= 2 * _themeRenderer->metrics().Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth) {
+            rect = insideMargin(rect, _themeRenderer->metrics().Frame_FrameWidth);
         }
 
         QRect arrowRect;
@@ -3546,7 +3546,7 @@ QRect Style::scrollBarSubControlRect(const QStyleOptionComplex *option, SubContr
 
         // Calculate the portion of this space that the slider should occupy
         int sliderSize = space * qreal(sliderOption->pageStep) / (sliderOption->maximum - sliderOption->minimum + sliderOption->pageStep);
-        sliderSize = qMax(sliderSize, static_cast<int>(Metrics::ScrollBar_MinSliderHeight));
+        sliderSize = qMax(sliderSize, static_cast<int>(_themeRenderer->metrics().ScrollBar_MinSliderHeight));
         sliderSize = qMin(sliderSize, space);
 
         space -= sliderSize;
@@ -3610,20 +3610,20 @@ QRect Style::dialSubControlRect(const QStyleOptionComplex *option, SubControl su
 
     switch (subControl) {
     case QStyle::SC_DialGroove:
-        return insideMargin(rect, (Metrics::Slider_ControlThickness - Metrics::Slider_GrooveThickness) / 2);
+        return insideMargin(rect, (_themeRenderer->metrics().Slider_ControlThickness - _themeRenderer->metrics().Slider_GrooveThickness) / 2);
     case QStyle::SC_DialHandle: {
         // calculate angle at which handle needs to be drawn
         const qreal angle(dialAngle(sliderOption, sliderOption->sliderPosition));
 
         // groove rect
-        const QRectF grooveRect(insideMargin(rect, Metrics::Slider_ControlThickness / 2));
+        const QRectF grooveRect(insideMargin(rect, _themeRenderer->metrics().Slider_ControlThickness / 2));
         qreal radius(grooveRect.width() / 2);
 
         // slider center
         QPointF center(grooveRect.center() + QPointF(radius * std::cos(angle), -radius * std::sin(angle)));
 
         // slider rect
-        QRect handleRect(0, 0, Metrics::Slider_ControlThickness, Metrics::Slider_ControlThickness);
+        QRect handleRect(0, 0, _themeRenderer->metrics().Slider_ControlThickness, _themeRenderer->metrics().Slider_ControlThickness);
         handleRect.moveCenter(center.toPoint());
         return handleRect;
     }
@@ -3678,9 +3678,9 @@ QRect Style::sliderSubControlRect(const QStyleOptionComplex *option, SubControl 
 
         // centering
         if (horizontal) {
-            grooveRect = centerRect(rect, grooveRect.width(), Metrics::Slider_GrooveThickness);
+            grooveRect = centerRect(rect, grooveRect.width(), _themeRenderer->metrics().Slider_GrooveThickness);
         } else {
-            grooveRect = centerRect(rect, Metrics::Slider_GrooveThickness, grooveRect.height());
+            grooveRect = centerRect(rect, _themeRenderer->metrics().Slider_GrooveThickness, grooveRect.height());
         }
         return grooveRect;
     }
@@ -3805,7 +3805,7 @@ QSize Style::spinBoxSizeFromContents(const QStyleOption *option, const QSize &co
     return size;
 }
 
-int Style::sliderTickMarksLength()
+int Style::sliderTickMarksLength() const
 {
     const bool disableTicks(!StyleConfigData::sliderDrawTickMarks());
 
@@ -3814,13 +3814,13 @@ int Style::sliderTickMarksLength()
      * Take it out and replace by ours, if needed
      */
     const int tickLength(disableTicks ? 0
-                                      : (Metrics::Slider_TickLength + Metrics::Slider_TickMarginWidth
-                                         + (Metrics::Slider_GrooveThickness - Metrics::Slider_ControlThickness) / 2));
+                                      : (_themeRenderer->metrics().Slider_TickLength + _themeRenderer->metrics().Slider_TickMarginWidth
+                                         + (_themeRenderer->metrics().Slider_GrooveThickness - _themeRenderer->metrics().Slider_ControlThickness) / 2));
     constexpr int builtInTickLength(5);
     return tickLength - builtInTickLength;
 }
 
-QRect Style::sliderRectWithoutTickMarks(const QStyleOptionSlider *option)
+QRect Style::sliderRectWithoutTickMarks(const QStyleOptionSlider *option) const
 {
     // store tick position and orientation
     const QSlider::TickPosition tickPosition(option->tickPosition);
@@ -3974,7 +3974,7 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize 
     }
 
     // finally add frame margins
-    return expandSize(size, Metrics::Frame_FrameWidth);
+    return expandSize(size, _themeRenderer->metrics().Frame_FrameWidth);
 }
 
 //______________________________________________________________
@@ -3998,7 +3998,7 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
         size.rwidth() += _themeRenderer->metrics().MenuButton_IndicatorWidth;
     }
 
-    const int marginWidth(autoRaise ? _themeRenderer->metrics().ToolButton_MarginWidth : _themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth);
+    const int marginWidth(autoRaise ? _themeRenderer->metrics().ToolButton_MarginWidth : _themeRenderer->metrics().Button_MarginWidth + _themeRenderer->metrics().Frame_FrameWidth);
 
     size = expandSize(size, marginWidth);
 
@@ -4180,15 +4180,15 @@ QSize Style::progressBarSizeFromContents(const QStyleOption *option, const QSize
         // check text visibility
         const bool textVisible(progressBarOption->textVisible);
 
-        size.setWidth(qMax(size.width(), int(Metrics::ProgressBar_Thickness)));
-        size.setHeight(qMax(size.height(), int(Metrics::ProgressBar_Thickness)));
+        size.setWidth(qMax(size.width(), int(_themeRenderer->metrics().ProgressBar_Thickness)));
+        size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().ProgressBar_Thickness)));
         if (textVisible) {
             size.setHeight(qMax(size.height(), option->fontMetrics.height()));
         }
 
     } else {
-        size.setHeight(qMax(size.height(), int(Metrics::ProgressBar_Thickness)));
-        size.setWidth(qMax(size.width(), int(Metrics::ProgressBar_Thickness)));
+        size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().ProgressBar_Thickness)));
+        size.setWidth(qMax(size.width(), int(_themeRenderer->metrics().ProgressBar_Thickness)));
     }
 
     return size;
@@ -4200,19 +4200,19 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
     // cast option and check
     const auto tabOption = qstyleoption_cast<const QStyleOptionTabWidgetFrame *>(option);
     if (!tabOption) {
-        return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
+        return expandSize(contentsSize, _themeRenderer->metrics().TabWidget_MarginWidth);
     }
 
     if (const auto *book = qobject_cast<const QTabWidget *>(widget); usesDialogNotebook(book) && !book->tabBar()->isHidden()) {
-        constexpr int horizontal = Metrics::TabWidget_DialogHorizontalMargin + Metrics::TabWidget_DialogPageMargin;
-        constexpr int vertical = Metrics::TabWidget_DialogVerticalMargin + Metrics::TabWidget_DialogPageMargin;
+        const int horizontal = _themeRenderer->metrics().TabWidget_DialogHorizontalMargin + _themeRenderer->metrics().TabWidget_DialogPageMargin;
+        const int vertical = _themeRenderer->metrics().TabWidget_DialogVerticalMargin + _themeRenderer->metrics().TabWidget_DialogPageMargin;
         return expandSize(contentsSize, horizontal, vertical);
     }
 
     // try to find direct children of type QTabBar and QStackedWidget
     // this is needed in order to add TabWidget margins only if they are necessary around tabWidget content, not the tabbar
     if (!widget) {
-        return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
+        return expandSize(contentsSize, _themeRenderer->metrics().TabWidget_MarginWidth);
     }
     QTabBar *tabBar = nullptr;
     QStackedWidget *stack = nullptr;
@@ -4230,7 +4230,7 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
     }
 
     if (!(tabBar && stack)) {
-        return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
+        return expandSize(contentsSize, _themeRenderer->metrics().TabWidget_MarginWidth);
     }
 
     // tab orientation
@@ -4238,19 +4238,19 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
     if (verticalTabs) {
         const int tabBarHeight = tabBar->minimumSizeHint().height();
         const int stackHeight = stack->minimumSizeHint().height();
-        if (contentsSize.height() == tabBarHeight && tabBarHeight + 2 * (Metrics::Frame_FrameWidth - 1) >= stackHeight + 2 * Metrics::TabWidget_MarginWidth) {
-            return QSize(contentsSize.width() + 2 * Metrics::TabWidget_MarginWidth, contentsSize.height() + 2 * (Metrics::Frame_FrameWidth - 1));
+        if (contentsSize.height() == tabBarHeight && tabBarHeight + 2 * (_themeRenderer->metrics().Frame_FrameWidth - 1) >= stackHeight + 2 * _themeRenderer->metrics().TabWidget_MarginWidth) {
+            return QSize(contentsSize.width() + 2 * _themeRenderer->metrics().TabWidget_MarginWidth, contentsSize.height() + 2 * (_themeRenderer->metrics().Frame_FrameWidth - 1));
         } else {
-            return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
+            return expandSize(contentsSize, _themeRenderer->metrics().TabWidget_MarginWidth);
         }
 
     } else {
         const int tabBarWidth = tabBar->minimumSizeHint().width();
         const int stackWidth = stack->minimumSizeHint().width();
-        if (contentsSize.width() == tabBarWidth && tabBarWidth + 2 * (Metrics::Frame_FrameWidth - 1) >= stackWidth + 2 * Metrics::TabWidget_MarginWidth) {
-            return QSize(contentsSize.width() + 2 * (Metrics::Frame_FrameWidth - 1), contentsSize.height() + 2 * Metrics::TabWidget_MarginWidth);
+        if (contentsSize.width() == tabBarWidth && tabBarWidth + 2 * (_themeRenderer->metrics().Frame_FrameWidth - 1) >= stackWidth + 2 * _themeRenderer->metrics().TabWidget_MarginWidth) {
+            return QSize(contentsSize.width() + 2 * (_themeRenderer->metrics().Frame_FrameWidth - 1), contentsSize.height() + 2 * _themeRenderer->metrics().TabWidget_MarginWidth);
         } else {
-            return expandSize(contentsSize, Metrics::TabWidget_MarginWidth);
+            return expandSize(contentsSize, _themeRenderer->metrics().TabWidget_MarginWidth);
         }
     }
 }
@@ -4268,13 +4268,13 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
     const bool verticalTabs(tabOption && isVerticalTab(tabOption));
 
     if (!verticalTabs && usesDialogNotebookTabBar(widget)) {
-        return contentsSize.expandedTo(QSize(0, Metrics::TabBar_TabMinHeight));
+        return contentsSize.expandedTo(QSize(0, _themeRenderer->metrics().TabBar_TabMinHeight));
     }
 
     const auto tabBar = qobject_cast<const QTabBar *>(widget);
     const bool isStatic =
         tabOption && tabOption->documentMode && tabBar && !tabBar->tabsClosable() && !tabBar->isMovable() && (tabBar->expanding() || verticalTabs);
-    const auto minHeight = isStatic ? Metrics::TabBar_StaticTabMinHeight : Metrics::TabBar_TabMinHeight;
+    const auto minHeight = isStatic ? _themeRenderer->metrics().TabBar_StaticTabMinHeight : _themeRenderer->metrics().TabBar_TabMinHeight;
 
     // Human GTK2 uses horizontal labels on side tabs.
     if (verticalTabs && tabBar) {
@@ -4312,8 +4312,8 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
         addItem(tabOption->rightButtonSize);
 
         return QSize(
-            qMax(50, width + 2 * Metrics::TabBar_TabMarginWidth),
-            qMax(24, height + 2 * Metrics::TabBar_TabMarginHeight)
+            qMax(50, width + 2 * _themeRenderer->metrics().TabBar_TabMarginWidth),
+            qMax(24, height + 2 * _themeRenderer->metrics().TabBar_TabMarginHeight)
         );
     }
 
@@ -4323,13 +4323,13 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
         widthIncrement -= 4;
     }
     if (hasText && hasIcon) {
-        widthIncrement += Metrics::TabBar_TabItemSpacing;
+        widthIncrement += _themeRenderer->metrics().TabBar_TabItemSpacing;
     }
     if (hasLeftButton && (hasText || hasIcon)) {
-        widthIncrement += Metrics::TabBar_TabItemSpacing;
+        widthIncrement += _themeRenderer->metrics().TabBar_TabItemSpacing;
     }
     if (hasRightButton && (hasText || hasIcon || hasLeftButton)) {
-        widthIncrement += Metrics::TabBar_TabItemSpacing;
+        widthIncrement += _themeRenderer->metrics().TabBar_TabItemSpacing;
     }
 
     // add margins
@@ -4340,7 +4340,7 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
         if (hasIcon && !hasText) {
             size = size.expandedTo(QSize(minHeight, 0));
         } else {
-            size = size.expandedTo(QSize(minHeight, Metrics::TabBar_TabMinWidth));
+            size = size.expandedTo(QSize(minHeight, _themeRenderer->metrics().TabBar_TabMinWidth));
         }
 
     } else {
@@ -4348,7 +4348,7 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
         if (hasIcon && !hasText) {
             size = size.expandedTo(QSize(0, minHeight));
         } else {
-            size = size.expandedTo(QSize(Metrics::TabBar_TabMinWidth, minHeight));
+            size = size.expandedTo(QSize(_themeRenderer->metrics().TabBar_TabMinWidth, minHeight));
         }
     }
 
@@ -4380,7 +4380,7 @@ QSize Style::headerSectionSizeFromContents(const QStyleOption *option, const QSi
     if (hasIcon) {
         contentsWidth += iconSize.width();
         if (hasText) {
-            contentsWidth += Metrics::Header_ItemSpacing;
+            contentsWidth += _themeRenderer->metrics().Header_ItemSpacing;
         }
     }
 
@@ -4392,13 +4392,13 @@ QSize Style::headerSectionSizeFromContents(const QStyleOption *option, const QSi
 
     if (horizontal && headerOption->sortIndicator != QStyleOptionHeader::None) {
         // also add space for sort indicator
-        contentsWidth += Metrics::Header_ArrowSize + Metrics::Header_ItemSpacing;
-        contentsHeight = qMax(contentsHeight, int(Metrics::Header_ArrowSize));
+        contentsWidth += _themeRenderer->metrics().Header_ArrowSize + _themeRenderer->metrics().Header_ItemSpacing;
+        contentsHeight = qMax(contentsHeight, int(_themeRenderer->metrics().Header_ArrowSize));
     }
 
     // update contents size, add margins and return
     const QSize size(contentsSize.expandedTo(QSize(contentsWidth, contentsHeight)));
-    return expandSize(size, Metrics::Header_MarginWidth);
+    return expandSize(size, _themeRenderer->metrics().Header_MarginWidth);
 }
 
 //______________________________________________________________
@@ -4410,12 +4410,12 @@ QSize Style::itemViewItemSizeFromContents(const QStyleOption *option, const QSiz
         const QMargins margins = _helper->itemViewItemMargins(qstyleoption_cast<const QStyleOptionViewItem *>(option));
 
         return size
-            + QSize(margins.left() + margins.right() + Metrics::ItemView_ItemPaddingWidth * 2,
-                    margins.top() + margins.bottom() + Metrics::ItemView_ItemPaddingHeight * 2);
+            + QSize(margins.left() + margins.right() + _themeRenderer->metrics().ItemView_ItemPaddingWidth * 2,
+                    margins.top() + margins.bottom() + _themeRenderer->metrics().ItemView_ItemPaddingHeight * 2);
     }
     return expandSize(size,
-                      Metrics::ItemView_ItemMarginLeft + Metrics::ItemView_ItemMarginRight,
-                      Metrics::ItemView_ItemMarginBottom + Metrics::ItemView_ItemMarginTop);
+                      _themeRenderer->metrics().ItemView_ItemMarginLeft + _themeRenderer->metrics().ItemView_ItemMarginRight,
+                      _themeRenderer->metrics().ItemView_ItemMarginBottom + _themeRenderer->metrics().ItemView_ItemMarginTop);
 }
 
 //______________________________________________________________
@@ -4791,13 +4791,13 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         if (isQtQuickControl) {
             rect.adjust(-1, -1, 1, 0);
         }
-        if (tabBarSize.width() >= rect.width() - 2 * Metrics::Frame_FrameRadius) {
+        if (tabBarSize.width() >= rect.width() - 2 * _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornersTop;
         }
-        if (tabBarRect.left() < rect.left() + Metrics::Frame_FrameRadius) {
+        if (tabBarRect.left() < rect.left() + _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerTopLeft;
         }
-        if (tabBarRect.right() > rect.right() - Metrics::Frame_FrameRadius) {
+        if (tabBarRect.right() > rect.right() - _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerTopRight;
         }
         break;
@@ -4807,13 +4807,13 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         if (isQtQuickControl) {
             rect.adjust(-1, 0, 1, 1);
         }
-        if (tabBarSize.width() >= rect.width() - 2 * Metrics::Frame_FrameRadius) {
+        if (tabBarSize.width() >= rect.width() - 2 * _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornersBottom;
         }
-        if (tabBarRect.left() < rect.left() + Metrics::Frame_FrameRadius) {
+        if (tabBarRect.left() < rect.left() + _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerBottomLeft;
         }
-        if (tabBarRect.right() > rect.right() - Metrics::Frame_FrameRadius) {
+        if (tabBarRect.right() > rect.right() - _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerBottomRight;
         }
         break;
@@ -4823,13 +4823,13 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         if (isQtQuickControl) {
             rect.adjust(-1, 0, 0, 0);
         }
-        if (tabBarSize.height() >= rect.height() - 2 * Metrics::Frame_FrameRadius) {
+        if (tabBarSize.height() >= rect.height() - 2 * _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornersLeft;
         }
-        if (tabBarRect.top() < rect.top() + Metrics::Frame_FrameRadius) {
+        if (tabBarRect.top() < rect.top() + _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerTopLeft;
         }
-        if (tabBarRect.bottom() > rect.bottom() - Metrics::Frame_FrameRadius) {
+        if (tabBarRect.bottom() > rect.bottom() - _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerBottomLeft;
         }
         break;
@@ -4839,13 +4839,13 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         if (isQtQuickControl) {
             rect.adjust(0, 0, 1, 0);
         }
-        if (tabBarSize.height() >= rect.height() - 2 * Metrics::Frame_FrameRadius) {
+        if (tabBarSize.height() >= rect.height() - 2 * _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornersRight;
         }
-        if (tabBarRect.top() < rect.top() + Metrics::Frame_FrameRadius) {
+        if (tabBarRect.top() < rect.top() + _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerTopRight;
         }
-        if (tabBarRect.bottom() > rect.bottom() - Metrics::Frame_FrameRadius) {
+        if (tabBarRect.bottom() > rect.bottom() - _themeRenderer->metrics().Frame_FrameRadius) {
             corners &= ~CornerBottomRight;
         }
         break;
@@ -5165,7 +5165,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
         // NOTE: working around weird issue with flat toolbuttons having unusually wide rects
         const auto clipRect = baseRect.adjusted(0, 0, flat ? -_themeRenderer->metrics().ToolButton_InlineIndicatorWidth - _themeRenderer->metrics().ToolButton_ItemSpacing * 2 : 0, 0);
         painter->setClipRect(visualRect(option, clipRect));
-        baseRect.adjust(0, 0, Metrics::Frame_FrameRadius + PenWidth::Shadow, 0);
+        baseRect.adjust(0, 0, _themeRenderer->metrics().Frame_FrameRadius + PenWidth::Shadow, 0);
         baseRect = visualRect(option, baseRect);
     }
 
@@ -5198,7 +5198,7 @@ bool Style::drawTabBarPanelButtonToolPrimitive(const QStyleOption *option, QPain
 
     // overlap.
     // subtract 1, because of the empty pixel left the tabwidget frame
-    const int overlap(Metrics::TabBar_BaseOverlap - 1);
+    const int overlap(_themeRenderer->metrics().TabBar_BaseOverlap - 1);
 
     // adjust rect based on tabbar shape
     switch (tabBar->shape()) {
@@ -5609,7 +5609,7 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
     QRect baseRect = option->rect;
     const auto clipRect = visualRect(option, baseRect);
     painter->setClipRect(clipRect);
-    baseRect.adjust(-Metrics::Frame_FrameRadius - qRound(PenWidth::Shadow), 0, 0, 0);
+    baseRect.adjust(-_themeRenderer->metrics().Frame_FrameRadius - qRound(PenWidth::Shadow), 0, 0, 0);
     baseRect = visualRect(option, baseRect);
 
     QHash<QByteArray, bool> stateProperties;
@@ -5634,10 +5634,10 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
     if (!flat || activeFocus || hovered || down || checked || penAnimation != AnimationData::OpacityInvalid) {
         painter->setBrush(Qt::NoBrush);
         if (option->direction == Qt::RightToLeft) {
-            QRectF separatorRect = frameRect.adjusted(0, 0, -Metrics::Frame_FrameRadius - PenWidth::Shadow, 0);
+            QRectF separatorRect = frameRect.adjusted(0, 0, -_themeRenderer->metrics().Frame_FrameRadius - PenWidth::Shadow, 0);
             painter->drawLine(separatorRect.topRight(), separatorRect.bottomRight());
         } else {
-            QRectF separatorRect = frameRect.adjusted(Metrics::Frame_FrameRadius + PenWidth::Shadow, 0, 0, 0);
+            QRectF separatorRect = frameRect.adjusted(_themeRenderer->metrics().Frame_FrameRadius + PenWidth::Shadow, 0, 0, 0);
             painter->drawLine(separatorRect.topLeft(), separatorRect.bottomLeft());
         }
     }
@@ -5734,7 +5734,7 @@ bool Style::drawIndicatorToolBarHandlePrimitive(const QStyleOption *option, QPai
     // define color and render
     const auto color(_helper->separatorColor(palette));
     if (separatorIsVertical) {
-        rect.setWidth(Metrics::ToolBar_HandleWidth);
+        rect.setWidth(_themeRenderer->metrics().ToolBar_HandleWidth);
         rect = centerRect(option->rect, rect.size());
         rect.setWidth(3);
         _helper->renderSeparator(painter, rect, color, separatorIsVertical);
@@ -5743,7 +5743,7 @@ bool Style::drawIndicatorToolBarHandlePrimitive(const QStyleOption *option, QPai
         _helper->renderSeparator(painter, rect, color, separatorIsVertical);
 
     } else {
-        rect.setHeight(Metrics::ToolBar_HandleWidth);
+        rect.setHeight(_themeRenderer->metrics().ToolBar_HandleWidth);
         rect = centerRect(option->rect, rect.size());
         rect.setHeight(3);
         _helper->renderSeparator(painter, rect, color, separatorIsVertical);
@@ -6018,7 +6018,7 @@ bool Style::drawIconButtonControl(const QStyleOption *option, QPainter *painter,
     // Basically pushButtonSizeFromContents.
     QSize overlaySize = overlayOption.iconSize;
     overlaySize = expandSize(overlaySize, _themeRenderer->metrics().Button_MarginWidth);
-    overlaySize = expandSize(overlaySize, Metrics::Frame_FrameWidth);
+    overlaySize = expandSize(overlaySize, _themeRenderer->metrics().Frame_FrameWidth);
 
     // Fit the overlay button and be able to see at least some part of the icon.
     const QSize minimumSize = overlaySize + QSize(buttonIconSize, buttonIconSize);
@@ -6149,7 +6149,7 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     } else if (hasIcon && hasText) {
         const bool leftAlign(widget && widget->property(PropertyNames::toolButtonAlignment).toInt() == Qt::AlignLeft);
         if (leftAlign) {
-            const int marginWidth(_themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth + 1);
+            const int marginWidth(_themeRenderer->metrics().Button_MarginWidth + _themeRenderer->metrics().Frame_FrameWidth + 1);
             iconRect = {
                 QPoint(contentsRect.left() + marginWidth,
                        contentsRect.top() + (contentsRect.height() - iconSize.height()) / 2),
@@ -6818,22 +6818,22 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
     } else {
         const QRegion oldClipRegion(painter->clipRegion());
         if (horizontal) {
-            if (rect.width() < Metrics::ProgressBar_Thickness) {
+            if (rect.width() < _themeRenderer->metrics().ProgressBar_Thickness) {
                 painter->setClipRect(rect, Qt::IntersectClip);
                 if (reverse) {
-                    rect.setLeft(rect.left() - Metrics::ProgressBar_Thickness + rect.width());
+                    rect.setLeft(rect.left() - _themeRenderer->metrics().ProgressBar_Thickness + rect.width());
                 } else {
-                    rect.setWidth(Metrics::ProgressBar_Thickness);
+                    rect.setWidth(_themeRenderer->metrics().ProgressBar_Thickness);
                 }
             }
 
         } else {
-            if (rect.height() < Metrics::ProgressBar_Thickness) {
+            if (rect.height() < _themeRenderer->metrics().ProgressBar_Thickness) {
                 painter->setClipRect(rect, Qt::IntersectClip);
                 if (reverse) {
-                    rect.setHeight(Metrics::ProgressBar_Thickness);
+                    rect.setHeight(_themeRenderer->metrics().ProgressBar_Thickness);
                 } else {
-                    rect.setTop(rect.top() - Metrics::ProgressBar_Thickness + rect.height());
+                    rect.setTop(rect.top() - _themeRenderer->metrics().ProgressBar_Thickness + rect.height());
                 }
             }
         }
@@ -6929,9 +6929,9 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
     const State &state(option->state);
     const bool horizontal(state & State_Horizontal);
     if (horizontal) {
-        handleRect = centerRect(rect, rect.width(), Metrics::ScrollBar_SliderWidth);
+        handleRect = centerRect(rect, rect.width(), _themeRenderer->metrics().ScrollBar_SliderWidth);
     } else {
-        handleRect = centerRect(rect, Metrics::ScrollBar_SliderWidth, rect.height());
+        handleRect = centerRect(rect, _themeRenderer->metrics().ScrollBar_SliderWidth, rect.height());
     }
 
     const bool enabled(state & State_Enabled);
@@ -7246,7 +7246,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
     QRect innerRect = targetWidgetRect;
     QRect outerRect = option->rect;
 
-    qreal innerRadius = Metrics::Frame_FrameRadius;
+    qreal innerRadius = _themeRenderer->metrics().Frame_FrameRadius;
     qreal outerRadius = innerRadius + vmargin;
 
     QPainterPath focusFramePath;
@@ -7779,7 +7779,7 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
 
     // overlap
     // for QtQuickControls, overlap is already accounted for in the option. Unlike in the qwidget case
-    const int overlap = isQtQuickControl || isStatic ? 0 : Metrics::TabBar_TabOverlap;
+    const int overlap = isQtQuickControl || isStatic ? 0 : _themeRenderer->metrics().TabBar_TabOverlap;
 
     // adjust rect and define corners based on tabbar orientation
     Corners corners;
@@ -7796,10 +7796,10 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
                 corners |= CornerTopRight;
             }
             if (isRightOfSelected) {
-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
+                rect.adjust(-_themeRenderer->metrics().Frame_FrameRadius, 0, 0, 0);
             }
             if (isLeftOfSelected) {
-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
+                rect.adjust(0, 0, _themeRenderer->metrics().Frame_FrameRadius, 0);
             } else if (!isLast) {
                 rect.adjust(0, 0, overlap, 0);
             }
@@ -7818,10 +7818,10 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
                 corners |= CornerBottomRight;
             }
             if (isRightOfSelected) {
-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
+                rect.adjust(-_themeRenderer->metrics().Frame_FrameRadius, 0, 0, 0);
             }
             if (isLeftOfSelected) {
-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
+                rect.adjust(0, 0, _themeRenderer->metrics().Frame_FrameRadius, 0);
             } else if (!isLast) {
                 rect.adjust(0, 0, overlap, 0);
             }
@@ -7840,10 +7840,10 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
                 corners |= CornerBottomLeft;
             }
             if (isRightOfSelected) {
-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
+                rect.adjust(0, -_themeRenderer->metrics().Frame_FrameRadius, 0, 0);
             }
             if (isLeftOfSelected) {
-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
+                rect.adjust(0, 0, 0, _themeRenderer->metrics().Frame_FrameRadius);
             } else if (!isLast) {
                 rect.adjust(0, 0, 0, overlap);
             }
@@ -7862,10 +7862,10 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
                 corners |= CornerBottomRight;
             }
             if (isRightOfSelected) {
-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
+                rect.adjust(0, -_themeRenderer->metrics().Frame_FrameRadius, 0, 0);
             }
             if (isLeftOfSelected) {
-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
+                rect.adjust(0, 0, 0, _themeRenderer->metrics().Frame_FrameRadius);
             } else if (!isLast) {
                 rect.adjust(0, 0, 0, overlap);
             }
@@ -7951,7 +7951,7 @@ bool Style::drawToolBoxTabLabelControl(const QStyleOption *option, QPainter *pai
     if (!toolBoxOption->text.isEmpty()) {
         contentsSize = option->fontMetrics.size(_mnemonics->textFlags(), toolBoxOption->text);
         if (!toolBoxOption->icon.isNull()) {
-            contentsSize.rwidth() += Metrics::ToolBox_TabItemSpacing;
+            contentsSize.rwidth() += _themeRenderer->metrics().ToolBox_TabItemSpacing;
         }
     }
 
@@ -7974,7 +7974,7 @@ bool Style::drawToolBoxTabLabelControl(const QStyleOption *option, QPainter *pai
             iconRect = contentsRect;
             iconRect.setWidth(iconSize);
             iconRect = centerRect(iconRect, iconSize, iconSize);
-            contentsRect.setLeft(iconRect.right() + Metrics::ToolBox_TabItemSpacing + 1);
+            contentsRect.setLeft(iconRect.right() + _themeRenderer->metrics().ToolBox_TabItemSpacing + 1);
         }
 
         iconRect = visualRect(option, iconRect);
@@ -8057,7 +8057,7 @@ bool Style::drawDockWidgetTitleControl(const QStyleOption *option, QPainter *pai
     const auto buttonRect(subElementRect(dockWidgetOption->floatable ? SE_DockWidgetFloatButton : SE_DockWidgetCloseButton, option, widget));
 
     // get rectangle and adjust to properly accounts for buttons
-    auto rect(insideMargin(dockWidgetOption->rect, Metrics::Frame_FrameWidth));
+    auto rect(insideMargin(dockWidgetOption->rect, _themeRenderer->metrics().Frame_FrameWidth));
     if (verticalTitleBar) {
         if (buttonRect.isValid()) {
             rect.setTop(buttonRect.bottom() + 1);
@@ -8523,7 +8523,7 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
     // frame
     if (option->subControls & SC_ComboBoxFrame) {
         if (editable) {
-            flat |= (option->rect.height() <= 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().MenuButton_IndicatorWidth);
+            flat |= (option->rect.height() <= 2 * _themeRenderer->metrics().Frame_FrameWidth + _themeRenderer->metrics().MenuButton_IndicatorWidth);
             if (flat) {
                 const auto &background = option->palette.color(QPalette::Base);
                 painter->setBrush(background);
@@ -8734,7 +8734,7 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
     if (option->subControls & SC_SpinBoxFrame) {
         // detect flat spinboxes
         bool flat(!spinBoxOption->frame);
-        flat |= (rect.height() < 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth);
+        flat |= (rect.height() < 2 * _themeRenderer->metrics().Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth);
         if (flat) {
             const auto &background = palette.color(QPalette::Base);
 
@@ -8806,28 +8806,28 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
             if (horizontal) {
                 if (tickPosition & QSlider::TicksAbove) {
                     tickLines.append(QLine(rect.left(),
-                                           grooveRect.top() - Metrics::Slider_TickMarginWidth,
+                                           grooveRect.top() - _themeRenderer->metrics().Slider_TickMarginWidth,
                                            rect.left(),
-                                           grooveRect.top() - Metrics::Slider_TickMarginWidth - Metrics::Slider_TickLength));
+                                           grooveRect.top() - _themeRenderer->metrics().Slider_TickMarginWidth - _themeRenderer->metrics().Slider_TickLength));
                 }
                 if (tickPosition & QSlider::TicksBelow) {
                     tickLines.append(QLine(rect.left(),
-                                           grooveRect.bottom() + Metrics::Slider_TickMarginWidth,
+                                           grooveRect.bottom() + _themeRenderer->metrics().Slider_TickMarginWidth,
                                            rect.left(),
-                                           grooveRect.bottom() + Metrics::Slider_TickMarginWidth + Metrics::Slider_TickLength));
+                                           grooveRect.bottom() + _themeRenderer->metrics().Slider_TickMarginWidth + _themeRenderer->metrics().Slider_TickLength));
                 }
 
             } else {
                 if (tickPosition & QSlider::TicksAbove) {
-                    tickLines.append(QLine(grooveRect.left() - Metrics::Slider_TickMarginWidth,
+                    tickLines.append(QLine(grooveRect.left() - _themeRenderer->metrics().Slider_TickMarginWidth,
                                            rect.top(),
-                                           grooveRect.left() - Metrics::Slider_TickMarginWidth - Metrics::Slider_TickLength,
+                                           grooveRect.left() - _themeRenderer->metrics().Slider_TickMarginWidth - _themeRenderer->metrics().Slider_TickLength,
                                            rect.top()));
                 }
                 if (tickPosition & QSlider::TicksBelow) {
-                    tickLines.append(QLine(grooveRect.right() + Metrics::Slider_TickMarginWidth,
+                    tickLines.append(QLine(grooveRect.right() + _themeRenderer->metrics().Slider_TickMarginWidth,
                                            rect.top(),
-                                           grooveRect.right() + Metrics::Slider_TickMarginWidth + Metrics::Slider_TickLength,
+                                           grooveRect.right() + _themeRenderer->metrics().Slider_TickMarginWidth + _themeRenderer->metrics().Slider_TickLength,
                                            rect.top()));
                 }
             }
@@ -8890,7 +8890,7 @@ bool Style::drawDialComplexControl(
     painter->setRenderHint(QPainter::Antialiasing, true);
 
     if (dial->subControls & SC_DialGroove) {
-        const qreal thickness = Metrics::Slider_GrooveThickness;
+        const qreal thickness = _themeRenderer->metrics().Slider_GrooveThickness;
 
         const QRectF groove =
             QRectF(subControlRect(

@@ -346,10 +346,7 @@ public:
     //@}
 
     //* frame radius
-    constexpr qreal frameRadius(const int penWidth = PenWidth::NoPen, const qreal bias = 0) const
-    {
-        return qMax(Metrics::Frame_FrameRadius - (0.5 * penWidth) + bias, 0.0);
-    }
+    qreal frameRadius(const int penWidth = PenWidth::NoPen, const qreal bias = 0) const;
 
     //* frame radius with new pen width
     constexpr qreal frameRadiusForNewPenWidth(const qreal oldRadius, const int penWidth) const

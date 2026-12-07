@@ -368,11 +368,11 @@ private:
     {
         switch (type) {
         case NoButton:
-            return Metrics::ScrollBar_NoButtonHeight;
+            return _themeRenderer->metrics().ScrollBar_NoButtonHeight;
         case SingleButton:
-            return Metrics::ScrollBar_SingleButtonHeight;
+            return _themeRenderer->metrics().ScrollBar_SingleButtonHeight;
         case DoubleButton:
-            return Metrics::ScrollBar_DoubleButtonHeight;
+            return _themeRenderer->metrics().ScrollBar_DoubleButtonHeight;
         default:
             return 0;
         }
@@ -447,9 +447,9 @@ private:
         return QRect(rect.left() + (rect.width() - width) / 2, rect.top() + (rect.height() - height) / 2, width, height);
     }
 
-    static int sliderTickMarksLength();
+    int sliderTickMarksLength() const;
 
-    static QRect sliderRectWithoutTickMarks(const QStyleOptionSlider *option);
+    QRect sliderRectWithoutTickMarks(const QStyleOptionSlider *option) const;
 
     /*
     Checks whether the point is before the bound rect for bound of given orientation.
