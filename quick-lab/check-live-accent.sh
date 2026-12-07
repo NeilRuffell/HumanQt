@@ -34,4 +34,13 @@ for scheme in light dark; do
         fi
     done
 done
+printf '\n--- Fusion control / light / widgets ---\n'
+if AMBIANCE_TEST_CONTROL_STYLE=Fusion dbus-run-session --config-file="$root/quick-lab/private-session.conf" -- \
+    bash "$root/widget-lab/run-ambiance-app.sh" light "$probe" --qml "$qml" --widgets --control-fusion --live-accent; then
+    echo "PASS: Fusion control"
+else
+    status=$?
+    printf 'FAIL: Fusion control exited with status %s\n' "$status" >&2
+    failed=1
+fi
 exit "$failed"

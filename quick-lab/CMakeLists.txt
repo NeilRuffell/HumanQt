@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(HumanQtQuickLab LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
-find_package(Qt6 REQUIRED COMPONENTS Widgets Qml Quick QuickControls2)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Qml Quick QuickControls2 DBus)
+find_package(KF6Config REQUIRED)
+find_package(KF6ColorScheme REQUIRED)
 add_executable(humanqt-quick-lab main.cpp)
 target_link_libraries(humanqt-quick-lab PRIVATE
     Qt6::Widgets Qt6::Qml Qt6::Quick)
@@ -16,4 +18,5 @@ target_link_libraries(humanqt-gui-only-probe PRIVATE
 
 # Test the upstream KDE desktop style bridge in both application types.
 add_executable(ambiance-quick-probe ambiance-quick-probe.cpp)
-target_link_libraries(ambiance-quick-probe PRIVATE Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+set_target_properties(ambiance-quick-probe PROPERTIES AUTOMOC ON)
+target_link_libraries(ambiance-quick-probe PRIVATE Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus KF6::ConfigCore KF6::ColorScheme)

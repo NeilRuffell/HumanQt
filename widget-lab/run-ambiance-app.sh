@@ -20,17 +20,20 @@ if [[ "${1:-}" == --accent ]]; then
 fi
 test "$#" -gt 0
 stage="$(bash "$root/widget-lab/stage-ambiance.sh")"
+style=AmbianceQt
+if [[ "${AMBIANCE_PRIVATE_BUS:-}" == 1 && "${AMBIANCE_TEST_CONTROL_STYLE:-}" == Fusion ]]; then style=Fusion; fi
 testroot="$root/build/ambiance-app-test/$scheme${accent:+-accent-${accent#\#}}"
+if [[ "$style" == Fusion ]]; then testroot="$testroot-fusion-control"; fi
 mkdir -p "$testroot/config" "$testroot/data/color-schemes" "$testroot/data/kstyle/themes"
 cp "$root"/color-schemes/Ambiance{Light,Dark}.colors "$testroot/data/color-schemes/"
 cp "$root/kstyle/"ambianceqt{,dark}.themerc "$testroot/data/kstyle/themes/"
 cp "$root/color-schemes/$scheme.colors" "$testroot/config/kdeglobals"
 # The .colors already contains [General] and [KDE]; append only the style key.
-printf '\n[KDE]\nwidgetStyle=AmbianceQt\n' >> "$testroot/config/kdeglobals"
+printf '\n[KDE]\nwidgetStyle=%s\n' "$style" >> "$testroot/config/kdeglobals"
 export XDG_CONFIG_HOME="$testroot/config"
 export XDG_DATA_HOME="$testroot/data"
 export QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
-export QT_STYLE_OVERRIDE=AmbianceQt
+export QT_STYLE_OVERRIDE="$style"
 export AMBIANCE_PREVIEW_TRACE=1
 unset AMBIANCE_TEST_SCHEME AMBIANCE_PREVIEW_ACCENT
 export AMBIANCE_NATIVE_TEST_SCHEME="$scheme"

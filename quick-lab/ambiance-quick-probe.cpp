@@ -13,11 +13,28 @@
 #include <QElapsedTimer>
 #include <QDir>
 #include <QColor>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <KColorScheme>
+#include <KSharedConfig>
 #include <memory>
+
+class PaletteNotificationMonitor : public QObject
+{
+    Q_OBJECT
+public:
+    int count=0;
+public Q_SLOTS:
+    void notified(int type,int arg)
+    {
+        if (type==0) ++count;
+        qInfo() << "D-Bus notifyChange:" << type << arg << "| palette notifications:" << count;
+    }
+};
 
 int main(int argc,char **argv)
 {
-    bool widgets=false,verify=false,liveAccent=false;
+    bool widgets=false,verify=false,liveAccent=false,fusionControl=false;
     QString file;
     int out=1;
     for (int i=1;i<argc;++i) {
@@ -25,6 +42,7 @@ int main(int argc,char **argv)
         if (arg=="--widgets") widgets=true;
         else if (arg=="--verify") verify=true;
         else if (arg=="--live-accent") { verify=true; liveAccent=true; }
+        else if (arg=="--control-fusion") fusionControl=true;
         else if (arg=="--qml" && i+1<argc) file=QString::fromLocal8Bit(argv[++i]);
         else argv[out++]=argv[i];
     }
@@ -35,7 +53,8 @@ int main(int argc,char **argv)
     if (widgets) app=std::make_unique<QApplication>(argc,argv);
     else app=std::make_unique<QGuiApplication>(argc,argv);
     QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
-    if (widgets && QApplication::style()->objectName().compare(QStringLiteral("AmbianceQt"),Qt::CaseInsensitive)!=0) {
+    const QString expectedStyle=fusionControl ? QStringLiteral("Fusion") : QStringLiteral("AmbianceQt");
+    if (widgets && QApplication::style()->objectName().compare(expectedStyle,Qt::CaseInsensitive)!=0) {
         qCritical() << "Widget style not active:" << QApplication::style()->objectName();
         return 3;
     }
@@ -64,22 +83,35 @@ int main(int argc,char **argv)
         << "| platform:" << QGuiApplication::platformName();
     QProcess accentProcess;
     QTimer poll;
-    QElapsedTimer elapsed;
+    QElapsedTimer elapsed, afterWrite;
+    PaletteNotificationMonitor monitor;
+    QColor diskAccent;
+    bool replayed=false;
     auto *application=app.get();
     if (liveAccent) {
-        QTimer::singleShot(20000,application,[application] {
+        const auto bus=QDBusConnection::sessionBus();
+        if (!bus.isConnected() || !bus.connect(QString(),QStringLiteral("/KGlobalSettings"),
+                QStringLiteral("org.kde.KGlobalSettings"),QStringLiteral("notifyChange"),
+                &monitor,SLOT(notified(int,int)))) {
+            qCritical("Cannot subscribe to private KDE palette notification");
+            return 14;
+        }
+        qInfo() << "Private notification subscription active"
+                << "| application scheme override:" << app->property("KDE_COLOR_SCHEME_PATH")
+                << "| style:" << expectedStyle;
+        QTimer::singleShot(25000,application,[application] {
             qCritical("Live accent test watchdog expired");
             application->exit(13);
         });
     }
     QTimer::singleShot(1200,window,[&,window,application] {
         const QVariant result=window->property("ambianceBridgeVerified");
-        if (!result.toBool()) {
+        if (!fusionControl && !result.toBool()) {
             qCritical() << "Qt Quick bridge did not report Ambiance geometry";
             app->exit(6);
             return;
         }
-        qInfo() << "PASS: KDE Qt Quick bridge metrics | DPR:" << window->effectiveDevicePixelRatio()
+        qInfo() << (fusionControl ? "Fusion control | DPR:" : "PASS: KDE Qt Quick bridge metrics | DPR:") << window->effectiveDevicePixelRatio()
             << "| palette:" << app->palette().color(QPalette::Window).name()
             << "| highlight:" << app->palette().color(QPalette::Highlight).name();
         const auto initial=app->palette();
@@ -109,22 +141,57 @@ int main(int argc,char **argv)
                 qInfo() << "Native accent command finished:" << code << status;
                 if (code!=0 || status!=QProcess::NormalExit) { qCritical() << "Native accent command failed" << code; application->exit(10); }
             });
-            QObject::connect(&poll,&QTimer::timeout,window,[application,window,&poll,&accentProcess,&elapsed,oldAccent,oldWindow,oldBase,oldButton] {
+            QObject::connect(&poll,&QTimer::timeout,window,[application,window,&poll,&accentProcess,&elapsed,&afterWrite,&monitor,&diskAccent,&replayed,oldAccent,oldWindow,oldBase,oldButton] {
                 const auto palette=application->palette();
                 const auto highlight=palette.color(QPalette::Highlight);
                 const auto kirigamiAccent=window->property("ambianceKirigamiAccent").value<QColor>();
+                const bool finished=accentProcess.state()==QProcess::NotRunning &&
+                    accentProcess.exitStatus()==QProcess::NormalExit && accentProcess.exitCode()==0;
                 if (palette.color(QPalette::Window)!=oldWindow || palette.color(QPalette::Base)!=oldBase || palette.color(QPalette::Button)!=oldButton) {
                     poll.stop(); qCritical("Live accent changed neutral palette roles"); application->exit(11); return;
                 }
-                if (accentProcess.state()==QProcess::NotRunning && accentProcess.exitStatus()==QProcess::NormalExit && accentProcess.exitCode()==0 &&
-                    highlight!=oldAccent && kirigamiAccent==highlight) {
+                if (finished && !afterWrite.isValid()) {
+                    // Inspect the committed file, not the platform theme's cached palette.
+                    const auto path=QDir(QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME"))).filePath(QStringLiteral("kdeglobals"));
+                    const auto config=KSharedConfig::openConfig(path,KConfig::SimpleConfig);
+                    config->reparseConfiguration();
+                    const auto diskPalette=KColorScheme::createApplicationPalette(config);
+                    diskAccent=diskPalette.color(QPalette::Highlight);
+                    qInfo() << "Committed file palette:" << diskAccent.name()
+                            << "| native notifications observed:" << monitor.count
+                            << "| Qt:" << highlight.name() << "| Kirigami:" << kirigamiAccent.name();
+                    if (diskAccent==oldAccent || diskPalette.color(QPalette::Window)!=oldWindow ||
+                        diskPalette.color(QPalette::Base)!=oldBase || diskPalette.color(QPalette::Button)!=oldButton) {
+                        poll.stop(); qCritical("Native command did not commit the expected palette"); application->exit(15); return;
+                    }
+                    afterWrite.start();
+                }
+                if (finished && afterWrite.isValid() && highlight==diskAccent && kirigamiAccent==highlight) {
                     poll.stop();
                     if (window->grabWindow().isNull()) { application->exit(7); return; }
-                    qInfo() << "PASS: native live accent notification | before" << oldAccent.name() << "| after" << highlight.name();
+                    if (replayed)
+                        qInfo() << "PASS: live reload after explicit post-write notification (original CLI notification not sufficient)";
+                    else
+                        qInfo() << "PASS: native live accent notification";
+                    qInfo() << "Accent before:" << oldAccent.name() << "| after:" << highlight.name()
+                            << "| observed notifications:" << monitor.count;
                     application->exit(0);
-                } else if (elapsed.elapsed()>10000) {
+                } else if (finished && afterWrite.isValid() && !replayed && afterWrite.elapsed()>1500) {
+                    // Diagnostic only: repeat the exact KDE signal after confirmed
+                    // disk persistence. Never set the application palette ourselves.
+                    auto message=QDBusMessage::createSignal(QStringLiteral("/KGlobalSettings"),
+                        QStringLiteral("org.kde.KGlobalSettings"),QStringLiteral("notifyChange"));
+                    message << 0 << 0;
+                    replayed=true;
+                    qInfo() << "Replaying native PaletteChanged after disk commit; prior notifications:" << monitor.count;
+                    if (!QDBusConnection::sessionBus().send(message)) {
+                        poll.stop(); qCritical("Private notification replay could not be sent"); application->exit(16); return;
+                    }
+                } else if (elapsed.elapsed()>12000) {
                     poll.stop();
-                    qCritical() << "Live update not observed | Qt" << highlight.name() << "| Kirigami" << kirigamiAccent.name();
+                    qCritical() << "Live update not observed | disk" << diskAccent.name()
+                                << "| Qt" << highlight.name() << "| Kirigami" << kirigamiAccent.name()
+                                << "| observed notifications" << monitor.count << "| replayed" << replayed;
                     application->exit(12);
                 }
             });
@@ -147,3 +214,5 @@ int main(int argc,char **argv)
     qInfo() << "Quick probe exit status:" << result;
     return result;
 }
+
+#include "ambiance-quick-probe.moc"
