@@ -13,6 +13,7 @@ class QRectF;
 class QPainter;
 class QStyleOption;
 class QStyleOptionTab;
+class QStyleOptionFrame;
 class QStyleOptionSlider;
 class QStyleOptionTabBarBase;
 class QWidget;
@@ -61,5 +62,18 @@ public:
     virtual void drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const = 0;
     virtual void drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const = 0;
+    virtual void drawSizeGrip(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const = 0;
+    virtual void drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const = 0;
+    virtual void drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const = 0;
+    virtual void drawToolbarButton(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual void drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const = 0;
+    virtual QColor frameOutline(const QPalette &palette) const = 0;
+    virtual QColor focusedFrameOutline(const QPalette &palette) const = 0;
+    virtual QColor sidePanelOutline(const QPalette &palette) const = 0;
+    virtual QColor entryOutline(const QPalette &palette) const = 0;
+    virtual QColor itemColumnSeparator(const QPalette &palette) const = 0;
+    virtual QColor splitButtonSeparator(const QPalette &palette) const = 0;
+    virtual QColor entryOutline(const QPalette &palette, bool enabled) const = 0;
 };
 }

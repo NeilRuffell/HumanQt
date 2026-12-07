@@ -43,5 +43,18 @@ public:
     void drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const override;
     void drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const override;
     void drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const override;
+    void drawSizeGrip(QPainter *painter, const QStyleOption *option) const override;
+    void drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const override;
+    void drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const override;
+    void drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const override;
+    void drawToolbarButton(QPainter *painter, const QStyleOption *option) const override;
+    void drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const override;
+    QColor frameOutline(const QPalette &palette) const override;
+    QColor focusedFrameOutline(const QPalette &palette) const override;
+    QColor sidePanelOutline(const QPalette &palette) const override;
+    QColor entryOutline(const QPalette &palette) const override;
+    QColor itemColumnSeparator(const QPalette &palette) const override;
+    QColor splitButtonSeparator(const QPalette &palette) const override;
+    QColor entryOutline(const QPalette &palette, bool enabled) const override;
 };
 }

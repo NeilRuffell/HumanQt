@@ -8,6 +8,7 @@
 #include <KColorUtils>
 #include <QRegion>
 #include <QTabBar>
+#include <QFrame>
 
 namespace Breeze
 {
@@ -1185,5 +1186,401 @@ void HumanRenderer::drawToolBoxTab(QPainter *painter, const QRect &rect, const Q
 
     painter->restore();
 
+}
+
+void HumanRenderer::drawSizeGrip(QPainter *painter, const QStyleOption *option) const
+{
+    // HumanQt etched resize grip.
+    if (!option || !painter)
+        return;
+
+    const QRect r = option->rect;
+
+    const auto *grip =
+        qstyleoption_cast<const QStyleOptionSizeGrip *>(option);
+
+    const Qt::Corner corner = grip
+        ? grip->corner
+        : option->direction == Qt::RightToLeft
+            ? Qt::BottomLeftCorner
+            : Qt::BottomRightCorner;
+
+    const bool left =
+        corner == Qt::BottomLeftCorner ||
+        corner == Qt::TopLeftCorner;
+
+    const bool top =
+        corner == Qt::TopLeftCorner ||
+        corner == Qt::TopRightCorner;
+
+    const QColor shadow =
+        HumanQtChrome::neutral(
+            option->palette, "#B0ADAA");
+
+    const QColor light =
+        HumanQtChrome::neutral(
+            option->palette, "#FFFFFF");
+
+    painter->save();
+    painter->setClipRect(r, Qt::IntersectClip);
+    painter->setRenderHint(
+        QPainter::Antialiasing, false);
+
+    for (int row = 0; row < 4; ++row) {
+        for (int col = 0; col < 4 - row; ++col) {
+            const int dx = 3 + col * 3;
+            const int dy = 3 + row * 3;
+
+            const int x = left
+                ? r.left() + dx
+                : r.right() - dx;
+
+            const int y = top
+                ? r.top() + dy
+                : r.bottom() - dy;
+
+            painter->setPen(shadow);
+            painter->drawPoint(x, y);
+
+            painter->setPen(light);
+            painter->drawPoint(
+                x + (left ? -1 : 1),
+                y + (top ? -1 : 1));
+        }
+    }
+
+    painter->restore();
+}
+
+void HumanRenderer::drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const
+{
+    const QRect r = option->rect;
+
+    const bool vertical =
+        option->state & QStyle::State_Horizontal;
+
+    QColor dark = HumanQtChrome::neutral(
+        option->palette, "#AFACA9"
+    );
+
+    QColor light = HumanQtChrome::neutral(
+        option->palette, "#FFFFFF"
+    );
+
+    dark.setAlphaF(0.50);
+    light.setAlphaF(0.50);
+
+    painter->save();
+
+    painter->setRenderHint(
+        QPainter::Antialiasing, false
+    );
+
+    const int margin = humanToolbar ? 6 : 0;
+
+    if (vertical && r.height() > 2 * margin + 1) {
+        const int x = r.center().x();
+
+        painter->setPen(dark);
+        painter->drawLine(
+            x, r.top() + margin,
+            x, r.bottom() - margin - (humanToolbar ? 1 : 0)
+        );
+
+        painter->setPen(light);
+        painter->drawLine(
+            x + 1, r.top() + margin,
+            x + 1, r.bottom() - margin - (humanToolbar ? 1 : 0)
+        );
+
+    } else if (!vertical && r.width() > 2 * margin + 1) {
+        const int y = r.center().y();
+
+        painter->setPen(dark);
+        painter->drawLine(
+            r.left() + margin, y,
+            r.right() - margin - (humanToolbar ? 1 : 0), y
+        );
+
+        painter->setPen(light);
+        painter->drawLine(
+            r.left() + margin, y + 1,
+            r.right() - margin - (humanToolbar ? 1 : 0), y + 1
+        );
+    }
+
+    painter->restore();
+}
+
+void HumanRenderer::drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const
+{
+    painter->save();
+
+    QColor dark =
+        HumanQtChrome::neutral(palette, "#B9B6B3");
+
+    QColor light =
+        HumanQtChrome::neutral(palette, "#FFFFFF");
+
+    dark.setAlphaF(0.50);
+    light.setAlphaF(0.50);
+
+    const int y = contentsRect.top() + 4;
+
+    painter->setPen(dark);
+    painter->drawLine(
+        contentsRect.left(), y,
+        contentsRect.right(), y
+    );
+
+    painter->setPen(light);
+    painter->drawLine(
+        contentsRect.left(), y + 1,
+        contentsRect.right(), y + 1
+    );
+
+    painter->restore();
+}
+
+void HumanRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const
+{
+    const bool sunken = option->state & QStyle::State_Sunken;
+    const bool etched = option->frameShape == QFrame::Box;
+
+    const QRectF outer =
+        QRectF(option->rect).adjusted(
+            0.5, 0.5, -0.5, -0.5);
+
+    const QRectF inner =
+        outer.adjusted(1, 1, -1, -1);
+
+    if (inner.width() < 3 || inner.height() < 3)
+        return;
+
+    const auto color = [&](const char *hex) {
+        return HumanQtChrome::neutral(option->palette, hex);
+    };
+
+    // Colours measured from the Human-blue GTK2 reference.
+    const QColor outline = color("#BAB7B4");
+    const QColor shadow = color("#E4E2E1");
+    const QColor light = color("#F6F6F5");
+    const QColor etchedDark = color("#C8C6C3");
+
+    painter->save();
+    painter->setClipRect(option->rect, Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setBrush(Qt::NoBrush);
+
+    if (etched) {
+
+        painter->setPen(QPen(
+            sunken ? etchedDark : light, 1));
+
+        painter->drawRoundedRect(outer, 2, 2);
+
+        painter->setPen(QPen(
+            sunken ? light : etchedDark, 1));
+
+        painter->drawRoundedRect(inner, 1, 1);
+
+    } else {
+
+        painter->setPen(QPen(outline, 1));
+        painter->drawRoundedRect(outer, 2, 2);
+
+        painter->setPen(QPen(
+            sunken ? shadow : light, 1));
+
+        painter->drawLine(
+            inner.topLeft(), inner.topRight());
+
+        painter->drawLine(
+            inner.topLeft(), inner.bottomLeft());
+
+        painter->setPen(QPen(
+            sunken ? light : shadow, 1));
+
+        painter->drawLine(
+            inner.bottomLeft(), inner.bottomRight());
+
+        painter->drawLine(
+            inner.topRight(), inner.bottomRight());
+    }
+
+    painter->restore();
+}
+
+void HumanRenderer::drawToolbarButton(QPainter *painter, const QStyleOption *option) const
+{
+    const bool enabled =
+        option->state & QStyle::State_Enabled;
+
+    const bool pressed =
+        enabled &&
+        (option->state & (QStyle::State_On | QStyle::State_Sunken));
+
+    const bool mouseOver =
+        enabled &&
+        (option->state & QStyle::State_MouseOver);
+
+    const bool keyboardFocus =
+        enabled &&
+        (option->state & QStyle::State_HasFocus) &&
+        (option->state & QStyle::State_KeyboardFocusChange);
+
+    const QRectF r = QRectF(option->rect)
+        .adjusted(0.5, 0.5, -0.5, -0.5);
+
+    const auto &palette = option->palette;
+
+    if (!r.isEmpty() &&
+        (pressed || mouseOver || keyboardFocus)) {
+
+        const char *hoverColors[] = {
+            "#FFFFFF",
+            "#F8F8F7",
+            "#E4E3E1",
+            "#DDDBDA"
+        };
+
+        const char *activeColors[] = {
+            "#D4D2D0",
+            "#C4C2BF",
+            "#B6B3B0",
+            "#C0BDBA"
+        };
+
+        const qreal activeOpacity[] = {
+            0.78, 0.80, 0.80, 0.79
+        };
+
+        const qreal middle =
+            pressed ? 0.49 : 0.50;
+
+        const qreal stops[] = {
+            0, middle, middle + 0.0001, 1
+        };
+
+        QLinearGradient glaze(
+            r.topLeft(),
+            r.bottomLeft()
+        );
+
+        for (int i = 0; i < 4; ++i) {
+            QColor color = HumanQtChrome::neutral(
+                palette,
+                pressed
+                    ? activeColors[i]
+                    : hoverColors[i]
+            );
+
+            color.setAlphaF(
+                pressed
+                    ? activeOpacity[i]
+                    : 0.80
+            );
+
+            glaze.setColorAt(stops[i], color);
+        }
+
+        QColor border = HumanQtChrome::neutral(
+            palette, "#A7A4A0"
+        );
+
+        if (keyboardFocus)
+            border = palette.color(QPalette::Highlight);
+
+        painter->save();
+
+        painter->setRenderHint(
+            QPainter::Antialiasing, true
+        );
+
+        painter->setPen(QPen(border, 1));
+
+        if (pressed || mouseOver)
+            painter->setBrush(glaze);
+        else
+            painter->setBrush(Qt::NoBrush);
+
+        painter->drawRoundedRect(r, 3, 3);
+
+        painter->restore();
+    }
+}
+
+void HumanRenderer::drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const
+{
+    QColor fill = HumanQtInputs::neutral(
+        palette, "#EDECEB"
+    );
+
+    if (hover) {
+        fill = KColorUtils::mix(
+            fill,
+            HumanQtInputs::neutral(
+                palette, "#F8F8F7"
+            ),
+            0.80
+        );
+    }
+
+    painter->fillRect(panel, fill);
+
+    painter->setPen(
+        HumanQtInputs::neutral(
+            palette, "#A7A4A0"
+        )
+    );
+
+    // Original Human integrated column:
+    // no heavy divider between the two steppers.
+    if (direction == Qt::RightToLeft) {
+        painter->drawLine(
+            panel.topRight(),
+            panel.bottomRight()
+        );
+    } else {
+        painter->drawLine(
+            panel.topLeft(),
+            panel.bottomLeft()
+        );
+    }
+}
+
+QColor HumanRenderer::frameOutline(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#B0ADAA");
+}
+
+QColor HumanRenderer::focusedFrameOutline(const QPalette &palette) const
+{
+    return HumanQtChrome::accent(palette, "#5681B7");
+}
+
+QColor HumanRenderer::sidePanelOutline(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#C8C6C3");
+}
+
+QColor HumanRenderer::entryOutline(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#85827E");
+}
+
+QColor HumanRenderer::itemColumnSeparator(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#9F9F9F");
+}
+
+QColor HumanRenderer::splitButtonSeparator(const QPalette &palette) const
+{
+    return HumanQtChrome::neutral(palette, "#A7A4A0");
+}
+
+QColor HumanRenderer::entryOutline(const QPalette &palette, bool enabled) const
+{
+    return HumanQtChrome::neutral(palette, enabled ? "#85827E" : "#BAB7B4");
 }
 }

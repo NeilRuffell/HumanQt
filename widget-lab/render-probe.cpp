@@ -270,6 +270,44 @@ int main(int argc, char **argv)
                     toolbox.state.setFlag(S::State_Selected, state.testFlag(S::State_On));
                     style->drawControl(S::CE_ToolBoxTabShape, &toolbox, p, nullptr);
                 });
+                for (const auto corner : {Qt::BottomRightCorner, Qt::BottomLeftCorner, Qt::TopRightCorner, Qt::TopLeftCorner}) {
+                    QStyleOptionSizeGrip grip;
+                    grip.corner = corner;
+                    render(QStringLiteral("grip-%1").arg(int(corner)), grip, QSize(20, 20), [&](QPainter *p) {
+                        style->drawControl(S::CE_SizeGrip, &grip, p, nullptr);
+                    });
+                }
+                for (const bool vertical : {false, true}) {
+                    QStyleOption separator;
+                    render(vertical ? "toolbar-separator-v" : "toolbar-separator-h", separator, vertical ? QSize(12, 32) : QSize(32, 12), [&](QPainter *p) {
+                        separator.state.setFlag(S::State_Horizontal, vertical);
+                        style->drawPrimitive(S::PE_IndicatorToolBarSeparator, &separator, p, &toolbar);
+                    });
+                }
+                QStyleOptionMenuItem menuSeparator;
+                menuSeparator.menuItemType = QStyleOptionMenuItem::Separator;
+                render("menu-separator", menuSeparator, QSize(160, 12), [&](QPainter *p) {
+                    style->drawControl(S::CE_MenuItem, &menuSeparator, p, &popup);
+                });
+                for (const auto shape : {QFrame::Panel, QFrame::Box}) {
+                    QFrame frameWidget;
+                    QStyleOptionFrame frame;
+                    frame.frameShape = shape;
+                    frame.lineWidth = 1;
+                    frame.midLineWidth = 0;
+                    render(QStringLiteral("frame-%1").arg(int(shape)), frame, QSize(96, 40), [&](QPainter *p) {
+                        frame.state.setFlag(S::State_Raised, !state.testFlag(S::State_Sunken));
+                        style->drawControl(S::CE_ShapedFrame, &frame, p, &frameWidget);
+                    });
+                }
+                QStyleOptionToolButton tool;
+                tool.subControls = S::SC_ToolButton;
+                tool.features = QStyleOptionToolButton::None;
+                render("toolbar-flat-complex", tool, QSize(32, 32), [&](QPainter *p) {
+                    tool.state.setFlag(S::State_AutoRaise);
+                    tool.state.setFlag(S::State_KeyboardFocusChange, state.testFlag(S::State_HasFocus));
+                    style->drawComplexControl(S::CC_ToolButton, &tool, p, nullptr);
+                });
                 QStyleOption menuOption;
                 render("menubar-empty", menuOption, QSize(96, 24), [&](QPainter *p) {
                     style->drawControl(S::CE_MenuBarEmptyArea, &menuOption, p, &menu);

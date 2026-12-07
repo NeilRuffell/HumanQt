@@ -3,8 +3,6 @@
 #include <QGuiApplication>
 
 #include "humanrenderer.h"
-#include "humanqtchrome.h"
-#include "humanqtinputs.h"
 /* SPDX-FileCopyrightText: 2014 Hugo Pereira Da Costa <hugo.pereira@free.fr>
  * SPDX-FileCopyrightText: 2016 The Qt Company Ltd.
  * SPDX-FileCopyrightText: 2021 Noah Davis <noahadvs@gmail.com>
@@ -1701,66 +1699,7 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
             fcn = &Style::drawRubberBandControl;
             break;
         case CE_SizeGrip: {
-            // HumanQt etched resize grip.
-            if (!option || !painter)
-                return;
-
-            const QRect r = option->rect;
-
-            const auto *grip =
-                qstyleoption_cast<const QStyleOptionSizeGrip *>(option);
-
-            const Qt::Corner corner = grip
-                ? grip->corner
-                : option->direction == Qt::RightToLeft
-                    ? Qt::BottomLeftCorner
-                    : Qt::BottomRightCorner;
-
-            const bool left =
-                corner == Qt::BottomLeftCorner ||
-                corner == Qt::TopLeftCorner;
-
-            const bool top =
-                corner == Qt::TopLeftCorner ||
-                corner == Qt::TopRightCorner;
-
-            const QColor shadow =
-                HumanQtChrome::neutral(
-                    option->palette, "#B0ADAA");
-
-            const QColor light =
-                HumanQtChrome::neutral(
-                    option->palette, "#FFFFFF");
-
-            painter->save();
-            painter->setClipRect(r, Qt::IntersectClip);
-            painter->setRenderHint(
-                QPainter::Antialiasing, false);
-
-            for (int row = 0; row < 4; ++row) {
-                for (int col = 0; col < 4 - row; ++col) {
-                    const int dx = 3 + col * 3;
-                    const int dy = 3 + row * 3;
-
-                    const int x = left
-                        ? r.left() + dx
-                        : r.right() - dx;
-
-                    const int y = top
-                        ? r.top() + dy
-                        : r.bottom() - dy;
-
-                    painter->setPen(shadow);
-                    painter->drawPoint(x, y);
-
-                    painter->setPen(light);
-                    painter->drawPoint(
-                        x + (left ? -1 : 1),
-                        y + (top ? -1 : 1));
-                }
-            }
-
-            painter->restore();
+            _themeRenderer->drawSizeGrip(painter, option);
             return;
         }
         case CE_HeaderSection:
@@ -2222,7 +2161,7 @@ bool Style::eventFilterDockWidget(QDockWidget *dockWidget, QEvent *event)
             palette.color(QPalette::Window);
 
         const QColor outline =
-            HumanQtChrome::neutral(palette, "#B0ADAA");
+            _themeRenderer->frameOutline(palette);
 
         // store rect
         const auto rect(dockWidget->rect());
@@ -4510,7 +4449,7 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
     if (widget && widget->property(PropertyNames::bordersSides).isValid()) {
         const auto background(palette.base().color());
         const QColor outline =
-            HumanQtChrome::neutral(palette, "#B0ADAA");
+            _themeRenderer->frameOutline(palette);
         _helper->renderFrameWithSides(painter, rect, background, widget->property(PropertyNames::bordersSides).value<Qt::Edges>(), outline);
 
         return true;
@@ -4519,8 +4458,8 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
     // render
     if (!StyleConfigData::sidePanelDrawFrame() && widget && widget->property(PropertyNames::sidePanelView).toBool()) {
         const QColor outline = hasFocus
-            ? HumanQtChrome::accent(palette, "#5681B7")
-            : HumanQtChrome::neutral(palette, "#C8C6C3");
+            ? _themeRenderer->focusedFrameOutline(palette)
+            : _themeRenderer->sidePanelOutline(palette);
         const bool reverseLayout(option->direction == Qt::RightToLeft);
         const Side side(reverseLayout ? SideRight : SideLeft);
         _helper->renderSidePanelFrame(painter, rect, outline, side);
@@ -4534,8 +4473,8 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
 
         const auto background(palette.base().color());
         const QColor outline = hasFocus
-            ? HumanQtChrome::accent(palette, "#5681B7")
-            : HumanQtChrome::neutral(palette, "#B0ADAA");
+            ? _themeRenderer->focusedFrameOutline(palette)
+            : _themeRenderer->frameOutline(palette);
 
         if (!rect.isEmpty()) {
             painter->save();
@@ -4586,7 +4525,7 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
                                        ? _helper->neutralText(palette)
                                        : (hasFocus || mouseOver
             ? palette.color(QPalette::Highlight)
-            : HumanQtChrome::neutral(palette, "#85827E")));
+            : _themeRenderer->entryOutline(palette)));
 
                 auto outlineRect = rect.adjusted(0, 0, -1, -1);
                 if (value & Qt::LeftEdge) {
@@ -4609,8 +4548,7 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
 
             // Draw border
             const QColor borderColor =
-                HumanQtChrome::neutral(palette,
-                    enabled ? "#85827E" : "#BAB7B4");
+                _themeRenderer->entryOutline(palette, enabled);
             painter->setRenderHint(QPainter::Antialiasing, false);
             painter->setBrush(Qt::NoBrush);
             painter->setPen(borderColor);
@@ -4659,7 +4597,7 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
         const auto outline(hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette).lighter(mouseOver || hasFocus ? 150 : 100)
                                                                                     : (hasFocus || mouseOver
             ? palette.color(QPalette::Highlight)
-            : HumanQtChrome::neutral(palette, "#85827E")));
+            : _themeRenderer->entryOutline(palette)));
         // HumanQt unified entry frame.
         _themeRenderer->drawEntry(
             painter, rect, palette, enabled, hasFocus);
@@ -5004,8 +4942,8 @@ bool Style::drawFrameWindowPrimitive(const QStyleOption *option, QPainter *paint
 
     // render frame outline
     const QColor outline = selected
-        ? HumanQtChrome::accent(palette, "#5681B7")
-        : HumanQtChrome::neutral(palette, "#B0ADAA");
+        ? _themeRenderer->focusedFrameOutline(palette)
+        : _themeRenderer->frameOutline(palette);
 
     _helper->renderMenuFrame(
         painter, rect, QColor(), outline, false);
@@ -5497,9 +5435,7 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
                         : r.right();
 
                 painter->setPen(
-                    HumanQtChrome::neutral(
-                        pal, "#9F9F9F"
-                    )
+                    _themeRenderer->itemColumnSeparator(pal)
                 );
 
                 for (int y = r.top() + 3;
@@ -5692,8 +5628,7 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
 
     // HumanQt split-button separator.
     painter->setPen(QPen(
-        HumanQtChrome::neutral(
-            option->palette, "#A7A4A0"), 1));
+        _themeRenderer->splitButtonSeparator(option->palette), 1));
 
     // also render separator
     if (!flat || activeFocus || hovered || down || checked || penAnimation != AnimationData::OpacityInvalid) {
@@ -5837,62 +5772,7 @@ bool Style::drawIndicatorToolBarSeparatorPrimitive(const QStyleOption *option, Q
         if (!StyleConfigData::toolBarDrawItemSeparator())
             return true;
 
-        const QRect r = option->rect;
-
-        const bool vertical =
-            option->state & State_Horizontal;
-
-        QColor dark = HumanQtChrome::neutral(
-            option->palette, "#AFACA9"
-        );
-
-        QColor light = HumanQtChrome::neutral(
-            option->palette, "#FFFFFF"
-        );
-
-        dark.setAlphaF(0.50);
-        light.setAlphaF(0.50);
-
-        painter->save();
-
-        painter->setRenderHint(
-            QPainter::Antialiasing, false
-        );
-
-        const int margin = humanToolbar ? 6 : 0;
-
-        if (vertical && r.height() > 2 * margin + 1) {
-            const int x = r.center().x();
-
-            painter->setPen(dark);
-            painter->drawLine(
-                x, r.top() + margin,
-                x, r.bottom() - margin - (humanToolbar ? 1 : 0)
-            );
-
-            painter->setPen(light);
-            painter->drawLine(
-                x + 1, r.top() + margin,
-                x + 1, r.bottom() - margin - (humanToolbar ? 1 : 0)
-            );
-
-        } else if (!vertical && r.width() > 2 * margin + 1) {
-            const int y = r.center().y();
-
-            painter->setPen(dark);
-            painter->drawLine(
-                r.left() + margin, y,
-                r.right() - margin - (humanToolbar ? 1 : 0), y
-            );
-
-            painter->setPen(light);
-            painter->drawLine(
-                r.left() + margin, y + 1,
-                r.right() - margin - (humanToolbar ? 1 : 0), y + 1
-            );
-        }
-
-        painter->restore();
+        _themeRenderer->drawToolbarSeparator(painter, option, humanToolbar);
         return true;
     }
 
@@ -6682,32 +6562,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         }
 
         if (menuItemOption->text.isEmpty()) {
-            painter->save();
-
-            QColor dark =
-                HumanQtChrome::neutral(palette, "#B9B6B3");
-
-            QColor light =
-                HumanQtChrome::neutral(palette, "#FFFFFF");
-
-            dark.setAlphaF(0.50);
-            light.setAlphaF(0.50);
-
-            const int y = contentsRect.top() + 4;
-
-            painter->setPen(dark);
-            painter->drawLine(
-                contentsRect.left(), y,
-                contentsRect.right(), y
-            );
-
-            painter->setPen(light);
-            painter->drawLine(
-                contentsRect.left(), y + 1,
-                contentsRect.right(), y + 1
-            );
-
-            painter->restore();
+            _themeRenderer->drawMenuSeparator(painter, contentsRect, palette);
 
         } else {
             _helper->renderSeparator(
@@ -7280,71 +7135,8 @@ bool Style::drawShapedFrameControl(const QStyleOption *option, QPainter *painter
             || frameOpt->frameShape == QFrame::Box)
         && (option->state & (State_Sunken | State_Raised))) {
 
-        const bool sunken = option->state & State_Sunken;
-        const bool etched = frameOpt->frameShape == QFrame::Box;
+        _themeRenderer->drawShapedFrame(painter, frameOpt);
 
-        const QRectF outer =
-            QRectF(option->rect).adjusted(
-                0.5, 0.5, -0.5, -0.5);
-
-        const QRectF inner =
-            outer.adjusted(1, 1, -1, -1);
-
-        if (inner.width() < 3 || inner.height() < 3)
-            return true;
-
-        const auto color = [&](const char *hex) {
-            return HumanQtChrome::neutral(option->palette, hex);
-        };
-
-        // Colours measured from the Human-blue GTK2 reference.
-        const QColor outline = color("#BAB7B4");
-        const QColor shadow = color("#E4E2E1");
-        const QColor light = color("#F6F6F5");
-        const QColor etchedDark = color("#C8C6C3");
-
-        painter->save();
-        painter->setClipRect(option->rect, Qt::IntersectClip);
-        painter->setRenderHint(QPainter::Antialiasing, true);
-        painter->setBrush(Qt::NoBrush);
-
-        if (etched) {
-
-            painter->setPen(QPen(
-                sunken ? etchedDark : light, 1));
-
-            painter->drawRoundedRect(outer, 2, 2);
-
-            painter->setPen(QPen(
-                sunken ? light : etchedDark, 1));
-
-            painter->drawRoundedRect(inner, 1, 1);
-
-        } else {
-
-            painter->setPen(QPen(outline, 1));
-            painter->drawRoundedRect(outer, 2, 2);
-
-            painter->setPen(QPen(
-                sunken ? shadow : light, 1));
-
-            painter->drawLine(
-                inner.topLeft(), inner.topRight());
-
-            painter->drawLine(
-                inner.topLeft(), inner.bottomLeft());
-
-            painter->setPen(QPen(
-                sunken ? light : shadow, 1));
-
-            painter->drawLine(
-                inner.bottomLeft(), inner.bottomRight());
-
-            painter->drawLine(
-                inner.topRight(), inner.bottomRight());
-        }
-
-        painter->restore();
         return true;
     }
 
@@ -8500,101 +8292,7 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
           !widget->inherits("QDockWidgetTitleButton")));
 
     if (humanToolbar) {
-        const bool enabled =
-            option->state & State_Enabled;
-
-        const bool pressed =
-            enabled &&
-            (option->state & (State_On | State_Sunken));
-
-        const bool mouseOver =
-            enabled &&
-            (option->state & State_MouseOver);
-
-        const bool keyboardFocus =
-            enabled &&
-            (option->state & State_HasFocus) &&
-            (option->state & State_KeyboardFocusChange);
-
-        const QRectF r = QRectF(option->rect)
-            .adjusted(0.5, 0.5, -0.5, -0.5);
-
-        const auto &palette = option->palette;
-
-        if (!r.isEmpty() &&
-            (pressed || mouseOver || keyboardFocus)) {
-
-            const char *hoverColors[] = {
-                "#FFFFFF",
-                "#F8F8F7",
-                "#E4E3E1",
-                "#DDDBDA"
-            };
-
-            const char *activeColors[] = {
-                "#D4D2D0",
-                "#C4C2BF",
-                "#B6B3B0",
-                "#C0BDBA"
-            };
-
-            const qreal activeOpacity[] = {
-                0.78, 0.80, 0.80, 0.79
-            };
-
-            const qreal middle =
-                pressed ? 0.49 : 0.50;
-
-            const qreal stops[] = {
-                0, middle, middle + 0.0001, 1
-            };
-
-            QLinearGradient glaze(
-                r.topLeft(),
-                r.bottomLeft()
-            );
-
-            for (int i = 0; i < 4; ++i) {
-                QColor color = HumanQtChrome::neutral(
-                    palette,
-                    pressed
-                        ? activeColors[i]
-                        : hoverColors[i]
-                );
-
-                color.setAlphaF(
-                    pressed
-                        ? activeOpacity[i]
-                        : 0.80
-                );
-
-                glaze.setColorAt(stops[i], color);
-            }
-
-            QColor border = HumanQtChrome::neutral(
-                palette, "#A7A4A0"
-            );
-
-            if (keyboardFocus)
-                border = palette.color(QPalette::Highlight);
-
-            painter->save();
-
-            painter->setRenderHint(
-                QPainter::Antialiasing, true
-            );
-
-            painter->setPen(QPen(border, 1));
-
-            if (pressed || mouseOver)
-                painter->setBrush(glaze);
-            else
-                painter->setBrush(Qt::NoBrush);
-
-            painter->drawRoundedRect(r, 3, 3);
-
-            painter->restore();
-        }
+        _themeRenderer->drawToolbarButton(painter, option);
     }
 
     // Non-toolbar buttons retain their existing renderer.
@@ -8628,9 +8326,7 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
             painter->save();
 
             painter->setPen(
-                HumanQtChrome::neutral(
-                    option->palette, "#A7A4A0"
-                )
+                _themeRenderer->splitButtonSeparator(option->palette)
             );
 
             const int x =
@@ -8983,43 +8679,8 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
                 (option->state & State_MouseOver) &&
                 (option->activeSubControls & subControl);
 
-            QColor fill = HumanQtInputs::neutral(
-                palette, "#EDECEB"
-            );
-
-            if (hover) {
-                fill = KColorUtils::mix(
-                    fill,
-                    HumanQtInputs::neutral(
-                        palette, "#F8F8F7"
-                    ),
-                    0.80
-                );
-            }
-
             painter->save();
-
-            painter->fillRect(panel, fill);
-
-            painter->setPen(
-                HumanQtInputs::neutral(
-                    palette, "#A7A4A0"
-                )
-            );
-
-            // Original Human integrated column:
-            // no heavy divider between the two steppers.
-            if (option->direction == Qt::RightToLeft) {
-                painter->drawLine(
-                    panel.topRight(),
-                    panel.bottomRight()
-                );
-            } else {
-                painter->drawLine(
-                    panel.topLeft(),
-                    panel.bottomLeft()
-                );
-            }
+            _themeRenderer->drawSpinStepper(painter, panel, palette, hover, option->direction);
 
             QColor color = palette.color(
                 stepEnabled ? QPalette::Current
