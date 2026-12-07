@@ -83,6 +83,13 @@ case "$mode" in
             fi
         done
         [[ "$mode" == --install ]] || { echo "PASS: deployment preflight"; exit 0; }
+        if [[ "$rollback_mode" == --rollback-bundle ]]; then
+            manifest="$(dirname "$input")/payload.sha256"
+            [[ -f "$manifest" && ! -L "$manifest" ]] || die "Missing validated bundle manifest"
+            (cd "$input" && find . -type f -print0 | sort -z | xargs -0 sha256sum) | cmp -s - "$manifest" ||
+                die "Bundle differs from validated payload"
+            echo "PASS: validated payload unchanged"
+        fi
         sudo -v
         backup="$(mktemp -d "${backup_pattern}XXXXXX")"
         mkdir -p "$backup/original" "$backup/deployed"
