@@ -34,6 +34,7 @@ public:
     bool drawCommandButton(QPainter *painter, const QStyleOption *option, const QWidget *widget, bool flat, bool roundButton, bool defaultButton, bool visualFocus) const override;
     void drawButtonFrame(QPainter *painter, const QRectF &rect, const QPalette &palette, const QHash<QByteArray, bool> &stateProperties, qreal bgAnimation, qreal penAnimation, const QColor &neutralHighlight) const override;
     bool drawTabShape(QPainter *painter, const QStyleOptionTab *tabOption, const QWidget *widget, bool dialogNotebook) const override;
+    void inactiveTabLabelPalette(QPalette &palette, QPalette::ColorRole role) const override;
     void drawTabBarBase(QPainter *painter, const QStyleOptionTabBarBase *tab) const override;
     void drawDialogNotebookFrame(QPainter *painter, const QPalette &palette, const QRect &rect, const QRect &gap) const override;
     QColor tabPaneBackground(const QPalette &palette) const override;

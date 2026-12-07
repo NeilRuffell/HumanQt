@@ -754,7 +754,12 @@ void drawNotebookTab(QPainter *p, const QRectF &rect, const Profile &profile,
     QRectF r(-size.width()/2+0.5,-size.height()/2+0.5,size.width()-1,size.height()+2);
     const QColor fill=shade(profile.window,selected ? 1.02 : 0.97);
     const QColor border=shade(fill,contrast(selected ? 0.665 : 0.75,0.8));
-    QLinearGradient g(r.topLeft(),r.bottomLeft());
+    // The inactive face gradient ends at the visible join, not at the
+    // extended rounded path beyond the clip. Match the reference's darker
+    // lower edge while leaving the selected pane join unchanged.
+    const QPointF gradientEnd=selected ? r.bottomLeft()
+        : QPointF(r.left(),size.height()/2-0.5);
+    QLinearGradient g(r.topLeft(),gradientEnd);
     g.setColorAt(0,shade(fill,decreased(1.1,3)));
     g.setColorAt(0.45,fill);
     g.setColorAt(1,shade(fill,selected ? 1 : decreased(0.68,3)));

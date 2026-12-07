@@ -276,6 +276,17 @@ bool AmbianceRenderer::drawTabShape(QPainter *painter, const QStyleOptionTab *ta
     return true;
 }
 
+void AmbianceRenderer::inactiveTabLabelPalette(QPalette &palette, QPalette::ColorRole role) const
+{
+    // Screenshot-derived approximation of the GTK2 inactive label tone.
+    // Preserve live colour roles and do not alter disabled or selected text.
+    for (const auto group : {QPalette::Active, QPalette::Inactive}) {
+        const auto foreground=palette.color(group,role);
+        const auto background=palette.color(group,QPalette::Window);
+        palette.setColor(group,role,A::mix(foreground,background,0.22));
+    }
+}
+
 void AmbianceRenderer::drawTabBarBase(QPainter *painter, const QStyleOptionTabBarBase *tab) const
 {
     frame(painter,tab->rect,QColor(),tabPaneOutline(tab->palette));

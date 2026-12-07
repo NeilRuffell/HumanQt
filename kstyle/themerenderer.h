@@ -4,6 +4,7 @@
 #include "thememetrics.h"
 
 #include <QStyle>
+#include <QPalette>
 #include <QHash>
 #include <QByteArray>
 
@@ -35,6 +36,8 @@ public:
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &, bool menuBar = false) const {}
+    // Enabled, unselected notebook labels; default preserves Human rendering.
+    virtual void inactiveTabLabelPalette(QPalette &, QPalette::ColorRole) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
     virtual bool usesAmbianceQuickStyle() const { return false; }
     // Zero preserves the platform's password-mask choice.

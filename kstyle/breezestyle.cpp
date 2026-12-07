@@ -7673,6 +7673,9 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
         const auto textRole = widget ? widget->foregroundRole() : QPalette::WindowText;
         QPalette textPalette = tab->palette;
 
+        if (tabEnabled && !(tab->state & State_Selected))
+            _themeRenderer->inactiveTabLabelPalette(textPalette,textRole);
+
         if (!tabEnabled) {
             textPalette.setCurrentColorGroup(QPalette::Disabled);
 
