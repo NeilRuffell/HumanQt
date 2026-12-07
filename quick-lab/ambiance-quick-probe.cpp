@@ -88,6 +88,15 @@ int main(int argc,char **argv)
         qCritical() << "Quick style selection failed: expected" << expectedQuickStyle << "actual" << QQuickStyle::name();
         return 18;
     }
+    const auto expectedPlatform=qgetenv("AMBIANCE_EXPECTED_PLATFORM_MODULE");
+    if (!expectedPlatform.isEmpty()) {
+        QFile maps(QStringLiteral("/proc/self/maps"));
+        if (!maps.open(QIODevice::ReadOnly) || !maps.readAll().contains(expectedPlatform)) {
+            qCritical() << "Expected isolated platform plugin not mapped:" << expectedPlatform;
+            return 21;
+        }
+        qInfo() << "PASS: isolated platform plugin mapped:" << expectedPlatform;
+    }
     const auto expectedWidget=qgetenv("AMBIANCE_EXPECTED_WIDGET_MODULE");
     if (!expectedWidget.isEmpty()) {
         QFile maps(QStringLiteral("/proc/self/maps"));

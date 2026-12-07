@@ -16,8 +16,28 @@ files=(
     /usr/share/color-schemes/AmbianceLight.colors
     /usr/share/color-schemes/AmbianceDark.colors
 )
-[[ $# == 2 ]] || die "Usage: $0 --check|--install STAGE/root, or --rollback BACKUP"
+[[ $# == 2 ]] || die "Usage: $0 --check|--install STAGE/root, --rollback BACKUP, or --check-bundle|--install-bundle BUNDLE/root, --rollback-bundle BACKUP"
 mode="$1"
+stage_pattern="$root/build/style-install."
+backup_pattern="$root/build/desktop-preview-backup."
+rollback_mode=--rollback
+case "$mode" in
+    --check-bundle|--install-bundle|--rollback-bundle)
+        qml=/usr/lib/x86_64-linux-gnu/qt6/qml
+        files+=(
+            "$qml/AmbianceQtQuick/qmldir"
+            "$qml/AmbianceQtQuick/RangeSlider.qml"
+            "$qml/AmbianceQtQuick/Switch.qml"
+            "$qml/AmbianceQtQuick/TextField.qml"
+            "$qml/HumanQt/AmbianceSurfaces/qmldir"
+            "$qml/HumanQt/AmbianceSurfaces/libambiancequick.so"
+        )
+        stage_pattern="$root/build/desktop-bundle."
+        backup_pattern="$root/build/desktop-bundle-backup."
+        rollback_mode=--rollback-bundle
+        mode="${mode%-bundle}"
+        ;;
+esac
 input="$(realpath -e -- "$2")" || die "Directory not found"
 [[ -d "$input" ]] || die "Expected a directory"
 
@@ -49,9 +69,10 @@ deploy() {
 
 case "$mode" in
     --check|--install)
-        [[ "$input" == "$root"/build/style-install.*/root ]] || die "Use the tested CMake staging root inside build/"
+        [[ "$input" == "$stage_pattern"*/root ]] || die "Use the tested CMake staging root inside build/"
         count="$(find "$input" -type f | wc -l)"
-        [[ "$count" == 7 ]] || die "Expected the seven-file component"
+        [[ "$count" == "${#files[@]}" ]] || die "Expected exactly ${#files[@]} component files"
+        [[ -z "$(find "$input" -type l -print -quit)" ]] || die "Unexpected symbolic link in staged payload"
         for path in "${files[@]}"; do
             [[ -f "$input$path" && ! -L "$input$path" ]] || die "Missing staged file: $path"
             check_target "$path"
@@ -63,7 +84,7 @@ case "$mode" in
         done
         [[ "$mode" == --install ]] || { echo "PASS: deployment preflight"; exit 0; }
         sudo -v
-        backup="$(mktemp -d "$root/build/desktop-preview-backup.XXXXXX")"
+        backup="$(mktemp -d "${backup_pattern}XXXXXX")"
         mkdir -p "$backup/original" "$backup/deployed"
         # Save all originals and payloads before touching system files.
         for path in "${files[@]}"; do
@@ -75,7 +96,7 @@ case "$mode" in
         done
         touch "$backup/complete"
         printf 'Rollback directory: %s\n' "$backup"
-        printf 'Rollback command: bash %q --rollback %q\n' "$root/widget-lab/desktop-preview.sh" "$backup"
+        printf 'Rollback command: bash %q %q %q\n' "$root/widget-lab/desktop-preview.sh" "$rollback_mode" "$backup"
         for path in "${files[@]}"; do
             check_target "$path"
             deploy "$backup/deployed$path" "$path"
@@ -85,7 +106,7 @@ case "$mode" in
         echo "Restart applications or log out and in to unload the previous library."
         ;;
     --rollback)
-        [[ "$input" == "$root"/build/desktop-preview-backup.* && -f "$input/complete" ]] || die "Use the backup directory printed at installation"
+        [[ "$input" == "$backup_pattern"* && -f "$input/complete" ]] || die "Use the backup directory printed at installation"
         # Validate all destinations before making changes; accept original bytes
         # too so rollback also works after a partially completed install.
         for path in "${files[@]}"; do
