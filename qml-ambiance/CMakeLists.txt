@@ -11,7 +11,7 @@ add_library(ambiancequick MODULE ambiance-quick-plugin.cpp
     ambiance-quick-surface.cpp ambiance-quick-surface.h
     ../kstyle/ambiancesurfaces.cpp)
 set_target_properties(ambiancequick PROPERTIES
-    AUTOMOC ON LIBRARY_OUTPUT_DIRECTORY "${surface_dir}")
+    AUTOMOC ON PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY "${surface_dir}")
 target_link_libraries(ambiancequick PRIVATE Qt6::Widgets Qt6::Qml Qt6::Quick)
 configure_file(surface.qmldir "${surface_dir}/qmldir" COPYONLY)
 configure_file(style.qmldir "${style_dir}/qmldir" COPYONLY)

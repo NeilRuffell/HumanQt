@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Refresh the existing configured build before requesting the new target.
+# Keep the original widget Quick flag and KF compatibility settings intact.
+test -f "$root/build/CMakeCache.txt" || { echo "Existing configured main build required"; exit 2; }
+cmake -S "$root" -B "$root/build" -DBUILD_AMBIANCE_QUICK_STYLE=ON
 cmake --build "$root/build" --target ambiancequick breeze6 -j"$(nproc)"
 cmake -S "$root/quick-lab" -B "$root/build-quick-lab"
 cmake --build "$root/build-quick-lab" --target ambiance-quick-probe -j"$(nproc)"
