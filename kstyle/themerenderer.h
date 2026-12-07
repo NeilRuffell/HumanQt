@@ -36,6 +36,8 @@ public:
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
+    // Zero preserves the platform's password-mask choice.
+    virtual int passwordCharacter() const { return 0; }
     virtual bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
     virtual bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
     virtual bool drawScrollStepper(QPainter *, const QRect &, const QStyleOptionSlider *, bool) const { return false; }

@@ -83,6 +83,9 @@ bool AmbianceRenderer::drawPrimitive(QStyle::PrimitiveElement element, const QSt
 {
     if (!option || !painter) return false;
     switch(element) {
+    case QStyle::PE_PanelMenuBar:
+        A::drawMenuBar(painter,option->rect,_profile);
+        return true;
     case QStyle::PE_PanelLineEdit: case QStyle::PE_FrameLineEdit:
         // QSpinBox and editable QComboBox own the surrounding frame.
         // Their frameless child editors must not paint another inset border.

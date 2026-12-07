@@ -31,4 +31,6 @@ printf 'PASS: %s matching results (%s)\n' "$(wc -l < baseline.txt)" "$(git rev-p
 for key in AmbianceQt AmbianceQtDark; do
     "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" "$key" --verify-style
 done
+# Repeat with a non-orange accent to exercise factory palette selection.
+AMBIANCE_PREVIEW_ACCENT="#3584e4" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 "$root/build-probe/ambiance-surface-lab" --self-test

@@ -1019,6 +1019,10 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 int Style::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const
 {
     switch (hint) {
+    case SH_LineEdit_PasswordCharacter:
+        if (const int character = _themeRenderer->passwordCharacter())
+            return character;
+        return ParentStyleClass::styleHint(hint, option, widget, returnData);
     case SH_RubberBand_Mask: {
         if (auto mask = qstyleoption_cast<QStyleHintReturnMask *>(returnData)) {
             mask->region = option->rect;

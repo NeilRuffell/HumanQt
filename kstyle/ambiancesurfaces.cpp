@@ -338,6 +338,9 @@ void drawMenuBar(QPainter *p, const QRectF &rect, const Profile &profile)
     if (!p || rect.isEmpty())
         return;
     p->save();
+    // Opaque rectangular chrome must not acquire antialiased edge seams
+    // where Qt paints adjacent menu items at fractional device scales.
+    p->setRenderHint(QPainter::Antialiasing, false);
     p->setClipRect(rect, Qt::IntersectClip);
     p->fillRect(rect, profile.chrome);
     p->setPen(QPen(shade(profile.chrome, contrast(0.82, themeContrast)), 1));

@@ -13,6 +13,7 @@ public:
     void polishPalette(QPalette &) const override;
     void menuPalette(QPalette &) const override;
     bool usesHumanQuickStyle() const override { return false; }
+    int passwordCharacter() const override { return 0x2022; }
     bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
     bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const override;
     bool drawScrollStepper(QPainter *, const QRect &, const QStyleOptionSlider *, bool) const override;

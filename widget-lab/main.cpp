@@ -126,8 +126,13 @@ int main(int argc, char **argv)
         const QColor background = app.palette().color(QPalette::Active, QPalette::Window);
         const bool light = styleKey.compare(QStringLiteral("AmbianceQt"), Qt::CaseInsensitive) == 0;
         const bool dark = styleKey.compare(QStringLiteral("AmbianceQtDark"), Qt::CaseInsensitive) == 0;
+        QColor accent(QString::fromUtf8(qgetenv("AMBIANCE_PREVIEW_ACCENT")));
+        if (!accent.isValid()) accent=QColor("#f07746");
+        accent.setAlpha(255);
         if ((light || dark) && (background != QColor(light ? "#f2f1f0" : "#3c3b37")
-                || app.style()->pixelMetric(QStyle::PM_SliderLength) != 14)) {
+                || app.palette().color(QPalette::Active,QPalette::Highlight) != accent
+                || app.style()->pixelMetric(QStyle::PM_SliderLength) != 14
+                || app.style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter) != 0x2022)) {
             qCritical() << "Unexpected Ambiance palette or geometry:" << background
                         << app.style()->pixelMetric(QStyle::PM_SliderLength);
             return false;
@@ -141,8 +146,6 @@ int main(int argc, char **argv)
                           << "| platform" << QGuiApplication::platformName()
                           << "| library" << loader.fileName();
     }
-    if (verifyOnly) return 0;
-
     QMainWindow window;
     window.setWindowTitle(QStringLiteral("Widget Lab — ") + app.style()->objectName());
     window.resize(680, 600);
@@ -1078,6 +1081,25 @@ int main(int argc, char **argv)
                 return;
             }
             qInfo() << "Widget DPR:" << window.devicePixelRatioF();
+            if (verifyOnly) {
+                int rendered=0;
+                for (const auto direction : {Qt::LeftToRight,Qt::RightToLeft}) {
+                    window.setLayoutDirection(direction);
+                    for (int page=0;page<tabs->count();++page) {
+                        tabs->setCurrentIndex(page);
+                        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+                        if (!verifyStyle() || tabs->currentWidget()->style()!=requested.data()
+                            || window.grab().isNull()) {
+                            qCritical() << "Widget rendering failed on page" << tabs->tabText(page) << direction;
+                            app.exit(6);
+                            return;
+                        }
+                        ++rendered;
+                    }
+                }
+                qInfo() << "PASS:" << rendered << "live widget page renders (LTR and RTL)";
+                app.exit(0);
+            }
         });
     }
     return app.exec();
