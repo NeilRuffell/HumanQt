@@ -4,6 +4,13 @@ set(PROJECT_VERSION "6.8.3")
 
 set(KF5_MIN_VERSION "5.102.0")
 set(KF6_MIN_VERSION "6.30.0")
+# Preserve the upstream requirement by default. An explicit override is for
+# compatibility testing against a distribution's installed Frameworks version.
+set(HUMANQT_KF6_TEST_MIN_VERSION "" CACHE STRING "Override the KF6 minimum for compatibility testing only")
+if(NOT HUMANQT_KF6_TEST_MIN_VERSION STREQUAL "")
+    message(WARNING "Testing against KF6 ${HUMANQT_KF6_TEST_MIN_VERSION}; upstream minimum is ${KF6_MIN_VERSION}. Compatibility is not guaranteed.")
+    set(KF6_MIN_VERSION "${HUMANQT_KF6_TEST_MIN_VERSION}")
+endif()
 set(KDE_COMPILERSETTINGS_LEVEL "5.82")
 set(QT5_MIN_VERSION "5.15.2")
 set(QT_MIN_VERSION "6.11.0")
