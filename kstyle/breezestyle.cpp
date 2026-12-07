@@ -6725,7 +6725,9 @@ bool Style::drawProgressBarControl(const QStyleOption *option, QPainter *painter
     // render groove
     QStyleOptionProgressBar progressBarOption2 = *progressBarOption;
     progressBarOption2.rect = subElementRect(SE_ProgressBarGroove, progressBarOption, widget);
-    drawControl(CE_ProgressBarGroove, &progressBarOption2, painter, widget);
+    const bool combined = _themeRenderer->drawDeterminateProgress(painter, progressBarOption, progressBarOption2.rect);
+    if (!combined)
+        drawControl(CE_ProgressBarGroove, &progressBarOption2, painter, widget);
 
     const QObject *styleObject(widget ? widget : progressBarOption->styleObject);
 
@@ -6749,7 +6751,8 @@ bool Style::drawProgressBarControl(const QStyleOption *option, QPainter *painter
 
     // render contents
     progressBarOption2.rect = subElementRect(SE_ProgressBarContents, progressBarOption, widget);
-    drawControl(CE_ProgressBarContents, &progressBarOption2, painter, widget);
+    if (!combined)
+        drawControl(CE_ProgressBarContents, &progressBarOption2, painter, widget);
 
     // render text
     const bool textVisible(progressBarOption->textVisible);

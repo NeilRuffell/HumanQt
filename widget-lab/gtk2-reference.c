@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Native GTK2 reference fixture. No imitation artwork or Qt rendering. */
+#include <gtk/gtk.h>
+#include <string.h>
+
+static void pack(GtkWidget *box, GtkWidget *widget)
+{
+    gtk_box_pack_start(GTK_BOX(box), widget, FALSE, FALSE, 3);
+}
+static GtkWidget *row(GtkWidget *box)
+{
+    GtkWidget *r=gtk_hbox_new(FALSE,6);
+    pack(box,r);
+    return r;
+}
+static void menu_item(GtkWidget *menu,const char *label)
+{
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_menu_item_new_with_label(label));
+}
+int main(int argc,char **argv)
+{
+    if (argc!=2) {
+        g_printerr("Usage: gtk2-reference /absolute/path/to/gtkrc\n");
+        return 2;
+    }
+    gtk_rc_set_default_files((gchar *[]){argv[1],NULL});
+    gtk_init(&argc,&argv);
+    GtkWidget *window=gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_title(GTK_WINDOW(window),"Maverick Ambiance — GTK2 reference");
+    gtk_window_set_default_size(GTK_WINDOW(window),680,600);
+    g_signal_connect(window,"destroy",G_CALLBACK(gtk_main_quit),NULL);
+    GtkWidget *root=gtk_vbox_new(FALSE,0);
+    gtk_container_add(GTK_CONTAINER(window),root);
+    GtkWidget *bar=gtk_menu_bar_new();
+    GtkWidget *file=gtk_menu_item_new_with_label("File");
+    GtkWidget *menu=gtk_menu_new();
+    menu_item(menu,"New"); menu_item(menu,"Open"); menu_item(menu,"Save");
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu),gtk_separator_menu_item_new());
+    menu_item(menu,"Quit");
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(file),menu);
+    gtk_menu_shell_append(GTK_MENU_SHELL(bar),file);
+    menu_item(bar,"Edit"); menu_item(bar,"States");
+    pack(root,bar);
+    GtkWidget *toolbar=gtk_toolbar_new();
+    gtk_toolbar_set_style(GTK_TOOLBAR(toolbar),GTK_TOOLBAR_ICONS);
+    gtk_toolbar_insert(GTK_TOOLBAR(toolbar),gtk_tool_button_new_from_stock(GTK_STOCK_NEW),-1);
+    gtk_toolbar_insert(GTK_TOOLBAR(toolbar),gtk_tool_button_new_from_stock(GTK_STOCK_OPEN),-1);
+    gtk_toolbar_insert(GTK_TOOLBAR(toolbar),gtk_tool_button_new_from_stock(GTK_STOCK_SAVE),-1);
+    pack(root,toolbar);
+    GtkWidget *body=gtk_vbox_new(FALSE,6);
+    gtk_container_set_border_width(GTK_CONTAINER(body),8);
+    gtk_box_pack_start(GTK_BOX(root),body,TRUE,TRUE,0);
+    GtkWidget *buttons=row(body);
+    GtkWidget *normal=gtk_button_new_with_label("Normal");
+    GtkWidget *toggle=gtk_toggle_button_new_with_label("Toggle");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(toggle),TRUE);
+    GtkWidget *disabled=gtk_button_new_with_label("Disabled");
+    gtk_widget_set_sensitive(disabled,FALSE);
+    GtkWidget *def=gtk_button_new_with_label("Default");
+    GtkWidget *items[]={normal,toggle,disabled,def};
+    for (guint i=0;i<G_N_ELEMENTS(items);i++)
+        gtk_box_pack_start(GTK_BOX(buttons),items[i],TRUE,TRUE,0);
+    gtk_widget_set_can_default(def,TRUE);
+    gtk_widget_grab_default(def);
+    GtkWidget *entry=gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry),"Editable text");
+    pack(body,entry);
+    GtkWidget *password=gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(password),"password");
+    gtk_entry_set_visibility(GTK_ENTRY(password),FALSE);
+    pack(body,password);
+    GtkWidget *combos=row(body);
+    GtkWidget *combo=gtk_combo_box_new_text();
+    gtk_combo_box_append_text(GTK_COMBO_BOX(combo),"First option");
+    gtk_combo_box_append_text(GTK_COMBO_BOX(combo),"Second option");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo),0);
+    pack(combos,combo);
+    GtkWidget *editable=gtk_combo_box_entry_new_text();
+    gtk_combo_box_append_text(GTK_COMBO_BOX(editable),"Editable option");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(editable),0);
+    pack(combos,editable);
+    GtkWidget *spin=gtk_spin_button_new_with_range(0,100,1);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(spin),42);
+    pack(combos,spin);
+    GtkWidget *checks=row(body);
+    GtkWidget *check=gtk_check_button_new_with_label("Checked");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(check),TRUE);
+    pack(checks,gtk_check_button_new_with_label("Unchecked")); pack(checks,check);
+    GtkWidget *mixed=gtk_check_button_new_with_label("Mixed");
+    gtk_toggle_button_set_inconsistent(GTK_TOGGLE_BUTTON(mixed),TRUE);
+    pack(checks,mixed);
+    GtkWidget *radios=row(body);
+    GtkWidget *radio=gtk_radio_button_new_with_label(NULL,"Selected");
+    pack(radios,radio);
+    pack(radios,gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(radio),"Unselected"));
+    GtkWidget *scale=gtk_hscale_new_with_range(0,100,1);
+    gtk_scale_set_draw_value(GTK_SCALE(scale),FALSE);
+    gtk_range_set_value(GTK_RANGE(scale),45);
+    pack(body,scale);
+    GtkWidget *progress=gtk_progress_bar_new();
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(progress),0.45);
+    pack(body,progress);
+    GtkAdjustment *adjust=GTK_ADJUSTMENT(gtk_adjustment_new(45,0,100,1,10,15));
+    pack(body,gtk_hscrollbar_new(adjust));
+    GtkWidget *book=gtk_notebook_new();
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),gtk_label_new("Notebook content"),gtk_label_new("General"));
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),gtk_label_new("Advanced content"),gtk_label_new("Advanced"));
+    gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
+    gtk_widget_show_all(window);
+    gtk_widget_ensure_style(normal);
+    const char *engine=G_OBJECT_TYPE_NAME(gtk_widget_get_style(normal));
+    g_print("GTK2 style type: %s; rc: %s\n",engine,argv[1]);
+    const char *expected=g_getenv("AMBIANCE_REFERENCE_ENGINE");
+    gchar *maps=NULL;
+    if (!g_strrstr(engine,"Murrine") || !expected ||
+        !g_file_get_contents("/proc/self/maps",&maps,NULL,NULL) || !strstr(maps,expected)) {
+        g_printerr("Reference engine verification failed.\n");
+        g_free(maps); return 3;
+    }
+    g_free(maps);
+    g_print("PASS: locally built reference engine mapped\n");
+    gtk_main();
+    return 0;
+}

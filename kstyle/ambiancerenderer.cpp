@@ -31,6 +31,31 @@ void frame(QPainter *p,const QRectF &rect,const QColor &fill,const QColor &borde
     p->drawRect(rect.adjusted(0.5,0.5,-0.5,-0.5));
     p->restore();
 }
+// Murrine focusstyle 3: translucent accent border and relief.
+void focusBorder(QPainter *p, const QRectF &rect, const QColor &accent, bool button, bool defaultButton = false)
+{
+    if (rect.width() < 5 || rect.height() < 5) return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    QColor color=accent;
+    if (button) {
+        color.setAlphaF(0.4);
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(color,1));
+        p->drawRoundedRect(rect.adjusted(0.5,0.5,-0.5,-0.5),5,5);
+    } else {
+        color.setAlphaF(0.18);
+        p->setPen(Qt::NoPen);
+        p->setBrush(color);
+        p->drawRoundedRect(rect.adjusted(1,1,-1,-1),4,4);
+    }
+    color.setAlphaF(button ? (defaultButton ? 0.2 : 0.8) : 0.72);
+    p->setBrush(Qt::NoBrush);
+    p->setPen(QPen(color,1));
+    p->drawRoundedRect(rect.adjusted(1.5,1.5,-1.5,-1.5),4,4);
+    p->restore();
+}
 void line(QPainter *p,const QPoint &a,const QPoint &b,const QColor &color)
 {
     p->save(); p->setPen(color); p->drawLine(a,b); p->restore();
@@ -143,6 +168,8 @@ bool AmbianceRenderer::drawCommandButton(QPainter *painter, const QStyleOption *
 {
     if (!flat || option->state.testFlag(QStyle::State_MouseOver) || option->state.testFlag(QStyle::State_Sunken) || option->state.testFlag(QStyle::State_On) || visualFocus || defaultButton)
         A::drawButton(painter,option->rect,_profile,option->state,defaultButton);
+    if (visualFocus && option->state.testFlag(QStyle::State_Enabled))
+        focusBorder(painter,option->rect,_profile.accent,true,defaultButton);
     return true;
 }
 
@@ -250,7 +277,8 @@ QColor AmbianceRenderer::popupOutline(const QPalette &palette) const
 
 void AmbianceRenderer::drawSliderFocus(QPainter *painter, const QRect &rect, const QPalette &palette) const
 {
-    Q_UNUSED(painter); Q_UNUSED(rect); Q_UNUSED(palette);
+    Q_UNUSED(palette);
+    focusBorder(painter,rect,_profile.accent,false);
 }
 
 void AmbianceRenderer::drawSlider(QPainter *painter, const QStyleOptionSlider *sliderOption, const QRect &grooveRect, const QRect &handleRect) const
@@ -399,6 +427,21 @@ bool AmbianceRenderer::drawSpinPanel(QPainter *painter, const QStyleOptionSpinBo
         }
     }
     painter->restore();
+    return true;
+}
+
+bool AmbianceRenderer::drawDeterminateProgress(QPainter *painter, const QStyleOptionProgressBar *option, const QRect &groove) const
+{
+    if (option->minimum==0 && option->maximum==0) return false;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const bool horizontal=option->state.testFlag(QStyle::State_Horizontal);
+#else
+    const bool horizontal=option->orientation==Qt::Horizontal;
+#endif
+    const qreal span=qreal(option->maximum)-option->minimum;
+    const qreal fraction=span>0 ? (qreal(option->progress)-option->minimum)/span : (option->progress>=option->maximum ? 1 : 0);
+    const bool reverse=((horizontal && option->direction==Qt::RightToLeft) || !horizontal) != option->invertedAppearance;
+    A::drawProgress(painter,groove,_profile,fraction,horizontal,reverse);
     return true;
 }
 }

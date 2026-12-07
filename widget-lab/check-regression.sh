@@ -26,3 +26,9 @@ test -s baseline.txt
 test -s refactored.txt
 diff -u baseline.txt refactored.txt
 printf 'PASS: %s matching results (%s)\n' "$(wc -l < baseline.txt)" "$(git rev-parse --short HEAD)"
+
+# Verify both experimental factory keys, their palettes and logical geometry.
+for key in AmbianceQt AmbianceQtDark; do
+    "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" "$key" --verify-style
+done
+"$root/build-probe/ambiance-surface-lab" --self-test
