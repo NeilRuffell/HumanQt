@@ -1,0 +1,25 @@
+# Shared application-style engine
+
+## Decision
+
+Maintain one Breeze-derived codebase and expose independently selectable Qt style keys (HumanQt and, when ready, AmbianceQt). Keep the existing HumanQt key, configuration and Qt Quick integration compatible. A style instance owns its renderer; do not use mutable global theme selection. Scope is application styling only, not Plasma panels or window decorations.
+
+## Stage 1: establish a behavior-preserving seam
+
+`ThemeRenderer` is the internal painting contract. `HumanRenderer` delegates to existing Human painting functions without modifying their visual algorithms. The primitive and control dispatch and menu/toolbar backgrounds now pass through the seam. All other Human-specific call sites, helper algorithms, metrics, palette policy, Qt Quick components and configuration are still unchanged. There is deliberately no advertised Ambiance style yet.
+
+## Subsequent stages
+
+1. Validate the unchanged Human style in the widget lab, Quick lab, GUI-only probes and real applications. Include Dolphin Properties (a recent regression was reverted in the baseline). Capture reproducible widget states before changing visual code.
+2. Migrate remaining Human-specific painting, geometry and palette decisions out of shared style/helper paths incrementally. Preserve delegate lifetime safety, painter state and null-widget handling. Keep generic animations, event handling, layout plumbing, and compatibility fixes common. Extract common drawing utilities only where their semantics actually match.
+3. Pin and verify the Ubuntu 10.10 release theme and GTK2 Murrine engine source, including patches and licenses. Record original widget states and metrics in a reference VM. Implement the Ambiance renderer from the historical source, not from later Unity-era themes.
+4. Add an independent Ambiance style factory key and metadata only when the native renderer, metrics and palette are usable. Integrate Qt Quick separately where existing Human-only QML needs theme-specific implementation. Keep independent settings and avoid application-wide mutable theme state.
+5. Require regression checks for Human and source-reference comparisons for Ambiance across enabled, disabled, focus, hover, pressed, checked, orientation and scaling states.
+
+## Upstream maintenance
+
+Retain existing upstream file paths and minimize changes in Breeze-derived event, geometry and dispatch code. Keep theme-specific code outside upstream files where feasible. Maintain one upstream integration path and test both styles when merging an upstream update. Do not duplicate the entire style or Qt Quick codebase merely to add another appearance.
+
+## Validation
+
+Build in an isolated build directory; do not install untested changes system-wide. Test with the repository's existing widget-lab and quick-lab tools. The first migration is not accepted as visually unchanged until runtime regression checks pass.

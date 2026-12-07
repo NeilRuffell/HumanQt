@@ -2,7 +2,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 
-#include "humanqtcontrols.h"
+#include "humanrenderer.h"
 #include "humanqtchrome.h"
 #include "humanqtinputs.h"
 /* SPDX-FileCopyrightText: 2014 Hugo Pereira Da Costa <hugo.pereira@free.fr>
@@ -308,7 +308,8 @@ static QRect dialogNotebookRect(const QRect &rect)
 
 //______________________________________________________________
 Style::Style()
-    : _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
+    : _themeRenderer(std::make_unique<HumanRenderer>())
+    , _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
     , _shadowHelper(std::make_unique<ShadowHelper>(_helper))
     , _animations(std::make_unique<Animations>())
     , _mnemonics(std::make_unique<Mnemonics>())
@@ -1360,7 +1361,7 @@ static bool humanItemViewContext(const QWidget *widget)
 
 void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
-    if (HumanQt::drawPrimitive(
+    if (_themeRenderer->drawPrimitive(
             element, option, painter,
             element == PE_IndicatorRadioButton
                 && humanItemViewContext(widget))) {
@@ -1586,7 +1587,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
 //______________________________________________________________
 void Style::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
-    if (HumanQt::drawControl(
+    if (_themeRenderer->drawControl(
             element, option, painter,
             (element == CE_ProgressBarGroove
                 || element == CE_ProgressBarContents)
@@ -1600,7 +1601,7 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
     if (option && painter) {
         if (element == CE_MenuBarEmptyArea) {
 
-            HumanQtChrome::bar(
+            _themeRenderer->drawBar(
                 painter, option, qobject_cast<const QMenuBar *>(widget), false, true
             );
 
@@ -1609,7 +1610,7 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
 
         if (element == CE_ToolBar) {
             const auto *toolbar = qobject_cast<const QToolBar *>(widget);
-            HumanQtChrome::bar(
+            _themeRenderer->drawBar(
                 painter, option, toolbar, true,
                 toolbar ? toolbar->orientation() == Qt::Horizontal
                         : bool(option->state & State_Horizontal)
@@ -6929,7 +6930,7 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
     painter->setRenderHints(QPainter::Antialiasing);
 
     if (humanBar)
-        HumanQtChrome::bar(painter, option, widget, false, true);
+        _themeRenderer->drawBar(painter, option, widget, false, true);
 
     if (highlighted)
         HumanQtChrome::menuSelection(painter, option, true);
