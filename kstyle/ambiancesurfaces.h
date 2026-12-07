@@ -56,4 +56,18 @@ void drawMenuBar(QPainter *painter, const QRectF &rect, const Profile &profile);
 void drawMenuPanel(QPainter *painter, const QRectF &rect, const Profile &profile);
 void drawMenuSelection(QPainter *painter, const QRectF &rect, const Profile &profile,
                        bool menuBar);
+
+void drawIndicator(QPainter *painter, const QRectF &rect, const Profile &profile,
+                   QStyle::State state, bool radio, bool inMenu = false);
+void drawScaleTrough(QPainter *painter, const QRectF &rect, const Profile &profile,
+                     QStyle::State state, qreal fraction, bool horizontal, bool reverse);
+void drawScaleHandle(QPainter *painter, const QRectF &rect, const Profile &profile,
+                     QStyle::State state, bool horizontal);
+void drawScrollTrough(QPainter *painter, const QRectF &rect, const Profile &profile, bool horizontal);
+void drawScrollHandle(QPainter *painter, const QRectF &rect, const Profile &profile,
+                      QStyle::State state, bool horizontal);
+void drawProgress(QPainter *painter, const QRectF &rect, const Profile &profile,
+                   qreal fraction, bool horizontal, bool reverse);
+void drawNotebookTab(QPainter *painter, const QRectF &rect, const Profile &profile,
+                     bool selected, Qt::Edge paneEdge);
 }

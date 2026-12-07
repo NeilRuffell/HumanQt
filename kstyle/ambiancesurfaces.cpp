@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <array>
+#include <QPolygonF>
 
 namespace Breeze::Ambiance
 {
@@ -160,6 +161,9 @@ ThemeMetrics metrics()
     m.ScrollBar_SingleButtonHeight = 13;
     m.ScrollBar_DoubleButtonHeight = 26;
     m.Slider_ControlThickness = 23;
+    m.Slider_GrooveThickness = 6;
+    m.CheckBox_Radius = 2;
+    m.ToolTip_FrameWidth = 4;
     m.ProgressBar_Thickness = 14;
     m.ToolBar_ItemMargin = 1;
     m.Menu_FrameWidth = 0;
@@ -370,6 +374,274 @@ void drawMenuSelection(QPainter *p, const QRectF &rect, const Profile &profile, 
     p->drawRect(inner.adjusted(0.5,0.5,-0.5,-0.5));
     p->setPen(QPen(QBrush(borderGradient(outer, border, menuBar ? 1.0 : 0.95, menuBar ? 0.9 : 0.85, 0.8)), 1));
     p->drawRect(outer);
+    p->restore();
+}
+
+namespace
+{
+// Cairo's orientation transforms become logical-coordinate transforms.
+QRectF horizontalRect(QPainter *p, const QRectF &r, bool horizontal)
+{
+    p->translate(r.topLeft());
+    if (!horizontal) {
+        p->translate(r.width(), 0);
+        p->rotate(90);
+        return QRectF(0, 0, r.height(), r.width());
+    }
+    return QRectF(0, 0, r.width(), r.height());
+}
+
+void surface(QPainter *p, const QRectF &r, const QColor &fill, const QColor &border,
+             const Stops &stops, qreal radius, qreal top, qreal bottom, qreal bevel)
+{
+    if (r.width() <= 2 || r.height() <= 2)
+        return;
+    const QRectF outer = r.adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRectF inner = r.adjusted(1, 1, -1, -1);
+    p->fillPath(rounded(outer, radius), glaze(outer, fill, stops));
+    p->setBrush(Qt::NoBrush);
+    if (bevel > 1 && inner.width() > 1 && inner.height() > 1) {
+        p->setPen(QPen(QBrush(glaze(inner, fill, stops, bevel, 0.5)), 1));
+        p->drawPath(rounded(inner, radius-1));
+    }
+    p->setPen(QPen(QBrush(borderGradient(outer, border, top, bottom)), 1));
+    p->drawPath(rounded(outer, radius));
+}
+}
+
+void drawIndicator(QPainter *p, const QRectF &rect, const Profile &profile,
+                   QStyle::State state, bool radio, bool inMenu)
+{
+    if (!p || rect.width() < 6 || rect.height() < 6)
+        return;
+    const bool enabled = state.testFlag(QStyle::State_Enabled);
+    const bool mixed = state.testFlag(QStyle::State_NoChange);
+    const bool marked = mixed || state.testFlag(QStyle::State_On);
+    const bool hover = state.testFlag(QStyle::State_MouseOver);
+    const qreal side = qMin(rect.width(), rect.height());
+    const QRectF r(rect.center()-QPointF(side/2,side/2), QSizeF(side,side));
+    const QColor bg = shade(profile.window, 0.92);
+    QColor border = shade(bg, contrast(enabled ? 0.665 : 0.82, themeContrast));
+    QColor fill = enabled ? profile.base : bg;
+    QColor dot = enabled ? shade(profile.accent, hover ? 0.535*1.06 : 0.535) : border;
+    if (marked && enabled) {
+        fill = profile.accent;
+        border = shade(fill, contrast(0.65, themeContrast));
+    }
+    if (inMenu)
+        dot = enabled ? (state.testFlag(QStyle::State_Selected) ? profile.selectedText : profile.chromeText) : profile.menuDisabledText;
+    p->save();
+    p->setClipRect(rect, Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    if (!inMenu) {
+        const qreal radius = radio ? side/2 : 2;
+        const QRectF relief = r.adjusted(0.5,0.5,-0.5,-0.5);
+        if (!marked || !enabled)
+            inset(p, relief, profile.window, radius+1);
+        else {
+            p->setBrush(Qt::NoBrush);
+            p->setPen(QPen(alpha(shade(border,0.9),0.08),1));
+            p->drawPath(rounded(relief,radius+1));
+        }
+        const QRectF box = r.adjusted(1,1,-1,-1);
+        Stops stops = marked ? Stops{1.2,1,1,0.9} : Stops{1,1,1,1};
+        if (!enabled)
+            for (auto &v : stops) v = decreased(v,3);
+        surface(p,box,fill,border,stops,radius,marked ? 1.0 : 1.0,marked ? 0.9 : 1.1,marked ? 1.26 : 1);
+    }
+    if (marked) {
+        p->translate(r.topLeft());
+        p->scale(side/18.0,side/18.0);
+        p->setPen(Qt::NoPen);
+        p->setBrush(dot);
+        if (mixed) {
+            p->setPen(QPen(dot,2,Qt::SolidLine,Qt::RoundCap));
+            p->drawLine(QPointF(4,9),QPointF(14,9));
+        } else if (radio) {
+            if (!inMenu) {
+                p->setBrush(alpha(QColor("#ffffff"),enabled ? 0.3 : 0.06));
+                p->drawEllipse(QPointF(9,9),5,5);
+                p->setBrush(dot);
+            }
+            p->drawEllipse(QPointF(9,9),inMenu ? 5 : 4,inMenu ? 5 : 4);
+        } else {
+            if (!inMenu) {
+                p->setBrush(alpha(QColor("#ffffff"),enabled ? 0.5 : 0.1));
+                p->drawPolygon(QPolygonF{QPointF(5,5.65),QPointF(8.95,9.57),QPointF(16,2.54),
+                    QPointF(16,8.36),QPointF(10.6,15.1),QPointF(7.6,15.1),QPointF(2.95,10.48),QPointF(2.95,7.65)});
+                p->setBrush(dot);
+            }
+            p->translate(inMenu ? 2 : 4,inMenu ? 3 : 2);
+            p->drawPolygon(QPolygonF{QPointF(0,6),QPointF(0,8),QPointF(4,12),QPointF(6,12),
+                QPointF(15,1),QPointF(15,0),QPointF(14,0),QPointF(5,9),QPointF(1,5)});
+        }
+    }
+    p->restore();
+}
+
+void drawScaleTrough(QPainter *p, const QRectF &rect, const Profile &profile,
+                     QStyle::State state, qreal fraction, bool horizontal, bool reverse)
+{
+    if (!p || rect.width() <= 2 || rect.height() <= 2)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r = horizontalRect(p,rect,horizontal);
+    const QRectF track(0,(r.height()-6)/2,r.width(),6);
+    inset(p,track.adjusted(0.5,0.5,-0.5,-0.5),profile.window,3);
+    const QRectF inner=track.adjusted(1,1,-1,-1);
+    const QColor fill=shade(profile.window,0.94);
+    surface(p,inner,fill,shade(fill,contrast(0.82,themeContrast)),Stops{1,1,1,1},2,0.9,1.4,1);
+    fraction=qBound(qreal(0),fraction,qreal(1));
+    if (fraction>0 && !inner.isEmpty()) {
+        QRectF part=inner;
+        part.setWidth(inner.width()*fraction);
+        if (reverse) part.moveRight(inner.right());
+        p->save();
+        p->setClipPath(rounded(inner,2),Qt::IntersectClip);
+        const bool enabled=state.testFlag(QStyle::State_Enabled);
+        const QColor accent=enabled ? profile.accent : mix(profile.accent,profile.window,0.25);
+        surface(p,part,accent,shade(accent,contrast(0.65,themeContrast)),defaultStops,2,1,1,enabled ? 1.32 : 1);
+        p->restore();
+    }
+    p->restore();
+}
+
+void drawScaleHandle(QPainter *p, const QRectF &rect, const Profile &profile,
+                     QStyle::State state, bool horizontal)
+{
+    if (!p || rect.width() < 4 || rect.height() < 4)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r=horizontalRect(p,rect,horizontal).adjusted(0.5,1.5,-0.5,-0.5);
+    const bool enabled=state.testFlag(QStyle::State_Enabled);
+    const bool active=enabled && state.testFlag(QStyle::State_Sunken);
+    const bool hover=enabled && state.testFlag(QStyle::State_MouseOver);
+    const QColor fill=shade(profile.window,active ? 0.94 : hover ? 1.06 : enabled ? 1.0 : 0.95);
+    const QColor border=mix(shade(fill,contrast(enabled ? 0.475 : 0.75,themeContrast)),fill,0.2);
+    Stops stops{1.1,1,1,0.8};
+    if (!enabled) for (auto &v:stops) v=decreased(v,3);
+    const qreal radius=radiusFor(r,5);
+    const qreal shoulder=qMax(r.top()+radius,r.bottom()-r.width()/2);
+    QPainterPath path;
+    path.moveTo(r.left()+radius,r.top());
+    path.lineTo(r.right()-radius,r.top());
+    path.quadTo(r.topRight(),QPointF(r.right(),r.top()+radius));
+    path.lineTo(r.right(),shoulder);
+    path.lineTo(r.center().x(),r.bottom());
+    path.lineTo(r.left(),shoulder);
+    path.lineTo(r.left(),r.top()+radius);
+    path.quadTo(r.topLeft(),QPointF(r.left()+radius,r.top()));
+    path.closeSubpath();
+    p->fillPath(path,glaze(r,fill,stops));
+    p->save();
+    p->setClipPath(path,Qt::IntersectClip);
+    p->setBrush(Qt::NoBrush);
+    if (!active) {
+        p->setPen(QPen(QBrush(glaze(r,fill,stops,enabled ? 1.32 : 1.16,0.5)),2));
+        p->drawPath(path);
+    }
+    p->restore();
+    p->setBrush(Qt::NoBrush);
+    p->setPen(QPen(QBrush(borderGradient(r,border,0.9,0.8)),1));
+    p->drawPath(path);
+    p->restore();
+}
+
+void drawScrollTrough(QPainter *p, const QRectF &rect, const Profile &profile, bool horizontal)
+{
+    if (!p || rect.width() <= 2 || rect.height() <= 2)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r=horizontalRect(p,rect,horizontal);
+    surface(p,r,shade(profile.window,0.97),shade(profile.window,0.86),
+            Stops{0.92,0.95,0.95,0.98},20,0.9,0.98,1);
+    p->restore();
+}
+
+void drawScrollHandle(QPainter *p, const QRectF &rect, const Profile &profile,
+                      QStyle::State state, bool horizontal)
+{
+    if (!p || rect.width() < 4 || rect.height() < 4)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r=horizontalRect(p,rect,horizontal);
+    const bool active=state.testFlag(QStyle::State_Sunken);
+    const bool hover=state.testFlag(QStyle::State_MouseOver);
+    const QColor fill=shade(profile.window,active ? 0.96 : hover ? 1.04 : 1);
+    const QColor border=mix(shade(profile.window,0.5*0.95),fill,0.4);
+    surface(p,r,fill,border,Stops{1.2,1,1,0.86},20,0.925,0.925,1.3);
+    p->restore();
+}
+
+void drawProgress(QPainter *p, const QRectF &rect, const Profile &profile,
+                   qreal fraction, bool horizontal, bool reverse)
+{
+    if (!p || rect.width() < 4 || rect.height() < 4)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r=horizontalRect(p,rect,horizontal);
+    const QColor fill=shade(profile.window,0.94);
+    const QColor border=shade(fill,contrast(0.82,themeContrast));
+    surface(p,r,fill,border,Stops{1,1,1,1},8,0.9,1.4,1);
+    const QRectF inner=r.adjusted(1,1,-1,-1);
+    if (!inner.isEmpty()) {
+        p->save();
+        p->setClipPath(rounded(inner,7),Qt::IntersectClip);
+        QLinearGradient shadow(inner.topLeft(),inner.topLeft()+QPointF(0,4));
+        shadow.setColorAt(0,alpha(shade(border,0.94),0.24));
+        shadow.setColorAt(1,alpha(border,0));
+        p->fillRect(QRectF(inner.topLeft(),QSizeF(inner.width(),4)),shadow);
+        QRectF part=inner;
+        part.setWidth(inner.width()*qBound(qreal(0),fraction,qreal(1)));
+        if (reverse) part.moveRight(inner.right());
+        surface(p,part,profile.accent,shade(profile.accent,contrast(0.65,themeContrast)),
+                defaultStops,7,0.95,0.85,1.26);
+        p->restore();
+    }
+    p->restore();
+}
+
+void drawNotebookTab(QPainter *p, const QRectF &rect, const Profile &profile,
+                     bool selected, Qt::Edge paneEdge)
+{
+    if (!p || rect.width() < 4 || rect.height() < 4)
+        return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    p->translate(rect.center());
+    const bool vertical=paneEdge==Qt::LeftEdge || paneEdge==Qt::RightEdge;
+    if (paneEdge==Qt::TopEdge) p->rotate(180);
+    else if (paneEdge==Qt::LeftEdge) p->rotate(90);
+    else if (paneEdge==Qt::RightEdge) p->rotate(-90);
+    const QSizeF size=vertical ? QSizeF(rect.height(),rect.width()) : rect.size();
+    QRectF r(-size.width()/2+0.5,-size.height()/2+0.5,size.width()-1,size.height()+2);
+    const QColor fill=shade(profile.window,selected ? 1.02 : 0.97);
+    const QColor border=shade(fill,contrast(selected ? 0.665 : 0.75,0.8));
+    QLinearGradient g(r.topLeft(),r.bottomLeft());
+    g.setColorAt(0,shade(fill,decreased(1.1,3)));
+    g.setColorAt(0.45,fill);
+    g.setColorAt(1,shade(fill,selected ? 1 : decreased(0.68,3)));
+    p->fillPath(rounded(r,3),g);
+    p->setBrush(Qt::NoBrush);
+    p->setPen(QPen(alpha(shade(fill,selected ? 1.16 : 1.08),0.5),1));
+    p->drawPath(rounded(r.adjusted(1,1,-1,-1),2));
+    p->setPen(QPen(border,1));
+    p->drawPath(rounded(r,3));
+    if (!selected) {
+        const qreal y=size.height()/2-0.5;
+        p->drawLine(QPointF(r.left(),y),QPointF(r.right(),y));
+    }
     p->restore();
 }
 }

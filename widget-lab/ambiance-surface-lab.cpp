@@ -25,11 +25,65 @@ protected:
     {
         QPainter p(this);
         p.fillRect(rect(), QColor("#808080"));
-        paintProfile(p, QRect(10,10,400,640), A::profile(A::Appearance::Light), QStringLiteral("Maverick light"));
-        paintProfile(p, QRect(430,10,400,640), A::profile(A::Appearance::Dark), QStringLiteral("Dark adaptation"));
+        const bool first = QApplication::arguments().contains(QStringLiteral("--surfaces"));
+        auto draw = first ? paintProfile : paintControls;
+        draw(p, QRect(10,10,400,640), A::profile(A::Appearance::Light), QStringLiteral("Maverick light"));
+        draw(p, QRect(430,10,400,640), A::profile(A::Appearance::Dark), QStringLiteral("Dark adaptation"));
     }
 
 private:
+    static void paintControls(QPainter &p, const QRect &rect, const A::Profile &profile, const QString &title)
+    {
+        p.save();
+        p.translate(rect.topLeft());
+        p.fillRect(QRect(0,0,rect.width(),rect.height()),profile.window);
+        A::drawMenuBar(&p,QRectF(0,0,rect.width(),30),profile);
+        p.setPen(profile.chromeText);
+        p.drawText(QRect(10,0,380,30),Qt::AlignVCenter,title);
+        const auto label=[&](int x,int y,const QString &text) {
+            p.setPen(profile.foreground);
+            p.drawText(QRect(x,y,360-x,24),Qt::AlignVCenter,text);
+        };
+        const S::State enabled=S::State_Enabled;
+        const S::State states[]={enabled,enabled|S::State_On,enabled|S::State_NoChange,S::State_On};
+        const QString labels[]={QStringLiteral("Unchecked"),QStringLiteral("Checked"),QStringLiteral("Mixed"),QStringLiteral("Disabled checked")};
+        for(int i=0;i<4;++i) {
+            A::drawIndicator(&p,QRectF(18,48+i*32,16,16),profile,states[i],false);
+            A::drawIndicator(&p,QRectF(48,48+i*32,16,16),profile,states[i],true);
+            label(80,44+i*32,labels[i]);
+        }
+        label(18,184,QStringLiteral("Scale — 45%"));
+        A::drawScaleTrough(&p,QRectF(18,214,260,23),profile,enabled,0.45,true,false);
+        A::drawScaleHandle(&p,QRectF(128,214,14,23),profile,enabled,true);
+        A::drawScaleTrough(&p,QRectF(340,186,23,125),profile,enabled,0.65,false,true);
+        A::drawScaleHandle(&p,QRectF(340,221,23,14),profile,enabled,false);
+        label(18,250,QStringLiteral("Scrollbar — neutral"));
+        A::drawScrollTrough(&p,QRectF(18,282,260,13),profile,true);
+        A::drawScrollHandle(&p,QRectF(62,282,75,13),profile,enabled,true);
+        A::drawScrollTrough(&p,QRectF(376,186,13,125),profile,false);
+        A::drawScrollHandle(&p,QRectF(376,216,13,45),profile,enabled|S::State_MouseOver,false);
+        label(18,320,QStringLiteral("Progress — 65%"));
+        A::drawProgress(&p,QRectF(18,350,364,14),profile,0.65,true,false);
+        A::drawProgress(&p,QRectF(18,378,364,14),profile,0.25,true,true);
+        A::drawNotebookTab(&p,QRectF(18,426,100,28),profile,true,Qt::BottomEdge);
+        A::drawNotebookTab(&p,QRectF(119,429,100,25),profile,false,Qt::BottomEdge);
+        A::drawNotebookTab(&p,QRectF(220,429,100,25),profile,false,Qt::BottomEdge);
+        p.fillRect(QRectF(18,454,364,92),A::shade(profile.window,1.02));
+        p.setPen(A::shade(profile.window,A::contrast(0.665,0.8)));
+        p.drawRect(QRectF(18.5,454.5,363,91));
+        p.setPen(profile.foreground);
+        p.drawText(QRectF(18,426,100,28),Qt::AlignCenter,QStringLiteral("General"));
+        p.drawText(QRectF(119,429,100,25),Qt::AlignCenter,QStringLiteral("Advanced"));
+        p.drawText(QRectF(220,429,100,25),Qt::AlignCenter,QStringLiteral("Options"));
+        label(32,472,QStringLiteral("Notebook content"));
+        A::drawButton(&p,QRectF(32,505,140,30),profile,enabled,false,A::ButtonKind::Notebook);
+        p.setPen(profile.foreground);
+        p.drawText(QRectF(32,505,140,30),Qt::AlignCenter,QStringLiteral("Configure"));
+        p.drawText(QRect(18,566,364,65),Qt::AlignLeft|Qt::TextWordWrap,
+                   QStringLiteral("Source-derived controls. Geometry, relief and raster equivalence remain under validation."));
+        p.restore();
+    }
+
     static void paintProfile(QPainter &p, const QRect &rect, const A::Profile &profile, const QString &title)
     {
         p.save();
@@ -108,7 +162,7 @@ int selfTest()
             for (auto state : {S::State(S::State_Enabled),S::State(S::State_Enabled|S::State_MouseOver),
                                S::State(S::State_Enabled|S::State_Sunken),S::State(S::State_Enabled|S::State_HasFocus),
                                S::State(S::State_None)}) {
-                for (int surface=0;surface<7;++surface) {
+                for (int surface=0;surface<19;++surface) {
                     QImage image(QSize(160,40)*dpr,QImage::Format_ARGB32_Premultiplied);
                     image.setDevicePixelRatio(dpr);
                     image.fill(profile.window);
@@ -123,6 +177,18 @@ int selfTest()
                     case 4: A::drawMenuPanel(&p,r,profile); break;
                     case 5: A::drawMenuSelection(&p,r,profile,false); break;
                     case 6: A::drawMenuSelection(&p,r,profile,true); break;
+                    case 7: A::drawIndicator(&p,QRectF(4,4,16,16),profile,state|S::State_On,false); break;
+                    case 8: A::drawIndicator(&p,QRectF(4,4,16,16),profile,state|S::State_On,true); break;
+                    case 9: A::drawIndicator(&p,QRectF(4,4,16,16),profile,state|S::State_NoChange,false); break;
+                    case 10: A::drawScaleTrough(&p,r,profile,state,0.45,true,false); break;
+                    case 11: A::drawScaleHandle(&p,QRectF(4,4,14,23),profile,state,true); break;
+                    case 12: A::drawScaleHandle(&p,QRectF(4,4,23,14),profile,state,false); break;
+                    case 13: A::drawScrollTrough(&p,QRectF(4,4,152,13),profile,true); break;
+                    case 14: A::drawScrollHandle(&p,QRectF(4,4,80,13),profile,state,true); break;
+                    case 15: A::drawProgress(&p,QRectF(4,4,152,14),profile,0.65,true,false); break;
+                    case 16: A::drawProgress(&p,QRectF(4,4,14,32),profile,0.65,false,true); break;
+                    case 17: A::drawNotebookTab(&p,r,profile,true,Qt::BottomEdge); break;
+                    case 18: A::drawNotebookTab(&p,r,profile,false,Qt::LeftEdge); break;
                     }
                     p.end();
                     if (image == original || image.pixel(0,0) != original.pixel(0,0)) {
