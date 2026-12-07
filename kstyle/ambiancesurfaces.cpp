@@ -578,6 +578,14 @@ void drawIndicator(QPainter *p, const QRectF &rect, const Profile &profile,
 void drawScaleTrough(QPainter *p, const QRectF &rect, const Profile &profile,
                      QStyle::State state, qreal fraction, bool horizontal, bool reverse)
 {
+    fraction=qBound(qreal(0),fraction,qreal(1));
+    drawScaleRangeTrough(p,rect,profile,state,reverse ? 1-fraction : 0,
+                        reverse ? 1 : fraction,horizontal);
+}
+
+void drawScaleRangeTrough(QPainter *p, const QRectF &rect, const Profile &profile,
+                          QStyle::State state, qreal start, qreal end, bool horizontal)
+{
     if (!p || rect.width() <= 2 || rect.height() <= 2)
         return;
     p->save();
@@ -589,11 +597,12 @@ void drawScaleTrough(QPainter *p, const QRectF &rect, const Profile &profile,
     const QRectF inner=track.adjusted(1,1,-1,-1);
     const QColor fill=shade(profile.window,0.94);
     surface(p,inner,fill,shade(fill,contrast(0.82,themeContrast)),Stops{1,1,1,1},2,0.9,1.4,1);
-    fraction=qBound(qreal(0),fraction,qreal(1));
-    if (fraction>0 && !inner.isEmpty()) {
+    const qreal lower=qBound(qreal(0),qMin(start,end),qreal(1));
+    const qreal upper=qBound(qreal(0),qMax(start,end),qreal(1));
+    if (upper>lower && !inner.isEmpty()) {
         QRectF part=inner;
-        part.setWidth(inner.width()*fraction);
-        if (reverse) part.moveRight(inner.right());
+        part.setWidth(inner.width()*(upper-lower));
+        part.moveLeft(inner.left()+inner.width()*lower);
         p->save();
         p->setClipPath(rounded(inner,2),Qt::IntersectClip);
         const bool enabled=state.testFlag(QStyle::State_Enabled);

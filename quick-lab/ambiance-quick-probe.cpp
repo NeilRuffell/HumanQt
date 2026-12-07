@@ -3,6 +3,8 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <qqml.h>
+#include "ambiance-quick-surface.h"
 #include <QQuickWindow>
 #include <QStyle>
 #include <QTimer>
@@ -73,6 +75,7 @@ int main(int argc,char **argv)
             return 8;
         }
     }
+    qmlRegisterType<AmbianceQuickSurface>("HumanQt.AmbiancePreview",1,0,"AmbianceQuickSurface");
     QQmlApplicationEngine engine;
     engine.load(QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()));
     if (engine.rootObjects().isEmpty()) return 4;

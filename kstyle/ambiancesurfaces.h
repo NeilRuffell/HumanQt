@@ -67,6 +67,9 @@ void drawIndicator(QPainter *painter, const QRectF &rect, const Profile &profile
                    QStyle::State state, bool radio, bool inMenu = false);
 void drawScaleTrough(QPainter *painter, const QRectF &rect, const Profile &profile,
                      QStyle::State state, qreal fraction, bool horizontal, bool reverse);
+// Normalized visual positions, measured from left/top regardless of layout.
+void drawScaleRangeTrough(QPainter *painter, const QRectF &rect, const Profile &profile,
+                          QStyle::State state, qreal start, qreal end, bool horizontal);
 void drawScaleHandle(QPainter *painter, const QRectF &rect, const Profile &profile,
                      QStyle::State state, bool horizontal);
 void drawScrollTrough(QPainter *painter, const QRectF &rect, const Profile &profile, bool horizontal);

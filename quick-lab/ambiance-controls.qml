@@ -4,7 +4,7 @@ import QtQuick.Controls as C
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Diagnostic fixture only: use the installed KDE desktop style unmodified.
+// Candidate fixture: native KDE controls with only the experimental visual overrides.
 C.ApplicationWindow {
     id: root
     visible: true
@@ -24,15 +24,24 @@ C.ApplicationWindow {
     readonly property bool ambianceControlFixtureVerified:
         passwordField.displayText.length === passwordField.text.length &&
         passwordField.displayText !== passwordField.text &&
-        passwordField.passwordCharacter.length > 0 &&
+        passwordField.passwordCharacter === "\u2022" &&
+        passwordField.displayText === passwordField.passwordCharacter.repeat(passwordField.text.length) &&
         horizontalRange.first.handle !== null &&
         horizontalRange.second.handle !== null &&
         verticalRange.first.handle !== null &&
         verticalRange.second.handle !== null &&
-        horizontalRange.first.handle.width > 0 &&
-        horizontalRange.second.handle.width > 0 &&
-        verticalRange.first.handle.height > 0 &&
-        verticalRange.second.handle.height > 0 &&
+        horizontalRange.ambianceRangeCandidate &&
+        horizontalRange.first.handle.width === normalSlider.handle.width &&
+        horizontalRange.first.handle.height === normalSlider.handle.height &&
+        horizontalRange.second.handle.width === normalSlider.handle.width &&
+        horizontalRange.second.handle.height === normalSlider.handle.height &&
+        verticalRange.first.handle.width === normalSlider.handle.height &&
+        verticalRange.first.handle.height === normalSlider.handle.width &&
+        verticalRange.second.handle.width === normalSlider.handle.height &&
+        verticalRange.second.handle.height === normalSlider.handle.width &&
+        (rtl.checked ? horizontalRange.first.handle.x > horizontalRange.second.handle.x
+                     : horizontalRange.first.handle.x < horizontalRange.second.handle.x) &&
+        verticalRange.first.handle.y > verticalRange.second.handle.y &&
         onSwitch.indicator !== null &&
         offSwitch.indicator !== null &&
         onSwitch.indicator.width > 0 &&
@@ -64,7 +73,7 @@ C.ApplicationWindow {
                     text: "password"
                     Layout.fillWidth: true
                 }
-                C.TextField {
+                AmbianceTextField {
                     id: passwordField
                     text: "password"
                     echoMode: TextInput.Password
@@ -87,13 +96,13 @@ C.ApplicationWindow {
                     C.Label { text: "Ordinary slider (native QStyle bridge)" }
                     C.Slider { id: normalSlider; value: 0.45; Layout.fillWidth: true }
                     C.Label { text: "Range slider" }
-                    C.RangeSlider {
+                    AmbianceRangeSlider {
                         id: horizontalRange
                         first.value: 0.25
                         second.value: 0.75
                         Layout.fillWidth: true
                     }
-                    C.RangeSlider {
+                    AmbianceRangeSlider {
                         first.value: 0.25
                         second.value: 0.75
                         enabled: false
@@ -105,7 +114,7 @@ C.ApplicationWindow {
                     value: 0.45
                     Layout.preferredHeight: 120
                 }
-                C.RangeSlider {
+                AmbianceRangeSlider {
                     id: verticalRange
                     orientation: Qt.Vertical
                     first.value: 0.25
