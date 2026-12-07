@@ -4,6 +4,9 @@
 #include <QFile>
 #include <QImage>
 #include <QMenuBar>
+#include <QMenu>
+#include <QComboBox>
+#include <QSpinBox>
 #include <QPainter>
 #include <QPluginLoader>
 #include <QStyleOption>
@@ -44,6 +47,9 @@ int main(int argc, char **argv)
     menu.resize(96, 24);
     QToolBar toolbar;
     toolbar.resize(96, 24);
+    QMenu popup;
+    QComboBox comboWidget;
+    QSpinBox spinWidget;
     QTreeWidget tree;
     auto *viewport = tree.viewport();
 
@@ -76,7 +82,7 @@ int main(int argc, char **argv)
                     option.palette = palette;
                     option.state = state;
                     option.direction = Qt::LeftToRight;
-                    option.fontMetrics = app.fontMetrics();
+                    option.fontMetrics = QFontMetrics(app.font());
                     QImage image(size * dpr, QImage::Format_ARGB32_Premultiplied);
                     image.setDevicePixelRatio(dpr);
                     image.fill(palette.color(QPalette::Window));
@@ -145,6 +151,46 @@ int main(int argc, char **argv)
                 item.menuItemType = QStyleOptionMenuItem::Normal;
                 render("menubar-item", item, QSize(96, 24), [&](QPainter *p) {
                     style->drawControl(S::CE_MenuBarItem, &item, p, &menu);
+                });
+                for (const auto checkType : {QStyleOptionMenuItem::NonExclusive, QStyleOptionMenuItem::Exclusive}) {
+                    QStyleOptionMenuItem menuItem;
+                    menuItem.text = QStringLiteral("Selected item");
+                    menuItem.font = app.font();
+                    menuItem.menuItemType = QStyleOptionMenuItem::Normal;
+                    menuItem.menuHasCheckableItems = true;
+                    menuItem.checkType = checkType;
+                    menuItem.checked = true;
+                    render(QStringLiteral("popup-%1").arg(int(checkType)), menuItem, QSize(160, 28), [&](QPainter *p) {
+                        menuItem.state.setFlag(S::State_Selected, state.testFlag(S::State_MouseOver));
+                        style->drawControl(S::CE_MenuItem, &menuItem, p, &popup);
+                    });
+                }
+                for (const auto orientation : {Qt::Horizontal, Qt::Vertical}) {
+                    QStyleOptionHeader header;
+                    header.orientation = orientation;
+                    render(QStringLiteral("header-%1").arg(int(orientation)), header, QSize(96, 24), [&](QPainter *p) {
+                        header.state.setFlag(S::State_Horizontal, orientation == Qt::Horizontal);
+                        style->drawControl(S::CE_HeaderSection, &header, p, nullptr);
+                    });
+                }
+                for (const bool editable : {false, true}) {
+                    QStyleOptionComboBox combo;
+                    combo.frame = true;
+                    combo.editable = editable;
+                    combo.subControls = S::SC_ComboBoxFrame | S::SC_ComboBoxArrow;
+                    combo.activeSubControls = S::SC_ComboBoxArrow;
+                    render(editable ? "editable-combo" : "combo", combo, QSize(120, 28), [&](QPainter *p) {
+                        style->drawComplexControl(S::CC_ComboBox, &combo, p, &comboWidget);
+                    });
+                }
+                QStyleOptionSpinBox spin;
+                spin.frame = true;
+                spin.buttonSymbols = QAbstractSpinBox::UpDownArrows;
+                spin.stepEnabled = QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled;
+                spin.subControls = S::SC_SpinBoxFrame | S::SC_SpinBoxUp | S::SC_SpinBoxDown;
+                spin.activeSubControls = S::SC_SpinBoxUp;
+                render("spinbox", spin, QSize(96, 28), [&](QPainter *p) {
+                    style->drawComplexControl(S::CC_SpinBox, &spin, p, &spinWidget);
                 });
             }
         }

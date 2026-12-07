@@ -3,6 +3,10 @@
 
 #include <QStyle>
 
+class QColor;
+class QPalette;
+class QPointF;
+class QRect;
 class QPainter;
 class QStyleOption;
 class QWidget;
@@ -22,5 +26,11 @@ public:
                              QPainter *painter, bool embeddedProgress) const = 0;
     virtual void drawBar(QPainter *painter, const QStyleOption *option, const QWidget *widget,
                          bool toolbar, bool horizontal) const = 0;
+    virtual void drawMenuSelection(QPainter *painter, const QStyleOption *option, bool menuBar) const = 0;
+    virtual void drawMenuMark(QPainter *painter, const QRect &rect, const QPalette &palette, bool exclusive, bool enabled, bool selected) const = 0;
+    virtual void drawEntry(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused) const = 0;
+    virtual void drawInputButton(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused, bool pressed, bool hovered) const = 0;
+    virtual void drawArrow(QPainter *painter, const QPointF &center, const QColor &color, bool up, qreal size) const = 0;
+    virtual void drawTableHeader(QPainter *painter, const QStyleOption *option, bool vertical) const = 0;
 };
 }

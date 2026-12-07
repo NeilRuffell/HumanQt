@@ -161,8 +161,9 @@ class ComboBoxItemDelegate : public QItemDelegate
 {
 public:
     //* constructor
-    explicit ComboBoxItemDelegate(QAbstractItemView *parent)
+    explicit ComboBoxItemDelegate(QAbstractItemView *parent, std::shared_ptr<const Breeze::ThemeRenderer> renderer)
         : QItemDelegate(parent)
+        , _renderer(std::move(renderer))
         , _proxy(parent->itemDelegate())
         , _itemMargin(Breeze::Metrics::ComboBox_ItemMarginWidth)
     {
@@ -190,7 +191,7 @@ public:
         painter->save();
 
         if (selected && enabled) {
-            HumanQtChrome::menuSelection(
+            _renderer->drawMenuSelection(
                 painter, &option, false);
 
             const QColor foreground =
@@ -224,6 +225,8 @@ public:
     }
 
 private:
+    const std::shared_ptr<const Breeze::ThemeRenderer> _renderer;
+
     //* proxy
     Breeze::WeakPointer<QAbstractItemDelegate> _proxy;
 
@@ -308,7 +311,7 @@ static QRect dialogNotebookRect(const QRect &rect)
 
 //______________________________________________________________
 Style::Style()
-    : _themeRenderer(std::make_unique<HumanRenderer>())
+    : _themeRenderer(std::make_shared<HumanRenderer>())
     , _helper(std::make_shared<Helper>(StyleConfigData::self()->sharedConfig()))
     , _shadowHelper(std::make_unique<ShadowHelper>(_helper))
     , _animations(std::make_unique<Animations>())
@@ -479,7 +482,7 @@ void Style::polish(QWidget *widget)
         if (!hasParent(widget, "QWebView")) {
             auto itemView(comboBox->view());
             if (itemView && itemView->itemDelegate() && itemView->itemDelegate()->inherits("QComboBoxDelegate")) {
-                itemView->setItemDelegate(new BreezePrivate::ComboBoxItemDelegate(itemView));
+                itemView->setItemDelegate(new BreezePrivate::ComboBoxItemDelegate(itemView, _themeRenderer));
             }
         }
 
@@ -4658,7 +4661,7 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
             ? palette.color(QPalette::Highlight)
             : HumanQtChrome::neutral(palette, "#85827E")));
         // HumanQt unified entry frame.
-        HumanQtInputs::entry(
+        _themeRenderer->drawEntry(
             painter, rect, palette, enabled, hasFocus);
 
         if (enabled && (mouseOver || hasFocus ||
@@ -5251,7 +5254,7 @@ bool Style::drawIndicatorHeaderArrowPrimitive(const QStyleOption *option, QPaint
     const auto color = _helper->arrowColor(palette, QPalette::ButtonText);
 
     // render
-    HumanQtInputs::arrow(
+    _themeRenderer->drawArrow(
         painter, QRectF(rect).center(),
         color, orientation == ArrowUp, 16
     );
@@ -6297,7 +6300,7 @@ bool Style::drawIndicatorBranchPrimitive(const QStyleOption *option, QPainter *p
                 );
             }
 
-            HumanQtInputs::arrow(
+            _themeRenderer->drawArrow(
                 painter, QPointF(0, 0),
                 color, false, size
             );
@@ -6933,7 +6936,7 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
         _themeRenderer->drawBar(painter, option, widget, false, true);
 
     if (highlighted)
-        HumanQtChrome::menuSelection(painter, option, true);
+        _themeRenderer->drawMenuSelection(painter, option, true);
 
     /*
     check if item as an icon, in which case only the icon should be rendered
@@ -7085,7 +7088,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     }
 
     if (highlighted)
-        HumanQtChrome::menuSelection(painter, option, false);
+        _themeRenderer->drawMenuSelection(painter, option, false);
 
     // get rect available for contents
     auto contentsRect(insideMargin(rect, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight));
@@ -7109,7 +7112,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
 
     if (menuItemOption->checked &&
         menuItemOption->checkType != QStyleOptionMenuItem::NotCheckable) {
-        HumanQtChrome::menuMark(
+        _themeRenderer->drawMenuMark(
             painter, visualRect(option, checkBoxRect), palette,
             menuItemOption->checkType == QStyleOptionMenuItem::Exclusive,
             enabled, highlighted);
@@ -8017,7 +8020,7 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
         return true;
     }
 
-    HumanQtInputs::tableHeader(
+    _themeRenderer->drawTableHeader(
         painter, option,
         headerOption->orientation == Qt::Vertical
     );
@@ -8028,7 +8031,7 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
 //___________________________________________________________________________________
 bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *painter, const QWidget *) const
 {
-    HumanQtInputs::tableHeader(
+    _themeRenderer->drawTableHeader(
         painter, option,
         !(option->state & QStyle::State_Horizontal)
     );
@@ -9384,14 +9387,14 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
                             arrowRect.left() - 3
                         );
 
-                    HumanQtInputs::entry(
+                    _themeRenderer->drawEntry(
                         painter, entryRect, palette,
                         enabled, focused
                     );
 
                 } else {
 
-                    HumanQtInputs::button(
+                    _themeRenderer->drawInputButton(
                         painter, combo->rect, palette,
                         enabled, focused,
                         pressed, hovered
@@ -9402,7 +9405,7 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
             if (combo->subControls & SC_ComboBoxArrow) {
 
                 if (combo->editable) {
-                    HumanQtInputs::button(
+                    _themeRenderer->drawInputButton(
                         painter, arrowRect, palette,
                         enabled, focused,
                         pressed,
@@ -9423,13 +9426,13 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
                 // GTK2 reference: two miniature opposing
                 // chevrons rather than one large arrow.
-                HumanQtInputs::arrow(
+                _themeRenderer->drawArrow(
                     painter,
                     center + QPointF(0, -1.5),
                     color, true, 5
                 );
 
-                HumanQtInputs::arrow(
+                _themeRenderer->drawArrow(
                     painter,
                     center + QPointF(0, 1.5),
                     color, false, 5
@@ -9583,7 +9586,7 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
             option->state & State_HasFocus;
 
         if (option->subControls & SC_SpinBoxFrame) {
-            HumanQtInputs::entry(
+            _themeRenderer->drawEntry(
                 painter, option->rect, palette,
                 enabled, focused
             );
@@ -9693,7 +9696,7 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
                 }
 
             } else {
-                HumanQtInputs::arrow(
+                _themeRenderer->drawArrow(
                     painter, center,
                     color, up, 10
                 );
@@ -10125,7 +10128,7 @@ bool Style::drawDialComplexControl(
                     _animations->dialEngine().position(widget))
                 : bool(dial->activeSubControls & SC_DialHandle));
 
-        HumanQtInputs::button(
+        _themeRenderer->drawInputButton(
             painter, handle, palette,
             enabled, focused, pressed, hovered);
     }

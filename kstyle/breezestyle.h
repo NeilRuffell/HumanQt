@@ -491,7 +491,7 @@ private:
     //* focus frame
     QPointer<QFocusFrame> _focusFrame;
 
-    const std::unique_ptr<const ThemeRenderer> _themeRenderer;
+    const std::shared_ptr<const ThemeRenderer> _themeRenderer;
     std::shared_ptr<Helper> _helper;
 
     std::unique_ptr<ShadowHelper> _shadowHelper;
