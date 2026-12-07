@@ -21,6 +21,56 @@ C.ApplicationWindow {
 
     // Validate that the diagnostic is actually exercising real, visible controls.
     // Do not confuse these basic state checks with historical visual equivalence.
+    // These assertions follow the current control state, not the initial
+    // test values. The strict startup fixture below remains unchanged.
+    readonly property bool liveHandlesPresent:
+        normalSlider.handle !== null &&
+        horizontalRange.first.handle !== null && horizontalRange.second.handle !== null &&
+        verticalRange.first.handle !== null && verticalRange.second.handle !== null
+    readonly property bool liveHandleMetrics: liveHandlesPresent &&
+        horizontalRange.ambianceRangeCandidate && verticalRange.ambianceRangeCandidate &&
+        horizontalRange.first.handle.width === normalSlider.handle.width &&
+        horizontalRange.first.handle.height === normalSlider.handle.height &&
+        horizontalRange.second.handle.width === normalSlider.handle.width &&
+        horizontalRange.second.handle.height === normalSlider.handle.height &&
+        verticalRange.first.handle.width === normalSlider.handle.height &&
+        verticalRange.first.handle.height === normalSlider.handle.width &&
+        verticalRange.second.handle.width === normalSlider.handle.height &&
+        verticalRange.second.handle.height === normalSlider.handle.width
+    // Equal values and equal pixel positions are valid during interaction.
+    readonly property bool liveRangeOrder: liveHandlesPresent &&
+        (horizontalRange.mirrored
+            ? horizontalRange.first.handle.x >= horizontalRange.second.handle.x
+            : horizontalRange.first.handle.x <= horizontalRange.second.handle.x) &&
+        verticalRange.first.handle.y >= verticalRange.second.handle.y
+    readonly property bool liveSwitchGeometry:
+        onSwitch.indicator !== null && offSwitch.indicator !== null &&
+        onSwitch.ambianceSwitchCandidate && offSwitch.ambianceSwitchCandidate &&
+        onSwitch.indicator.switchIndicator && offSwitch.indicator.switchIndicator &&
+        onSwitch.indicator.width > 0 && onSwitch.indicator.height > 0 &&
+        offSwitch.indicator.width > 0 && offSwitch.indicator.height > 0
+    readonly property bool liveSwitchState: liveSwitchGeometry &&
+        onSwitch.indicator.checked === onSwitch.checked &&
+        offSwitch.indicator.checked === offSwitch.checked
+    readonly property bool liveRangePalette: liveHandlesPresent &&
+        horizontalRange.background !== null &&
+        horizontalRange.first.handle.themeBackground === normalSlider.Kirigami.Theme.backgroundColor &&
+        horizontalRange.background.themeBackground === normalSlider.Kirigami.Theme.backgroundColor
+    readonly property bool liveMaskGlyph: passwordField.passwordCharacter === "\u2022"
+    // During editing Qt may briefly reveal the most recent password character.
+    // Report mask configuration, never user-entered text or displayText.
+    readonly property string ambianceLiveFailures: [
+        ambianceBridgeVerified ? "" : "bridge-metrics",
+        liveHandleMetrics ? "" : "range-handle-metrics",
+        liveRangeOrder ? "" : "range-order",
+        liveSwitchGeometry ? "" : "switch-geometry",
+        liveSwitchState ? "" : "switch-state",
+        liveRangePalette ? "" : "range-palette",
+        liveMaskGlyph ? "" : "password-glyph"
+    ].filter(function(name) { return name.length > 0 }).join(",")
+    readonly property bool ambianceLiveGeometryVerified:
+        ambianceBridgeVerified && liveHandleMetrics && liveRangeOrder && liveSwitchGeometry
+
     readonly property bool ambianceControlFixtureVerified:
         passwordField.displayText.length === passwordField.text.length &&
         passwordField.displayText !== passwordField.text &&

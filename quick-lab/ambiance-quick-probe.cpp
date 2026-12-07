@@ -220,8 +220,11 @@ int main(int argc,char **argv)
                         diskWindow=disk.color(QPalette::Window);
                     }
                     const auto dpr=window->effectiveDevicePixelRatio();
-                    const bool geometry=window->property("ambianceBridgeVerified").toBool()
-                        && window->property("ambianceControlFixtureVerified").toBool();
+                    const auto failures=window->property("ambianceLiveFailures");
+                    const auto liveGeometry=window->property("ambianceLiveGeometryVerified");
+                    const bool geometry=liveGeometry.isValid() && liveGeometry.toBool();
+                    const auto failureText=failures.isValid() ? failures.toString()
+                        : QStringLiteral("missing-live-diagnostics");
                     const bool match=qtAccent==quickAccent && qtWindow==quickWindow;
                     const bool diskMatch=diskAccent.isValid() && diskWindow.isValid()
                         && diskAccent==qtAccent && diskWindow==qtWindow;
@@ -230,7 +233,7 @@ int main(int argc,char **argv)
                         QString::number(window->screen()->devicePixelRatio()),
                         qtWindow.name(),qtAccent.name(),quickWindow.name(),quickAccent.name(),
                         diskWindow.name(),diskAccent.name(),QString::number(geometry),
-                        QString::number(match),QString::number(diskMatch),QString::number(monitor.count),summary}.join('|');
+                        QString::number(match),QString::number(diskMatch),QString::number(monitor.count),failureText,summary}.join('|');
                     if (state!=pending) { pending=state; stable=1; return; }
                     if (++stable<3 || state==last) return;
                     last=state;
@@ -246,8 +249,11 @@ int main(int argc,char **argv)
                         << "| disk agreement" << diskMatch
                         << "| capture" << image.size();
                     qInfo().noquote() << summary;
-                    if (!geometry || !match || image.isNull())
-                        qWarning("Desktop monitor observed a settled rendering or palette discrepancy");
+                    qInfo().noquote() << "Live control checks:" << (failureText.isEmpty() ? QStringLiteral("PASS") : failureText);
+                    if (!geometry || !failureText.isEmpty() || !match || image.isNull())
+                        qWarning("Desktop monitor observed a settled control, rendering or palette discrepancy");
+                    if (!diskMatch)
+                        qWarning("Committed configuration and live palette differ (diagnostic)");
                 });
             timer->start();
             return;
