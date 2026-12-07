@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ambiancerenderer.h"
+#include <QPainter>
+#include <QPolygonF>
+#include <QRegion>
+#include <QStyleOption>
+#include <QTabBar>
+
+namespace Breeze
+{
+namespace A = Ambiance;
+namespace
+{
+QStyle::State flags(bool enabled,bool focus,bool pressed,bool hover)
+{
+    QStyle::State result;
+    result.setFlag(QStyle::State_Enabled,enabled);
+    result.setFlag(QStyle::State_HasFocus,focus);
+    result.setFlag(QStyle::State_Sunken,pressed);
+    result.setFlag(QStyle::State_MouseOver,hover);
+    return result;
+}
+void frame(QPainter *p,const QRectF &rect,const QColor &fill,const QColor &border)
+{
+    if (rect.isEmpty()) return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setBrush(fill.isValid() ? QBrush(fill) : QBrush(Qt::NoBrush));
+    p->setPen(QPen(border,1));
+    p->drawRect(rect.adjusted(0.5,0.5,-0.5,-0.5));
+    p->restore();
+}
+void line(QPainter *p,const QPoint &a,const QPoint &b,const QColor &color)
+{
+    p->save(); p->setPen(color); p->drawLine(a,b); p->restore();
+}
+}
+
+AmbianceRenderer::AmbianceRenderer(A::Appearance appearance,const QColor &accent)
+    : ThemeRenderer(A::metrics()), _profile(A::profile(appearance,accent))
+{
+}
+void AmbianceRenderer::polishPalette(QPalette &palette) const
+{
+    palette=A::palette(_profile);
+}
+void AmbianceRenderer::menuPalette(QPalette &palette) const
+{
+    for (auto group : {QPalette::Active,QPalette::Inactive,QPalette::Disabled}) {
+        const QColor fg=group==QPalette::Disabled ? _profile.menuDisabledText : _profile.chromeText;
+        for (auto role : {QPalette::WindowText,QPalette::Text,QPalette::ButtonText}) palette.setColor(group,role,fg);
+        for (auto role : {QPalette::Window,QPalette::Base,QPalette::Button}) palette.setColor(group,role,_profile.menu);
+    }
+}
+bool AmbianceRenderer::drawPrimitive(QStyle::PrimitiveElement element, const QStyleOption *option,
+                               QPainter *painter, bool embeddedRadio) const
+{
+    if (!option || !painter) return false;
+    switch(element) {
+    case QStyle::PE_PanelLineEdit: case QStyle::PE_FrameLineEdit:
+        A::drawEntry(painter,option->rect,_profile,option->state); return true;
+    case QStyle::PE_IndicatorCheckBox: case QStyle::PE_IndicatorItemViewItemCheck: case QStyle::PE_IndicatorRadioButton:
+        A::drawIndicator(painter,option->rect,_profile,option->state,element==QStyle::PE_IndicatorRadioButton); return true;
+    default: return false;
+    }
+}
+
+bool AmbianceRenderer::drawControl(QStyle::ControlElement element, const QStyleOption *option,
+                             QPainter *painter, bool embeddedProgress) const
+{
+    if (!option || !painter) return false;
+    const bool horizontal=option->state.testFlag(QStyle::State_Horizontal);
+    switch(element) {
+    case QStyle::CE_ScrollBarSlider:
+        A::drawScrollHandle(painter,option->rect,_profile,option->state,horizontal); return true;
+    case QStyle::CE_ProgressBarGroove:
+        A::drawProgress(painter,option->rect,_profile,0,horizontal,false); return true;
+    case QStyle::CE_ProgressBarContents: {
+        const auto *progress=qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+        if (!progress || (progress->minimum==0 && progress->maximum==0)) return false;
+        A::drawProgress(painter,option->rect,_profile,1,horizontal,false); return true;
+    }
+    default: return false;
+    }
+}
+
+void AmbianceRenderer::drawBar(QPainter *painter, const QStyleOption *option, const QWidget *widget,
+                         bool toolbar, bool horizontal) const
+{
+    if (toolbar) painter->fillRect(option->rect,_profile.window);
+    else A::drawMenuBar(painter,option->rect,_profile);
+}
+
+void AmbianceRenderer::drawMenuSelection(QPainter *painter, const QStyleOption *option, bool menuBar) const
+{
+    A::drawMenuSelection(painter,option->rect,_profile,menuBar);
+}
+
+void AmbianceRenderer::drawMenuMark(QPainter *painter, const QRect &rect, const QPalette &palette, bool exclusive, bool enabled, bool selected) const
+{
+    auto state=flags(enabled,false,false,false);
+    state.setFlag(QStyle::State_On);
+    state.setFlag(QStyle::State_Selected,selected);
+    A::drawIndicator(painter,rect,_profile,state,exclusive,true);
+}
+
+void AmbianceRenderer::drawEntry(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused) const
+{
+    A::drawEntry(painter,rect,_profile,flags(enabled,focused,false,false));
+}
+
+void AmbianceRenderer::drawInputButton(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused, bool pressed, bool hovered) const
+{
+    A::drawButton(painter,rect,_profile,flags(enabled,focused,pressed,hovered));
+}
+
+void AmbianceRenderer::drawArrow(QPainter *painter, const QPointF &center, const QColor &color, bool up, qreal size) const
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->translate(center);
+    const qreal half=size/2, sign=up ? -1 : 1;
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(color);
+    painter->drawPolygon(QPolygonF{QPointF(-half,-sign*half/2),QPointF(half,-sign*half/2),QPointF(0,sign*half/2)});
+    painter->restore();
+}
+
+void AmbianceRenderer::drawTableHeader(QPainter *painter, const QStyleOption *option, bool vertical) const
+{
+    A::drawButton(painter,option->rect,_profile,option->state);
+}
+
+bool AmbianceRenderer::drawCommandButton(QPainter *painter, const QStyleOption *option, const QWidget *widget, bool flat, bool roundButton, bool defaultButton, bool visualFocus) const
+{
+    if (!flat || option->state.testFlag(QStyle::State_MouseOver) || option->state.testFlag(QStyle::State_Sunken) || option->state.testFlag(QStyle::State_On) || visualFocus || defaultButton)
+        A::drawButton(painter,option->rect,_profile,option->state,defaultButton);
+    return true;
+}
+
+void AmbianceRenderer::drawButtonFrame(QPainter *painter, const QRectF &rect, const QPalette &palette, const QHash<QByteArray, bool> &stateProperties, qreal bgAnimation, qreal penAnimation, const QColor &neutralHighlight) const
+{
+    const auto state=flags(stateProperties.value("enabled",true),stateProperties.value("visualFocus"),stateProperties.value("down")||stateProperties.value("checked"),stateProperties.value("hovered"));
+    const bool def=stateProperties.value("defaultButton")&&stateProperties.value("isActiveWindow",true);
+    if (!stateProperties.value("flat") || state.testFlag(QStyle::State_MouseOver) || state.testFlag(QStyle::State_Sunken) || state.testFlag(QStyle::State_HasFocus) || def)
+        A::drawButton(painter,rect,_profile,state,def);
+}
+
+bool AmbianceRenderer::drawTabShape(QPainter *painter, const QStyleOptionTab *tabOption, const QWidget *widget, bool dialogNotebook) const
+{
+    Qt::Edge edge=Qt::BottomEdge;
+    switch(tabOption->shape) {
+    case QTabBar::RoundedSouth: case QTabBar::TriangularSouth: edge=Qt::TopEdge; break;
+    case QTabBar::RoundedWest: case QTabBar::TriangularWest: edge=Qt::RightEdge; break;
+    case QTabBar::RoundedEast: case QTabBar::TriangularEast: edge=Qt::LeftEdge; break;
+    default: break;
+    }
+    A::drawNotebookTab(painter,tabOption->rect,_profile,tabOption->state.testFlag(QStyle::State_Selected),edge);
+    return true;
+}
+
+void AmbianceRenderer::drawTabBarBase(QPainter *painter, const QStyleOptionTabBarBase *tab) const
+{
+    frame(painter,tab->rect,QColor(),tabPaneOutline(tab->palette));
+}
+
+void AmbianceRenderer::drawDialogNotebookFrame(QPainter *painter, const QPalette &palette, const QRect &rect, const QRect &gap) const
+{
+    painter->save();
+    painter->setClipRegion(QRegion(rect).subtracted(QRegion(gap)),Qt::IntersectClip);
+    frame(painter,rect,tabPaneBackground(palette),tabPaneOutline(palette));
+    painter->restore();
+    if (!gap.isEmpty()) painter->fillRect(gap,tabPaneBackground(palette));
+}
+
+QColor AmbianceRenderer::tabPaneBackground(const QPalette &palette) const
+{
+    return A::shade(_profile.window,1.02);
+}
+
+QColor AmbianceRenderer::tabPaneOutline(const QPalette &palette) const
+{
+    return A::shade(tabPaneBackground(palette),A::contrast(0.665,0.8));
+}
+
+void AmbianceRenderer::drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const
+{
+    frame(painter,option->rect,QColor(),frameOutline(option->palette));
+}
+
+void AmbianceRenderer::drawTooltipFrame(QPainter *painter, const QStyleOption *option) const
+{
+    frame(painter,option->rect,_profile.tooltip,A::shade(_profile.chrome,0.7));
+}
+
+void AmbianceRenderer::drawTabClose(QPainter *painter, const QStyleOption *option) const
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(QPen(_profile.foreground,1.5,Qt::SolidLine,Qt::RoundCap));
+    const QPointF c=QRectF(option->rect).center();
+    painter->drawLine(c-QPointF(3,3),c+QPointF(3,3));
+    painter->drawLine(c+QPointF(-3,3),c+QPointF(3,-3));
+    painter->restore();
+}
+
+void AmbianceRenderer::drawStatusBar(QPainter *painter, const QStyleOption *option) const
+{
+    line(painter,option->rect.topLeft(),option->rect.topRight(),frameOutline(option->palette));
+}
+
+void AmbianceRenderer::drawRubberBand(QPainter *painter, const QStyleOption *option) const
+{
+    QColor fill=_profile.accent; fill.setAlphaF(0.20);
+    frame(painter,option->rect,fill,focusedFrameOutline(option->palette));
+}
+
+void AmbianceRenderer::drawSplitter(QPainter *painter, const QStyleOption *option) const
+{
+    painter->fillRect(option->rect,_profile.window);
+}
+
+void AmbianceRenderer::drawPopupFrame(QPainter *painter, const QStyleOption *option) const
+{
+    A::drawMenuPanel(painter,option->rect,_profile);
+}
+
+void AmbianceRenderer::drawMenuPanel(QPainter *painter, const QStyleOption *option) const
+{
+    A::drawMenuPanel(painter,option->rect,_profile);
+}
+
+QColor AmbianceRenderer::popupBackground(const QPalette &palette) const
+{
+    return _profile.menu;
+}
+
+QColor AmbianceRenderer::popupOutline(const QPalette &palette) const
+{
+    return A::shade(_profile.menu,A::contrast(0.896,0.6));
+}
+
+void AmbianceRenderer::drawSliderFocus(QPainter *painter, const QRect &rect, const QPalette &palette) const
+{
+    Q_UNUSED(painter); Q_UNUSED(rect); Q_UNUSED(palette);
+}
+
+void AmbianceRenderer::drawSlider(QPainter *painter, const QStyleOptionSlider *sliderOption, const QRect &grooveRect, const QRect &handleRect) const
+{
+    const bool horizontal=sliderOption->orientation==Qt::Horizontal;
+    const qreal span=qreal(sliderOption->maximum)-sliderOption->minimum;
+    const qreal fraction=span>0 ? (qreal(sliderOption->sliderPosition)-sliderOption->minimum)/span : 0;
+    const bool reverse=sliderOption->upsideDown != (horizontal && sliderOption->direction==Qt::RightToLeft);
+    if (sliderOption->subControls & QStyle::SC_SliderGroove)
+        A::drawScaleTrough(painter,grooveRect,_profile,sliderOption->state,fraction,horizontal,reverse);
+    if (sliderOption->subControls & QStyle::SC_SliderHandle)
+        A::drawScaleHandle(painter,handleRect,_profile,sliderOption->state,horizontal);
+}
+
+QColor AmbianceRenderer::verticalSliderTickColor(const QPalette &palette) const
+{
+    return frameOutline(palette);
+}
+
+void AmbianceRenderer::drawDialGroove(QPainter *painter, const QRectF &groove, const QPalette &palette, qreal thickness, qreal first, qreal last, qreal current, bool enabled) const
+{
+    painter->save();
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(frameOutline(palette),thickness,Qt::SolidLine,Qt::FlatCap));
+    constexpr qreal degrees16=2880.0/3.14159265358979323846;
+    painter->drawArc(groove,qRound(first*degrees16),qRound((last-first)*degrees16));
+    if (enabled) {
+        painter->setPen(QPen(_profile.accent,thickness,Qt::SolidLine,Qt::FlatCap));
+        painter->drawArc(groove,qRound(first*degrees16),qRound((current-first)*degrees16));
+    }
+    painter->restore();
+}
+
+void AmbianceRenderer::drawScrollBarTrough(QPainter *painter, const QStyleOption *option) const
+{
+    A::drawScrollTrough(painter,option->rect,_profile,option->state.testFlag(QStyle::State_Horizontal));
+}
+
+void AmbianceRenderer::drawToolBoxTab(QPainter *painter, const QRect &rect, const QPalette &palette, bool selected) const
+{
+    A::drawNotebookTab(painter,rect,_profile,selected,Qt::BottomEdge);
+}
+
+void AmbianceRenderer::drawSizeGrip(QPainter *painter, const QStyleOption *option) const
+{
+    painter->save();
+    painter->setPen(frameOutline(option->palette));
+    const auto *grip=qstyleoption_cast<const QStyleOptionSizeGrip *>(option);
+    const Qt::Corner corner=grip ? grip->corner : option->direction==Qt::RightToLeft ? Qt::BottomLeftCorner : Qt::BottomRightCorner;
+    const bool left=corner==Qt::BottomLeftCorner || corner==Qt::TopLeftCorner;
+    const bool top=corner==Qt::TopLeftCorner || corner==Qt::TopRightCorner;
+    for(int y=0;y<3;++y) for(int x=0;x<3-y;++x)
+        painter->drawPoint(left ? option->rect.left()+3+x*3 : option->rect.right()-3-x*3,
+                           top ? option->rect.top()+3+y*3 : option->rect.bottom()-3-y*3);
+    painter->restore();
+}
+
+void AmbianceRenderer::drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const
+{
+    const QRect r=option->rect.adjusted(2,2,-2,-2);
+    const bool vertical=option->state.testFlag(QStyle::State_Horizontal);
+    line(painter,vertical ? QPoint(r.center().x(),r.top()) : QPoint(r.left(),r.center().y()),
+         vertical ? QPoint(r.center().x(),r.bottom()) : QPoint(r.right(),r.center().y()),frameOutline(option->palette));
+}
+
+void AmbianceRenderer::drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const
+{
+    line(painter,QPoint(contentsRect.left(),contentsRect.center().y()),QPoint(contentsRect.right(),contentsRect.center().y()),A::shade(_profile.menu,1.25));
+}
+
+void AmbianceRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const
+{
+    frame(painter,option->rect,QColor(),frameOutline(option->palette));
+}
+
+void AmbianceRenderer::drawToolbarButton(QPainter *painter, const QStyleOption *option) const
+{
+    if (option->state.testFlag(QStyle::State_MouseOver) || option->state.testFlag(QStyle::State_Sunken) || option->state.testFlag(QStyle::State_On) || option->state.testFlag(QStyle::State_HasFocus))
+        A::drawButton(painter,option->rect,_profile,option->state);
+}
+
+void AmbianceRenderer::drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const
+{
+    A::drawButton(painter,panel,_profile,flags(true,false,false,hover));
+}
+
+QColor AmbianceRenderer::frameOutline(const QPalette &palette) const
+{
+    return A::shade(_profile.window,A::contrast(0.665,0.6));
+}
+
+QColor AmbianceRenderer::focusedFrameOutline(const QPalette &palette) const
+{
+    return _profile.accent;
+}
+
+QColor AmbianceRenderer::sidePanelOutline(const QPalette &palette) const
+{
+    return frameOutline(palette);
+}
+
+QColor AmbianceRenderer::entryOutline(const QPalette &palette) const
+{
+    return A::shade(_profile.window,A::contrast(0.5,0.6));
+}
+
+QColor AmbianceRenderer::itemColumnSeparator(const QPalette &palette) const
+{
+    return frameOutline(palette);
+}
+
+QColor AmbianceRenderer::splitButtonSeparator(const QPalette &palette) const
+{
+    return frameOutline(palette);
+}
+
+QColor AmbianceRenderer::entryOutline(const QPalette &palette, bool enabled) const
+{
+    return A::shade(_profile.window,A::contrast(enabled ? 0.5 : 0.75,0.6));
+}
+}

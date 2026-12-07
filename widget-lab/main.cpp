@@ -1,6 +1,8 @@
 #include <QtWidgets>
 
 #include <QPainter>
+#include <QPluginLoader>
+#include <QStylePlugin>
 
 class HumanQtMenuProbe : public QWidget
 {
@@ -65,8 +67,23 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
 
+    QPluginLoader loader;
+    const QStringList args=app.arguments();
+    const int pluginIndex=args.indexOf(QStringLiteral("--plugin"));
+    if (pluginIndex>=0) {
+        if (pluginIndex+2>=args.size()) return 2;
+        loader.setFileName(args.at(pluginIndex+1));
+        auto *plugin=qobject_cast<QStylePlugin *>(loader.instance());
+        if (!plugin) { qCritical() << loader.errorString(); return 3; }
+        auto *style=plugin->create(args.at(pluginIndex+2));
+        if (!style) { qCritical() << "Style creation failed"; return 4; }
+        style->setObjectName(args.at(pluginIndex+2));
+        app.setStyle(style);
+        app.setPalette(style->standardPalette());
+    }
+
     QMainWindow window;
-    window.setWindowTitle("HumanQt Widget Lab");
+    window.setWindowTitle(QStringLiteral("Widget Lab — ") + app.style()->objectName());
     window.resize(680, 600);
 
     auto *fileMenu = window.menuBar()->addMenu("&File");

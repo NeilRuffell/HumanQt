@@ -62,6 +62,8 @@ struct ThemeMetrics {
     int ScrollBar_SingleButtonHeight = Metrics::ScrollBar_SingleButtonHeight;
     int ScrollBar_SliderWidth = Metrics::ScrollBar_SliderWidth;
     int Slider_ControlThickness = Metrics::Slider_ControlThickness;
+    int Slider_HandleLength = 20;
+    int Slider_HandleThickness = 13;
     int Slider_GrooveThickness = Metrics::Slider_GrooveThickness;
     int Slider_TickLength = Metrics::Slider_TickLength;
     int Slider_TickMarginWidth = Metrics::Slider_TickMarginWidth;

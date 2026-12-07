@@ -579,7 +579,7 @@ void Style::polish(QApplication *application)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     // HumanQt R40: select the matching Quick style at startup.
-    if (application &&
+    if (_themeRenderer->usesHumanQuickStyle() && application &&
         QCoreApplication::startingUp() &&
         !QCoreApplication::closingDown() &&
         !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE") &&
@@ -975,7 +975,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         return _themeRenderer->metrics().Slider_ControlThickness;
     case PM_SliderLength:
         return qobject_cast<const QDial *>(widget)
-            ? _themeRenderer->metrics().Slider_ControlThickness : 20;
+            ? _themeRenderer->metrics().Slider_ControlThickness : _themeRenderer->metrics().Slider_HandleLength;
 
     // checkboxes and radio buttons
     case PM_IndicatorWidth:
@@ -3664,8 +3664,8 @@ QRect Style::sliderSubControlRect(const QStyleOptionComplex *option, SubControl 
 
     switch (subControl) {
     case SC_SliderHandle: {
-        constexpr int len = 20;
-        constexpr int thickness = 13;
+        const int len = _themeRenderer->metrics().Slider_HandleLength;
+        const int thickness = _themeRenderer->metrics().Slider_HandleThickness;
 
         QRect ret(centerRect(
             rect,
@@ -6435,6 +6435,7 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
     // copy rect and palette
     const auto &rect(option->rect);
     QPalette palette = option->palette;
+    _themeRenderer->menuPalette(palette);
     // HumanQt disabled menu palette.
     if (!(option->state & State_Enabled))
         palette.setCurrentColorGroup(QPalette::Disabled);
@@ -6525,6 +6526,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     // see QMenuPrivate::updateActionRects()
     const auto &rect = option->rect;
     QPalette palette = option->palette;
+    _themeRenderer->menuPalette(palette);
     // HumanQt disabled menu palette.
     if (!(option->state & State_Enabled))
         palette.setCurrentColorGroup(QPalette::Disabled);

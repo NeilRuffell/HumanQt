@@ -161,6 +161,8 @@ ThemeMetrics metrics()
     m.ScrollBar_SingleButtonHeight = 13;
     m.ScrollBar_DoubleButtonHeight = 26;
     m.Slider_ControlThickness = 23;
+    m.Slider_HandleLength = 14;
+    m.Slider_HandleThickness = 23;
     m.Slider_GrooveThickness = 6;
     m.CheckBox_Radius = 2;
     m.ToolTip_FrameWidth = 4;

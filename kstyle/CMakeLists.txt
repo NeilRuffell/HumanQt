@@ -44,6 +44,7 @@ set(breeze_PART_SRCS
     breezehelper.cpp
     humanrenderer.cpp
     ambiancesurfaces.cpp
+    ambiancerenderer.cpp
     breezemdiwindowshadow.cpp
     breezemnemonics.cpp
     breezepropertynames.cpp

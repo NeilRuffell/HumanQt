@@ -31,6 +31,8 @@ public:
 
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
+    virtual void menuPalette(QPalette &) const {}
+    virtual bool usesHumanQuickStyle() const { return true; }
 
     const ThemeMetrics &metrics() const noexcept
     {
