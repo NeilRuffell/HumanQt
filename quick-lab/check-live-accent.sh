@@ -12,7 +12,26 @@ export AMBIANCE_ORIGINAL_DBUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 export AMBIANCE_PRIVATE_BUS=1
 probe="$root/build-quick-lab/ambiance-quick-probe"
 qml="$root/quick-lab/ambiance.qml"
+# Exercise the KDE platform-theme notification path without starting
+# portals, kded, KWin or other desktop services. Real Wayland rendering
+# is covered independently by check-ambiance-quick.sh.
+export QT_QPA_PLATFORM=offscreen
+export QT_QPA_PLATFORMTHEME=kde
+export QT_QUICK_BACKEND=software
+failed=0
 for scheme in light dark; do
-    dbus-run-session -- bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" "$probe" --qml "$qml" --live-accent
-    dbus-run-session -- bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" "$probe" --qml "$qml" --widgets --live-accent
+    for mode in gui widgets; do
+        args=()
+        if [[ "$mode" == widgets ]]; then args+=(--widgets); fi
+        printf '\n--- Live accent: %s / %s ---\n' "$scheme" "$mode"
+        if dbus-run-session --config-file="$root/quick-lab/private-session.conf" -- \
+            bash "$root/widget-lab/run-ambiance-app.sh" "$scheme" "$probe" --qml "$qml" "${args[@]}" --live-accent; then
+            echo "PASS: private-session probe exited successfully"
+        else
+            status=$?
+            printf 'FAIL: %s / %s exited with status %s\n' "$scheme" "$mode" "$status" >&2
+            failed=1
+        fi
+    done
 done
+exit "$failed"

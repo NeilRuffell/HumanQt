@@ -40,6 +40,7 @@ int main(int argc,char **argv)
         return 3;
     }
     if (liveAccent) {
+        app->setQuitOnLastWindowClosed(false);
         // This mode deliberately invokes the native Plasma settings utility.
         // Require the launcher-provided private configuration and a bus
         // different from the original desktop session.
@@ -64,7 +65,14 @@ int main(int argc,char **argv)
     QProcess accentProcess;
     QTimer poll;
     QElapsedTimer elapsed;
-    QTimer::singleShot(1200,window,[&,window] {
+    auto *application=app.get();
+    if (liveAccent) {
+        QTimer::singleShot(20000,application,[application] {
+            qCritical("Live accent test watchdog expired");
+            application->exit(13);
+        });
+    }
+    QTimer::singleShot(1200,window,[&,window,application] {
         const QVariant result=window->property("ambianceBridgeVerified");
         if (!result.toBool()) {
             qCritical() << "Qt Quick bridge did not report Ambiance geometry";
@@ -93,30 +101,31 @@ int main(int argc,char **argv)
             env.insert(QStringLiteral("QT_STYLE_OVERRIDE"),QStringLiteral("Fusion"));
             accentProcess.setProcessEnvironment(env);
             accentProcess.setProcessChannelMode(QProcess::ForwardedChannels);
-            QObject::connect(&accentProcess,&QProcess::errorOccurred,window,[&](QProcess::ProcessError error) {
+            QObject::connect(&accentProcess,&QProcess::errorOccurred,window,[application](QProcess::ProcessError error) {
                 qCritical() << "Native accent command error" << error;
-                app->exit(10);
+                application->exit(10);
             });
-            QObject::connect(&accentProcess,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),window,[&](int code,QProcess::ExitStatus status) {
-                if (code!=0 || status!=QProcess::NormalExit) { qCritical() << "Native accent command failed" << code; app->exit(10); }
+            QObject::connect(&accentProcess,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),window,[application](int code,QProcess::ExitStatus status) {
+                qInfo() << "Native accent command finished:" << code << status;
+                if (code!=0 || status!=QProcess::NormalExit) { qCritical() << "Native accent command failed" << code; application->exit(10); }
             });
-            QObject::connect(&poll,&QTimer::timeout,window,[&,oldAccent,oldWindow,oldBase,oldButton] {
-                const auto palette=app->palette();
+            QObject::connect(&poll,&QTimer::timeout,window,[application,window,&poll,&accentProcess,&elapsed,oldAccent,oldWindow,oldBase,oldButton] {
+                const auto palette=application->palette();
                 const auto highlight=palette.color(QPalette::Highlight);
                 const auto kirigamiAccent=window->property("ambianceKirigamiAccent").value<QColor>();
                 if (palette.color(QPalette::Window)!=oldWindow || palette.color(QPalette::Base)!=oldBase || palette.color(QPalette::Button)!=oldButton) {
-                    poll.stop(); qCritical("Live accent changed neutral palette roles"); app->exit(11); return;
+                    poll.stop(); qCritical("Live accent changed neutral palette roles"); application->exit(11); return;
                 }
                 if (accentProcess.state()==QProcess::NotRunning && accentProcess.exitStatus()==QProcess::NormalExit && accentProcess.exitCode()==0 &&
                     highlight!=oldAccent && kirigamiAccent==highlight) {
                     poll.stop();
-                    if (window->grabWindow().isNull()) { app->exit(7); return; }
+                    if (window->grabWindow().isNull()) { application->exit(7); return; }
                     qInfo() << "PASS: native live accent notification | before" << oldAccent.name() << "| after" << highlight.name();
-                    app->exit(0);
+                    application->exit(0);
                 } else if (elapsed.elapsed()>10000) {
                     poll.stop();
                     qCritical() << "Live update not observed | Qt" << highlight.name() << "| Kirigami" << kirigamiAccent.name();
-                    app->exit(12);
+                    application->exit(12);
                 }
             });
             elapsed.start();
@@ -134,5 +143,7 @@ int main(int argc,char **argv)
             }
         }
     });
-    return app->exec();
+    const int result=app->exec();
+    qInfo() << "Quick probe exit status:" << result;
+    return result;
 }
