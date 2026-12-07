@@ -69,7 +69,7 @@ int main(int argc, char **argv)
             palette.setColor(group, QPalette::Highlight, QColor("#86ABD9"));
             palette.setColor(group, QPalette::HighlightedText, QColor("#ffffff"));
         }
-        for (const qreal dpr : {1.0, 2.0}) {
+        for (const qreal dpr : {1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0}) {
             for (const auto state : states) {
                 auto render = [&](const QString &name, QStyleOption &option, const QSize &size, auto draw) {
                     option.rect = QRect(QPoint(0, 0), size);
