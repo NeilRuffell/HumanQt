@@ -13,6 +13,7 @@ public:
     void polishPalette(QPalette &) const override;
     void menuPalette(QPalette &) const override;
     bool usesHumanQuickStyle() const override { return false; }
+    bool drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const override;
     bool drawPrimitive(QStyle::PrimitiveElement element, const QStyleOption *option,
                                QPainter *painter, bool embeddedRadio) const override;
     bool drawControl(QStyle::ControlElement element, const QStyleOption *option,

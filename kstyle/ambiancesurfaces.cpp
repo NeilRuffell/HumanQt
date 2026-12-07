@@ -126,6 +126,7 @@ Profile profile(Appearance appearance, const QColor &customAccent)
 {
     const bool dark = appearance == Appearance::Dark;
     Profile p;
+    p.appearance = appearance;
     p.window = QColor(dark ? "#3c3b37" : "#f2f1f0");
     p.foreground = QColor(dark ? "#dfdbd2" : "#4c4c4c");
     p.base = QColor(dark ? "#333230" : "#ffffff");
@@ -145,6 +146,9 @@ Profile profile(Appearance appearance, const QColor &customAccent)
     p.link = QColor("#dd4814");
     p.disabledText = dark ? QColor("#99968e") : shade(p.window, 0.8);
     p.disabledBase = dark ? QColor("#3c3b37") : shade(p.window, 0.97);
+    // New dark adaptation: distinguish operable controls from the dark canvas.
+    p.neutralControlBorder = dark ? QColor("#77746c") : QColor();
+    p.rangeHandle = dark ? QColor("#77746c") : p.window;
     return p;
 }
 
@@ -173,6 +177,9 @@ ThemeMetrics metrics()
     m.MenuItem_MarginHeight = 3;
     m.LineEdit_FrameWidth = 3;
     m.ComboBox_FrameWidth = 3;
+    m.ComboBox_EditableButtonWidth = 24;
+    m.ComboBox_EditableGap = 0;
+    m.ComboBox_EditableFieldInset = 3;
     m.SpinBox_FrameWidth = 4;
     m.Button_MarginWidth = 3;
     m.Frame_FrameRadius = 4;
@@ -266,6 +273,8 @@ void drawButton(QPainter *p, const QRectF &rect, const Profile &profile,
         p->drawPath(rounded(relief, 5));
     }
     border = mix(border, fill, 0.4);
+    if (profile.appearance == Appearance::Dark && enabled && !defaultButton)
+        border = mix(border, profile.neutralControlBorder, active ? 0.35 : 0.65);
     const QPainterPath fillPath = rounded(inner, 3);
     p->fillPath(fillPath, glaze(inner, fill, stops));
     edgeGlow(p, inner, shade(fill, glow), 3);
@@ -300,7 +309,8 @@ void drawEntry(QPainter *p, const QRectF &rect, const Profile &profile, QStyle::
         return;
     const bool enabled = state.testFlag(QStyle::State_Enabled);
     const bool focus = enabled && state.testFlag(QStyle::State_HasFocus);
-    const QColor border = focus ? profile.accent : shade(profile.window, contrast(enabled ? 0.5 : 0.75, themeContrast));
+    const QColor border = focus ? profile.accent : profile.appearance == Appearance::Dark && enabled
+        ? profile.neutralControlBorder : shade(profile.window, contrast(enabled ? 0.5 : 0.75, themeContrast));
     const QRectF relief = rect.adjusted(0.5,0.5,-0.5,-0.5);
     const QRectF frame = rect.adjusted(1.5,1.5,-1.5,-1.5);
     const QRectF inner = rect.adjusted(2.5,2.5,-2.5,-2.5);
@@ -424,6 +434,8 @@ void drawIndicator(QPainter *p, const QRectF &rect, const Profile &profile,
     const QRectF r(rect.center()-QPointF(side/2,side/2), QSizeF(side,side));
     const QColor bg = shade(profile.window, 0.92);
     QColor border = shade(bg, contrast(enabled ? 0.665 : 0.82, themeContrast));
+    if (profile.appearance == Appearance::Dark && enabled)
+        border = profile.neutralControlBorder;
     QColor fill = enabled ? profile.base : bg;
     QColor dot = enabled ? shade(profile.accent, hover ? 0.535*1.06 : 0.535) : border;
     if (marked && enabled) {
@@ -522,7 +534,7 @@ void drawScaleHandle(QPainter *p, const QRectF &rect, const Profile &profile,
     const bool enabled=state.testFlag(QStyle::State_Enabled);
     const bool active=enabled && state.testFlag(QStyle::State_Sunken);
     const bool hover=enabled && state.testFlag(QStyle::State_MouseOver);
-    const QColor fill=shade(profile.window,active ? 0.94 : hover ? 1.06 : enabled ? 1.0 : 0.95);
+    const QColor fill=shade(enabled ? profile.rangeHandle : profile.window,active ? 0.94 : hover ? 1.06 : enabled ? 1.0 : 0.95);
     const QColor border=mix(shade(fill,contrast(enabled ? 0.475 : 0.75,themeContrast)),fill,0.2);
     Stops stops{1.1,1,1,0.8};
     if (!enabled) for (auto &v:stops) v=decreased(v,3);
@@ -577,7 +589,7 @@ void drawScrollHandle(QPainter *p, const QRectF &rect, const Profile &profile,
     const QRectF r=horizontalRect(p,rect,horizontal);
     const bool active=state.testFlag(QStyle::State_Sunken);
     const bool hover=state.testFlag(QStyle::State_MouseOver);
-    const QColor fill=shade(profile.window,active ? 0.96 : hover ? 1.04 : 1);
+    const QColor fill=shade(state.testFlag(QStyle::State_Enabled) ? profile.rangeHandle : profile.window,active ? 0.96 : hover ? 1.04 : 1);
     const QColor border=mix(shade(profile.window,0.5*0.95),fill,0.4);
     surface(p,r,fill,border,Stops{1.2,1,1,0.86},20,0.925,0.925,1.3);
     p->restore();

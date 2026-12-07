@@ -147,6 +147,8 @@ int main(int argc, char **argv)
     window.setWindowTitle(QStringLiteral("Widget Lab — ") + app.style()->objectName());
     window.resize(680, 600);
 
+    // Force a local menu bar in the lab only, even with a desktop global menu.
+    if (!libraryPath.isEmpty()) window.menuBar()->setNativeMenuBar(false);
     auto *fileMenu = window.menuBar()->addMenu("&File");
     fileMenu->addAction("New");
     fileMenu->addAction("Open");

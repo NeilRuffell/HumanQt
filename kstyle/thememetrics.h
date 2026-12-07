@@ -19,6 +19,9 @@ struct ThemeMetrics {
     int CheckBox_Size = Metrics::CheckBox_Size;
     int ComboBox_FrameWidth = Metrics::ComboBox_FrameWidth;
     int ComboBox_ItemMarginWidth = Metrics::ComboBox_ItemMarginWidth;
+    int ComboBox_EditableButtonWidth = 26;
+    int ComboBox_EditableGap = 2;
+    int ComboBox_EditableFieldInset = 2;
     int Layout_ChildMarginWidth = Metrics::Layout_ChildMarginWidth;
     int Layout_DefaultSpacing = Metrics::Layout_DefaultSpacing;
     int Layout_TopLevelMarginWidth = Metrics::Layout_TopLevelMarginWidth;

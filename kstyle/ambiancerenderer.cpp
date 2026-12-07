@@ -5,6 +5,7 @@
 #include <QRegion>
 #include <QStyleOption>
 #include <QTabBar>
+#include <QAbstractSpinBox>
 
 namespace Breeze
 {
@@ -58,6 +59,13 @@ bool AmbianceRenderer::drawPrimitive(QStyle::PrimitiveElement element, const QSt
     if (!option || !painter) return false;
     switch(element) {
     case QStyle::PE_PanelLineEdit: case QStyle::PE_FrameLineEdit:
+        // QSpinBox and editable QComboBox own the surrounding frame.
+        // Their frameless child editors must not paint another inset border.
+        if (const auto *f=qstyleoption_cast<const QStyleOptionFrame *>(option); f && f->lineWidth==0) {
+            if (element==QStyle::PE_PanelLineEdit)
+                painter->fillRect(option->rect,option->state.testFlag(QStyle::State_Enabled) ? _profile.base : _profile.disabledBase);
+            return true;
+        }
         A::drawEntry(painter,option->rect,_profile,option->state); return true;
     case QStyle::PE_IndicatorCheckBox: case QStyle::PE_IndicatorItemViewItemCheck: case QStyle::PE_IndicatorRadioButton:
         A::drawIndicator(painter,option->rect,_profile,option->state,element==QStyle::PE_IndicatorRadioButton); return true;
@@ -111,7 +119,7 @@ void AmbianceRenderer::drawEntry(QPainter *painter, const QRect &rect, const QPa
 
 void AmbianceRenderer::drawInputButton(QPainter *painter, const QRect &rect, const QPalette &palette, bool enabled, bool focused, bool pressed, bool hovered) const
 {
-    A::drawButton(painter,rect,_profile,flags(enabled,focused,pressed,hovered));
+    A::drawButton(painter,rect,_profile,flags(enabled,focused,pressed,hovered),false,A::ButtonKind::Notebook);
 }
 
 void AmbianceRenderer::drawArrow(QPainter *painter, const QPointF &center, const QColor &color, bool up, qreal size) const
@@ -326,7 +334,7 @@ void AmbianceRenderer::drawToolbarButton(QPainter *painter, const QStyleOption *
 
 void AmbianceRenderer::drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const
 {
-    A::drawButton(painter,panel,_profile,flags(true,false,false,hover));
+    A::drawButton(painter,panel,_profile,flags(true,false,false,hover),false,A::ButtonKind::Notebook);
 }
 
 QColor AmbianceRenderer::frameOutline(const QPalette &palette) const
@@ -362,5 +370,35 @@ QColor AmbianceRenderer::splitButtonSeparator(const QPalette &palette) const
 QColor AmbianceRenderer::entryOutline(const QPalette &palette, bool enabled) const
 {
     return A::shade(_profile.window,A::contrast(enabled ? 0.5 : 0.75,0.6));
+}
+
+bool AmbianceRenderer::drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const
+{
+    const QRect panel=up.united(down);
+    if (panel.isEmpty()) return false;
+    // Murrine spinbuttonstyle 0: one button surface, with pressed
+    // half rendered only when active. Preserve Qt's subcontrol geometry.
+    const bool enabled=option->state.testFlag(QStyle::State_Enabled);
+    const bool pressed=enabled && option->state.testFlag(QStyle::State_Sunken);
+    const auto baseState=flags(enabled,false,false,false);
+    QRegion clip;
+    if (option->subControls.testFlag(QStyle::SC_SpinBoxUp)) clip+=up;
+    if (option->subControls.testFlag(QStyle::SC_SpinBoxDown)) clip+=down;
+    if (clip.isEmpty()) return true;
+    painter->save();
+    painter->setClipRegion(clip,Qt::IntersectClip);
+    A::drawButton(painter,panel,_profile,baseState,false,A::ButtonKind::Notebook);
+    if (pressed) {
+        const bool upper=option->activeSubControls.testFlag(QStyle::SC_SpinBoxUp) && option->stepEnabled.testFlag(QAbstractSpinBox::StepUpEnabled);
+        const bool lower=option->activeSubControls.testFlag(QStyle::SC_SpinBoxDown) && option->stepEnabled.testFlag(QAbstractSpinBox::StepDownEnabled);
+        if (upper || lower) {
+            painter->save();
+            painter->setClipRegion(upper && lower ? QRegion(panel) : QRegion(upper ? up : down),Qt::IntersectClip);
+            A::drawButton(painter,panel,_profile,baseState|QStyle::State_Sunken,false,A::ButtonKind::Notebook);
+            painter->restore();
+        }
+    }
+    painter->restore();
+    return true;
 }
 }

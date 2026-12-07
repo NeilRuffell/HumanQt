@@ -18,6 +18,7 @@ enum class ButtonKind { Command, Notebook };
 // Fixed neutral roles; only the accent is externally supplied.
 // Dark is an explicit adaptation of the original dark chrome.
 struct Profile {
+    Appearance appearance = Appearance::Light;
     QColor window;
     QColor foreground;
     QColor base;
@@ -36,6 +37,8 @@ struct Profile {
     QColor link;
     QColor disabledText;
     QColor disabledBase;
+    QColor neutralControlBorder;
+    QColor rangeHandle;
 };
 
 Profile profile(Appearance appearance, const QColor &accent = {});

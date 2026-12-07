@@ -3304,8 +3304,8 @@ QRect Style::comboBoxSubControlRect(const QStyleOptionComplex *option, SubContro
     if (editable && !flat &&
         (!widget || qobject_cast<const QComboBox *>(widget))) {
 
-        constexpr int buttonWidth = 26;
-        constexpr int gap = 2;
+        const int buttonWidth = _themeRenderer->metrics().ComboBox_EditableButtonWidth;
+        const int gap = _themeRenderer->metrics().ComboBox_EditableGap;
 
         if (rect.width() > buttonWidth + gap + 4) {
 
@@ -3328,7 +3328,8 @@ QRect Style::comboBoxSubControlRect(const QStyleOptionComplex *option, SubContro
                     field.right() - buttonWidth - gap
                 );
 
-                field.adjust(2, 2, -2, -2);
+                const int inset = _themeRenderer->metrics().ComboBox_EditableFieldInset;
+                field.adjust(inset, inset, -inset, -inset);
 
                 return visualRect(option, field);
             }
@@ -8449,11 +8450,11 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
 
                     if (combo->direction == Qt::RightToLeft)
                         entryRect.setLeft(
-                            arrowRect.right() + 3
+                            arrowRect.right() + _themeRenderer->metrics().ComboBox_EditableGap + 1
                         );
                     else
                         entryRect.setRight(
-                            arrowRect.left() - 3
+                            arrowRect.left() - _themeRenderer->metrics().ComboBox_EditableGap - 1
                         );
 
                     _themeRenderer->drawEntry(
@@ -8666,6 +8667,11 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
             return true;
         }
 
+        const bool unifiedPanel = _themeRenderer->drawSpinPanel(
+            painter, spinBoxOption,
+            subControlRect(CC_SpinBox, option, SC_SpinBoxUp, widget),
+            subControlRect(CC_SpinBox, option, SC_SpinBoxDown, widget));
+
         for (const auto subControl :
              {SC_SpinBoxUp, SC_SpinBoxDown}) {
 
@@ -8695,7 +8701,8 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
                 (option->activeSubControls & subControl);
 
             painter->save();
-            _themeRenderer->drawSpinStepper(painter, panel, palette, hover, option->direction);
+            if (!unifiedPanel)
+                _themeRenderer->drawSpinStepper(painter, panel, palette, hover, option->direction);
 
             QColor color = palette.color(
                 stepEnabled ? QPalette::Current

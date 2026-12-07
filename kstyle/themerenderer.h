@@ -17,6 +17,7 @@ class QStyleOption;
 class QStyleOptionTab;
 class QStyleOptionFrame;
 class QStyleOptionSlider;
+class QStyleOptionSpinBox;
 class QStyleOptionTabBarBase;
 class QWidget;
 
@@ -33,6 +34,7 @@ public:
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
+    virtual bool drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const { return false; }
 
     const ThemeMetrics &metrics() const noexcept
     {
