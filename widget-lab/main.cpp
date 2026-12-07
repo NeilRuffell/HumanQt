@@ -65,22 +65,83 @@ protected:
 
 int main(int argc, char **argv)
 {
-    QApplication app(argc, argv);
-
-    QPluginLoader loader;
-    const QStringList args=app.arguments();
-    const int pluginIndex=args.indexOf(QStringLiteral("--plugin"));
-    if (pluginIndex>=0) {
-        if (pluginIndex+2>=args.size()) return 2;
-        loader.setFileName(args.at(pluginIndex+1));
-        auto *plugin=qobject_cast<QStylePlugin *>(loader.instance());
-        if (!plugin) { qCritical() << loader.errorString(); return 3; }
-        auto *style=plugin->create(args.at(pluginIndex+2));
-        if (!style) { qCritical() << "Style creation failed"; return 4; }
-        style->setObjectName(args.at(pluginIndex+2));
-        app.setStyle(style);
-        app.setPalette(style->standardPalette());
+    // Consume lab-specific arguments before Qt's own command-line parser.
+    // Qt reserves -plugin/--plugin for generic plugins, not QStyle plugins.
+    QString libraryPath;
+    QString styleKey;
+    bool verifyOnly = false;
+    int write = 1;
+    for (int read = 1; read < argc; ++read) {
+        const QByteArray arg(argv[read]);
+        if (arg == "--style-library" || arg == "--plugin") {
+            if (!libraryPath.isEmpty() || read + 2 >= argc) {
+                qCritical("Usage: humanqt-widget-lab --style-library PATH KEY [--verify-style]");
+                return 2;
+            }
+            libraryPath = QString::fromLocal8Bit(argv[++read]);
+            styleKey = QString::fromLocal8Bit(argv[++read]);
+            if (libraryPath.isEmpty() || styleKey.isEmpty()) return 2;
+        } else if (arg == "--verify-style") {
+            verifyOnly = true;
+        } else {
+            argv[write++] = argv[read];
+        }
     }
+    argc = write;
+    argv[argc] = nullptr;
+
+    QApplication app(argc, argv);
+    QPluginLoader loader;
+    QPointer<QStyle> requested;
+    if (!libraryPath.isEmpty()) {
+        loader.setFileName(QFileInfo(libraryPath).absoluteFilePath());
+        auto *plugin = qobject_cast<QStylePlugin *>(loader.instance());
+        if (!plugin) {
+            qCritical() << "Cannot load style library:" << loader.fileName() << loader.errorString();
+            return 3;
+        }
+        requested = plugin->create(styleKey);
+        if (!requested) {
+            qCritical() << "Style factory rejected:" << styleKey;
+            return 4;
+        }
+        requested->setObjectName(styleKey);
+        app.setStyle(requested.data());
+        if (!requested || app.style() != requested.data()) {
+            qCritical("Requested style was not activated");
+            return 5;
+        }
+        app.setPalette(requested->standardPalette());
+    } else if (verifyOnly) {
+        qCritical("--verify-style requires --style-library PATH KEY");
+        return 2;
+    }
+
+    const auto verifyStyle = [&]() {
+        if (libraryPath.isEmpty()) return true;
+        if (!requested || app.style() != requested.data()) {
+            qCritical("Requested style was replaced");
+            return false;
+        }
+        const QColor background = app.palette().color(QPalette::Active, QPalette::Window);
+        const bool light = styleKey.compare(QStringLiteral("AmbianceQt"), Qt::CaseInsensitive) == 0;
+        const bool dark = styleKey.compare(QStringLiteral("AmbianceQtDark"), Qt::CaseInsensitive) == 0;
+        if ((light || dark) && (background != QColor(light ? "#f2f1f0" : "#3c3b37")
+                || app.style()->pixelMetric(QStyle::PM_SliderLength) != 14)) {
+            qCritical() << "Unexpected Ambiance palette or geometry:" << background
+                        << app.style()->pixelMetric(QStyle::PM_SliderLength);
+            return false;
+        }
+        return true;
+    };
+    if (!verifyStyle()) return 5;
+    if (!libraryPath.isEmpty()) {
+        qInfo().noquote() << "PASS: active style" << styleKey
+                          << "| window" << app.palette().color(QPalette::Window).name()
+                          << "| platform" << QGuiApplication::platformName()
+                          << "| library" << loader.fileName();
+    }
+    if (verifyOnly) return 0;
 
     QMainWindow window;
     window.setWindowTitle(QStringLiteral("Widget Lab — ") + app.style()->objectName());
@@ -1007,5 +1068,15 @@ int main(int argc, char **argv)
     );
 
     window.show();
+    if (!libraryPath.isEmpty()) {
+        QTimer::singleShot(0, &window, [&] {
+            if (!verifyStyle() || window.style() != requested.data()) {
+                qCritical("Style verification failed after showing the window");
+                app.exit(5);
+                return;
+            }
+            qInfo() << "Widget DPR:" << window.devicePixelRatioF();
+        });
+    }
     return app.exec();
 }
