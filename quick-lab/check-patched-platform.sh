@@ -60,12 +60,19 @@ mapfile -t sources < <(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'plasm
 [[ ${#sources[@]} == 1 ]] || { echo "Expected exactly one extracted source"; exit 5; }
 source="${sources[0]}"
 patch="$root/compatibility/plasma-integration/ambiance-pure-gui.patch"
-if git -C "$source" apply --reverse --check "$patch" >/dev/null 2>&1; then
-    echo "PASS: existing source already contains the expected compatibility patch"
+revision="$root/compatibility/plasma-integration/ambiance-pure-gui-selection.patch"
+if git -C "$source" apply --reverse --check "$revision" >/dev/null 2>&1; then
+    echo "PASS: existing source contains revised selection patch"
 else
-    git -C "$source" apply --check "$patch"
-    git -C "$source" apply "$patch"
-    echo "PASS: patch applied to matching Ubuntu source"
+    if git -C "$source" apply --reverse --check "$patch" >/dev/null 2>&1; then
+        echo "PASS: existing source already contains the base compatibility patch"
+    else
+        git -C "$source" apply --check "$patch"
+        git -C "$source" apply "$patch"
+    fi
+    git -C "$source" apply --check "$revision"
+    git -C "$source" apply "$revision"
+    echo "PASS: revised selection patch applied"
 fi
 cmake -S "$source" -B "$work/build" -DBUILD_QT5=OFF -DBUILD_QT6=ON -DBUILD_TESTING=OFF
 cmake --build "$work/build" --target KDEPlasmaPlatformTheme6 -j"$(nproc)"
