@@ -1,0 +1,46 @@
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.cpp b/qt6/src/platformtheme/kdeplatformtheme.cpp
+--- a/qt6/src/platformtheme/kdeplatformtheme.cpp
++++ b/qt6/src/platformtheme/kdeplatformtheme.cpp
+@@ -377,6 +377,42 @@
+         }
+     }
+ 
++    // Local AmbianceQt integration: pure QGuiApplication does not polish a
++    // QStyle at startup. Select the complete Quick module at this point.
++    // Respect environment and application resource overrides.
++    if (!qobject_cast<QApplication *>(qApp)
++        && !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")
++        && !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_FALLBACK_STYLE")
++        && !qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_CONF")
++        && !QFileInfo::exists(QStringLiteral(":/qtquickcontrols2.conf"))) {
++        const KConfigGroup cg(KSharedConfig::openConfig(), "KDE");
++        const auto theme = cg.readEntry(QStringLiteral("widgetStyle"), QStringLiteral("breeze")).toLower();
++        if (theme == QStringLiteral("ambianceqt") || theme == QStringLiteral("ambianceqtdark")) {
++            QStringList roots = qEnvironmentVariable("QML_IMPORT_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
++            roots += qEnvironmentVariable("QML2_IMPORT_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
++            roots += QLibraryInfo::path(QLibraryInfo::LibraryPath::QmlImportsPath);
++            const QStringList required = {
++                QStringLiteral("AmbianceQtQuick/qmldir"),
++                QStringLiteral("AmbianceQtQuick/RangeSlider.qml"),
++                QStringLiteral("AmbianceQtQuick/Switch.qml"),
++                QStringLiteral("AmbianceQtQuick/TextField.qml"),
++                QStringLiteral("HumanQt/AmbianceSurfaces/qmldir"),
++                QStringLiteral("HumanQt/AmbianceSurfaces/libambiancequick.so"),
++            };
++            for (const auto &root : roots) {
++                const QDir dir(root);
++                bool complete = true;
++                for (const auto &file : required) {
++                    complete = complete && QFileInfo(dir.filePath(file)).isFile();
++                }
++                if (complete) {
++                    QQuickStyle::setStyle(QStringLiteral("AmbianceQtQuick"));
++                    return;
++                }
++            }
++        }
++    }
++
+     // if the user is running only a QGuiApplication, use org.kde.breeze style if it's installed.
+     if (!qobject_cast<QApplication *>(qApp)) {
+         // /org/kde/breeze/components is not installed by org.kde.breeze, but the impl folder is

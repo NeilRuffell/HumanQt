@@ -25,3 +25,7 @@ target_link_libraries(ambiance-quick-probe PRIVATE Qt6::Widgets Qt6::Qml Qt6::Qu
 set(AMBIANCE_QML_BUILD_ROOT "${CMAKE_CURRENT_BINARY_DIR}/qml")
 add_subdirectory(../qml-ambiance ambiance-qml)
 add_dependencies(ambiance-quick-probe ambiancequick)
+
+# Pure QGuiApplication startup diagnostic, deliberately without Widgets.
+add_executable(ambiance-native-gui-probe ambiance-native-gui-probe.cpp)
+target_link_libraries(ambiance-native-gui-probe PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
