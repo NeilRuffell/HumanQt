@@ -741,7 +741,7 @@ void Helper::renderCheckBoxBackground(QPainter *painter,
     }
     painter->setPen(QPen(penBrush, PenWidth::Frame));
 
-    const auto radius = Metrics::CheckBox_Radius;
+    const auto radius = _themeRenderer->metrics().CheckBox_Radius;
 
     painter->setBrush(palette.button().color().darker(sunken ? radioCheckSunkenDarkeningFactor : 100));
     painter->drawRoundedRect(frameRect, radius, radius);
@@ -788,7 +788,7 @@ void Helper::renderCheckBox(QPainter *painter,
         painter->setPen(QPen(neutalHighlight ? neutralText(palette).lighter() : focusColor(palette), PenWidth::Frame));
         painter->setBrush(Qt::NoBrush);
 
-        painter->drawRoundedRect(frameRect.adjusted(0.5, 0.5, -0.5, -0.5), Metrics::CheckBox_Radius, Metrics::CheckBox_Radius);
+        painter->drawRoundedRect(frameRect.adjusted(0.5, 0.5, -0.5, -0.5), _themeRenderer->metrics().CheckBox_Radius, _themeRenderer->metrics().CheckBox_Radius);
 
         painter->restore();
     }

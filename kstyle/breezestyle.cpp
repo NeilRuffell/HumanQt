@@ -163,7 +163,7 @@ public:
         : QItemDelegate(parent)
         , _renderer(std::move(renderer))
         , _proxy(parent->itemDelegate())
-        , _itemMargin(Breeze::Metrics::ComboBox_ItemMarginWidth)
+        , _itemMargin(_renderer->metrics().ComboBox_ItemMarginWidth)
     {
     }
 
@@ -745,7 +745,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     switch (metric) {
     case PM_MenuHMargin:
     case PM_MenuVMargin:
-        return Metrics::MenuItem_HighlightGap;
+        return _themeRenderer->metrics().MenuItem_HighlightGap;
 
     // small icon size
     case PM_SmallIconSize: {
@@ -771,14 +771,14 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         }
         if (qobject_cast<const QLineEdit *>(widget)
             || (widget && widget->inherits("KUrlNavigator"))) {
-            return Metrics::LineEdit_FrameWidth;
+            return _themeRenderer->metrics().LineEdit_FrameWidth;
         } else if (isControl) {
             const QString &elementType = option->styleObject->property("elementType").toString();
             if (elementType == QLatin1String("edit") || elementType == QLatin1String("spinbox")) {
-                return Metrics::LineEdit_FrameWidth;
+                return _themeRenderer->metrics().LineEdit_FrameWidth;
 
             } else if (elementType == QLatin1String("combobox")) {
-                return Metrics::ComboBox_FrameWidth;
+                return _themeRenderer->metrics().ComboBox_FrameWidth;
             }
 
             return Metrics::Frame_FrameWidth;
@@ -830,11 +830,11 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     case PM_ComboBoxFrameWidth: {
         const auto comboBoxOption(qstyleoption_cast<const QStyleOptionComboBox *>(option));
-        return comboBoxOption && comboBoxOption->editable ? Metrics::LineEdit_FrameWidth : Metrics::ComboBox_FrameWidth;
+        return comboBoxOption && comboBoxOption->editable ? _themeRenderer->metrics().LineEdit_FrameWidth : _themeRenderer->metrics().ComboBox_FrameWidth;
     }
 
     case PM_SpinBoxFrameWidth:
-        return Metrics::SpinBox_FrameWidth;
+        return _themeRenderer->metrics().SpinBox_FrameWidth;
     case PM_ToolBarFrameWidth:
         return Metrics::ToolBar_FrameWidth;
     case PM_ToolTipLabelFrameWidth:
@@ -854,28 +854,28 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
          * depending on  widget type
          */
         if ((option && (option->state & QStyle::State_Window)) || (widget && widget->isWindow())) {
-            return Metrics::Layout_TopLevelMarginWidth;
+            return _themeRenderer->metrics().Layout_TopLevelMarginWidth;
 
         } else if (widget && widget->inherits("KPageView")) {
             return 0;
 
         } else {
-            return Metrics::Layout_ChildMarginWidth;
+            return _themeRenderer->metrics().Layout_ChildMarginWidth;
         }
     }
 
     case PM_LayoutHorizontalSpacing:
-        return Metrics::Layout_DefaultSpacing;
+        return _themeRenderer->metrics().Layout_DefaultSpacing;
     case PM_LayoutVerticalSpacing:
-        return Metrics::Layout_DefaultSpacing;
+        return _themeRenderer->metrics().Layout_DefaultSpacing;
 
     // buttons
     case PM_ButtonMargin: {
         // needs special case for kcalc buttons, to prevent the application to set too small margins
         if (widget && widget->inherits("KCalcButton")) {
-            return Metrics::Button_MarginWidth + 4;
+            return _themeRenderer->metrics().Button_MarginWidth + 4;
         } else {
-            return Metrics::Button_MarginWidth;
+            return _themeRenderer->metrics().Button_MarginWidth;
         }
     }
 
@@ -907,7 +907,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // menu buttons
     case PM_MenuButtonIndicator:
-        return Metrics::MenuButton_IndicatorWidth;
+        return _themeRenderer->metrics().MenuButton_IndicatorWidth;
 
     // toolbars
     case PM_ToolBarHandleExtent:
@@ -921,7 +921,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         }
         return Metrics::ToolBar_SeparatorWidth;
     case PM_ToolBarExtensionExtent:
-        return pixelMetric(PM_SmallIconSize, option, widget) + 2 * Metrics::ToolButton_MarginWidth;
+        return pixelMetric(PM_SmallIconSize, option, widget) + 2 * _themeRenderer->metrics().ToolButton_MarginWidth;
 
     case PM_ToolBarItemMargin:
         return Metrics::ToolBar_ItemMargin;
@@ -969,11 +969,11 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_IndicatorHeight:
     case PM_ExclusiveIndicatorWidth:
     case PM_ExclusiveIndicatorHeight:
-        return Metrics::CheckBox_Size;
+        return _themeRenderer->metrics().CheckBox_Size;
 
     case PM_CheckBoxLabelSpacing:
     case PM_RadioButtonLabelSpacing:
-        return Metrics::CheckBox_ItemSpacing;
+        return _themeRenderer->metrics().CheckBox_ItemSpacing;
 
     // list headers
     case PM_HeaderMarkSize:
@@ -988,7 +988,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_DockWidgetTitleMargin:
         return Metrics::Frame_FrameWidth;
     case PM_DockWidgetTitleBarButtonMargin:
-        return Metrics::ToolButton_MarginWidth;
+        return _themeRenderer->metrics().ToolButton_MarginWidth;
 
     case PM_SplitterWidth:
         // HumanQt R29: same grip extent for widgets and generic callers.
@@ -2231,7 +2231,7 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
         drawControl(QStyle::CE_PushButton, &option, &painter, button);
 
         // offset
-        const int margin(Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
+        const int margin(_themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth);
         QPoint offset(margin, margin);
 
         // state
@@ -2251,7 +2251,7 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
                                                       button->isChecked() ? QIcon::On : QIcon::Off));
             drawItemPixmap(&painter, pixmapRect, Qt::AlignCenter, pixmap);
 
-            offset.rx() += pixmapSize.width() + Metrics::Button_ItemSpacing;
+            offset.rx() += pixmapSize.width() + _themeRenderer->metrics().Button_ItemSpacing;
         }
 
         // text rect
@@ -2438,7 +2438,7 @@ QRect Style::pushButtonContentsRect(const QStyleOption *option, const QWidget *)
 //___________________________________________________________________________________________________________________
 QRect Style::checkBoxContentsRect(const QStyleOption *option, const QWidget *) const
 {
-    return visualRect(option, option->rect.adjusted(Metrics::CheckBox_Size + Metrics::CheckBox_ItemSpacing, 0, 0, 0));
+    return visualRect(option, option->rect.adjusted(_themeRenderer->metrics().CheckBox_Size + _themeRenderer->metrics().CheckBox_ItemSpacing, 0, 0, 0));
 }
 
 //___________________________________________________________________________________________________________________
@@ -3129,7 +3129,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
             titleHeight = groupBoxOption->fontMetrics.height();
         }
         if (checkable) {
-            titleHeight = qMax(titleHeight, int(Metrics::CheckBox_Size));
+            titleHeight = qMax(titleHeight, int(_themeRenderer->metrics().CheckBox_Size));
         }
 
         // add margin
@@ -3176,10 +3176,10 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         }
 
         if (checkable) {
-            titleHeight = qMax(titleHeight, int(Metrics::CheckBox_Size));
-            titleWidth += Metrics::CheckBox_Size;
+            titleHeight = qMax(titleHeight, int(_themeRenderer->metrics().CheckBox_Size));
+            titleWidth += _themeRenderer->metrics().CheckBox_Size;
             if (!emptyText) {
-                titleWidth += Metrics::CheckBox_ItemSpacing;
+                titleWidth += _themeRenderer->metrics().CheckBox_ItemSpacing;
             }
         }
 
@@ -3194,10 +3194,10 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
 
         if (subControl == SC_GroupBoxCheckBox) {
             // vertical centering
-            titleRect = centerRect(titleRect, titleWidth, Metrics::CheckBox_Size);
+            titleRect = centerRect(titleRect, titleWidth, _themeRenderer->metrics().CheckBox_Size);
 
             // horizontal positioning
-            const QRect subRect(titleRect.topLeft(), QSize(Metrics::CheckBox_Size, titleRect.height()));
+            const QRect subRect(titleRect.topLeft(), QSize(_themeRenderer->metrics().CheckBox_Size, titleRect.height()));
             return visualRect(option->direction, rect, subRect);
 
         } else {
@@ -3208,7 +3208,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
             // horizontal positioning
             auto subRect(titleRect);
             if (checkable) {
-                subRect.adjust(Metrics::CheckBox_Size + Metrics::CheckBox_ItemSpacing, 0, 0, 0);
+                subRect.adjust(_themeRenderer->metrics().CheckBox_Size + _themeRenderer->metrics().CheckBox_ItemSpacing, 0, 0, 0);
             }
             return visualRect(option->direction, rect, subRect);
         }
@@ -3234,7 +3234,7 @@ QRect Style::toolButtonSubControlRect(const QStyleOptionComplex *option, SubCont
 
     // store rect
     const auto &rect(option->rect);
-    const int menuButtonWidth(Metrics::MenuButton_IndicatorWidth);
+    const int menuButtonWidth(_themeRenderer->metrics().MenuButton_IndicatorWidth);
     switch (subControl) {
     case SC_ToolButtonMenu: {
         // check features
@@ -3334,16 +3334,16 @@ QRect Style::comboBoxSubControlRect(const QStyleOptionComplex *option, SubContro
             rect = insideMargin(rect, Metrics::Frame_FrameWidth);
         }
 
-        QRect arrowRect(rect.right() - Metrics::MenuButton_IndicatorWidth + 1, rect.top(), Metrics::MenuButton_IndicatorWidth, rect.height());
+        QRect arrowRect(rect.right() - _themeRenderer->metrics().MenuButton_IndicatorWidth + 1, rect.top(), _themeRenderer->metrics().MenuButton_IndicatorWidth, rect.height());
 
-        arrowRect = centerRect(arrowRect, Metrics::MenuButton_IndicatorWidth, Metrics::MenuButton_IndicatorWidth);
+        arrowRect = centerRect(arrowRect, _themeRenderer->metrics().MenuButton_IndicatorWidth, _themeRenderer->metrics().MenuButton_IndicatorWidth);
         return visualRect(option, arrowRect);
     }
 
     case SC_ComboBoxEditField: {
         QRect labelRect;
         const int frameWidth(pixelMetric(PM_ComboBoxFrameWidth, option, widget));
-        labelRect = QRect(rect.left(), rect.top(), rect.width() - Metrics::MenuButton_IndicatorWidth, rect.height());
+        labelRect = QRect(rect.left(), rect.top(), rect.width() - _themeRenderer->metrics().MenuButton_IndicatorWidth, rect.height());
 
         // remove margins
         if (!flat && rect.height() >= option->fontMetrics.height() + 2 * frameWidth) {
@@ -3389,7 +3389,7 @@ QRect Style::spinBoxSubControlRect(const QStyleOptionComplex *option, SubControl
                 rect.adjusted(1, 1, -1, -1);
 
             const int width =
-                Metrics::SpinBox_ArrowButtonWidth;
+                _themeRenderer->metrics().SpinBox_ArrowButtonWidth;
 
             if (inner.height() >= 4 &&
                 inner.width() > width) {
@@ -3423,15 +3423,15 @@ QRect Style::spinBoxSubControlRect(const QStyleOptionComplex *option, SubControl
     case SC_SpinBoxUp:
     case SC_SpinBoxDown: {
         // take out frame width
-        if (!flat && rect.height() >= 2 * Metrics::Frame_FrameWidth + Metrics::SpinBox_ArrowButtonWidth) {
+        if (!flat && rect.height() >= 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth) {
             rect = insideMargin(rect, Metrics::Frame_FrameWidth);
         }
 
         QRect arrowRect;
-        arrowRect = QRect(rect.right() - Metrics::SpinBox_ArrowButtonWidth + 1, rect.top(), Metrics::SpinBox_ArrowButtonWidth, rect.height());
+        arrowRect = QRect(rect.right() - _themeRenderer->metrics().SpinBox_ArrowButtonWidth + 1, rect.top(), _themeRenderer->metrics().SpinBox_ArrowButtonWidth, rect.height());
 
-        const int arrowHeight(qMin(rect.height(), int(Metrics::SpinBox_ArrowButtonWidth)));
-        arrowRect = centerRect(arrowRect, Metrics::SpinBox_ArrowButtonWidth, arrowHeight);
+        const int arrowHeight(qMin(rect.height(), int(_themeRenderer->metrics().SpinBox_ArrowButtonWidth)));
+        arrowRect = centerRect(arrowRect, _themeRenderer->metrics().SpinBox_ArrowButtonWidth, arrowHeight);
         arrowRect.setHeight(arrowHeight / 2);
         if (subControl == SC_SpinBoxDown) {
             arrowRect.translate(0, arrowHeight / 2);
@@ -3445,7 +3445,7 @@ QRect Style::spinBoxSubControlRect(const QStyleOptionComplex *option, SubControl
 
         QRect labelRect = rect;
         if (showButtons) {
-            labelRect.setRight(rect.right() - Metrics::SpinBox_ArrowButtonWidth);
+            labelRect.setRight(rect.right() - _themeRenderer->metrics().SpinBox_ArrowButtonWidth);
         }
 
         // remove right side line editor margins
@@ -3697,13 +3697,13 @@ QSize Style::checkBoxSizeFromContents(const QStyleOption *option, const QSize &c
     QSize size(contentsSize);
 
     // add focus height
-    size = expandSize(size, 0, Metrics::CheckBox_FocusMarginWidth);
+    size = expandSize(size, 0, _themeRenderer->metrics().CheckBox_FocusMarginWidth);
 
     // make sure there is enough height for indicator
-    size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
+    size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().CheckBox_Size)));
 
     // Add space for the indicator
-    size.rwidth() += Metrics::CheckBox_Size;
+    size.rwidth() += _themeRenderer->metrics().CheckBox_Size;
 
     auto buttonOption = qstyleoption_cast<const QStyleOptionButton *>(option);
     if (!buttonOption) {
@@ -3712,12 +3712,12 @@ QSize Style::checkBoxSizeFromContents(const QStyleOption *option, const QSize &c
 
     if (!buttonOption->icon.isNull()) {
         // Add space for the icon
-        size.rwidth() += Metrics::CheckBox_ItemSpacing;
+        size.rwidth() += _themeRenderer->metrics().CheckBox_ItemSpacing;
     }
 
     if (!buttonOption->text.isEmpty()) {
         // also add extra space, to leave room to the right of the label
-        size.rwidth() += Metrics::CheckBox_ItemSpacing;
+        size.rwidth() += _themeRenderer->metrics().CheckBox_ItemSpacing;
     }
 
     return size;
@@ -3750,15 +3750,15 @@ QSize Style::comboBoxSizeFromContents(const QStyleOption *option, const QSize &c
     QSize size(contentsSize);
 
     // make sure there is enough height for the button
-    size.setHeight(qMax(size.height(), int(Metrics::MenuButton_IndicatorWidth)));
+    size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().MenuButton_IndicatorWidth)));
 
     // add relevant margin
     const int frameWidth(pixelMetric(PM_ComboBoxFrameWidth, option, widget));
     size = expandSize(size, frameWidth);
 
     // add button width and spacing
-    size.rwidth() += Metrics::MenuButton_IndicatorWidth + 2;
-    size.rwidth() += Metrics::Button_ItemSpacing;
+    size.rwidth() += _themeRenderer->metrics().MenuButton_IndicatorWidth + 2;
+    size.rwidth() += _themeRenderer->metrics().Button_ItemSpacing;
 
 
     if (comboBoxOption->editable &&
@@ -3766,7 +3766,7 @@ QSize Style::comboBoxSizeFromContents(const QStyleOption *option, const QSize &c
         (!widget || qobject_cast<const QComboBox *>(widget))) {
 
         size.rwidth() += qMax(
-            0, 28 - int(Metrics::MenuButton_IndicatorWidth)
+            0, 28 - int(_themeRenderer->metrics().MenuButton_IndicatorWidth)
         );
     }
 
@@ -3794,12 +3794,12 @@ QSize Style::spinBoxSizeFromContents(const QStyleOption *option, const QSize &co
     }
 
     // make sure there is enough height for the button
-    size.setHeight(qMax(size.height(), int(Metrics::SpinBox_ArrowButtonWidth)));
+    size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().SpinBox_ArrowButtonWidth)));
 
     // add button width and spacing
     const bool showButtons = spinBoxOption->buttonSymbols != QAbstractSpinBox::NoButtons;
     if (showButtons) {
-        size.rwidth() += Metrics::SpinBox_ArrowButtonWidth;
+        size.rwidth() += _themeRenderer->metrics().SpinBox_ArrowButtonWidth;
     }
 
     return size;
@@ -3951,7 +3951,7 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize 
             size.rwidth() += iconSize.width();
 
             if (hasText) {
-                size.rwidth() += Metrics::Button_ItemSpacing;
+                size.rwidth() += _themeRenderer->metrics().Button_ItemSpacing;
             }
         }
     }
@@ -3959,18 +3959,18 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize 
     // menu
     const bool hasMenu(buttonOption->features & QStyleOptionButton::HasMenu);
     if (hasMenu) {
-        size.rwidth() += Metrics::MenuButton_IndicatorWidth;
+        size.rwidth() += _themeRenderer->metrics().MenuButton_IndicatorWidth;
         if (hasText || hasIcon) {
-            size.rwidth() += Metrics::Button_ItemSpacing;
+            size.rwidth() += _themeRenderer->metrics().Button_ItemSpacing;
         }
     }
 
     // expand with buttons margin
-    size = expandSize(size, Metrics::Button_MarginWidth);
+    size = expandSize(size, _themeRenderer->metrics().Button_MarginWidth);
 
     // make sure buttons have a minimum width
     if (hasText) {
-        size.setWidth(qMax(size.width(), int(Metrics::Button_MinWidth)));
+        size.setWidth(qMax(size.width(), int(_themeRenderer->metrics().Button_MinWidth)));
     }
 
     // finally add frame margins
@@ -3995,10 +3995,10 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
 
     const auto menuStyle = BreezePrivate::toolButtonMenuArrowStyle(toolButtonOption);
     if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineLarge) {
-        size.rwidth() += Metrics::MenuButton_IndicatorWidth;
+        size.rwidth() += _themeRenderer->metrics().MenuButton_IndicatorWidth;
     }
 
-    const int marginWidth(autoRaise ? Metrics::ToolButton_MarginWidth : Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
+    const int marginWidth(autoRaise ? _themeRenderer->metrics().ToolButton_MarginWidth : _themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth);
 
     size = expandSize(size, marginWidth);
 
@@ -4008,7 +4008,7 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
 //______________________________________________________________
 QSize Style::menuBarItemSizeFromContents(const QStyleOption *, const QSize &contentsSize, const QWidget *) const
 {
-    return expandSize(contentsSize, Metrics::MenuBarItem_MarginWidth, Metrics::MenuBarItem_MarginHeight);
+    return expandSize(contentsSize, _themeRenderer->metrics().MenuBarItem_MarginWidth, _themeRenderer->metrics().MenuBarItem_MarginHeight);
 }
 
 //______________________________________________________________
@@ -4048,12 +4048,12 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
 
         // add icon width
         if (iconWidth > 0) {
-            leftColumnWidth += iconWidth + Metrics::MenuItem_ItemSpacing;
+            leftColumnWidth += iconWidth + _themeRenderer->metrics().MenuItem_ItemSpacing;
         }
 
         // add checkbox indicator width
         if (menuItemOption->menuHasCheckableItems) {
-            leftColumnWidth += Metrics::CheckBox_Size + Metrics::MenuItem_ItemSpacing;
+            leftColumnWidth += _themeRenderer->metrics().CheckBox_Size + _themeRenderer->metrics().MenuItem_ItemSpacing;
         }
 
         // add spacing for accelerator
@@ -4065,16 +4065,16 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
          * ( see QMenuPrivate::calcActionRects() )
          */
         if (hasAccelerator) {
-            size.rwidth() += Metrics::MenuItem_AcceleratorSpace;
+            size.rwidth() += _themeRenderer->metrics().MenuItem_AcceleratorSpace;
         }
 
         // right column
-        const int rightColumnWidth = Metrics::MenuButton_IndicatorWidth + Metrics::MenuItem_ItemSpacing;
+        const int rightColumnWidth = _themeRenderer->metrics().MenuButton_IndicatorWidth + _themeRenderer->metrics().MenuItem_ItemSpacing;
         size.rwidth() += leftColumnWidth + rightColumnWidth;
 
         // make sure height is large enough for icon and arrow
-        size.setHeight(qMax(size.height(), int(Metrics::MenuButton_IndicatorWidth)));
-        size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
+        size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().MenuButton_IndicatorWidth)));
+        size.setHeight(qMax(size.height(), int(_themeRenderer->metrics().CheckBox_Size)));
         size.setHeight(qMax(size.height(), iconWidth));
 
         if (qobject_cast<const QMenu *>(widget)) {
@@ -4089,7 +4089,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
                 17,
                 qMax(fm.height(),
                      qMax(iconHeight,
-                          int(Metrics::CheckBox_Size)))
+                          int(_themeRenderer->metrics().CheckBox_Size)))
             );
 
             size.rwidth() += 4;
@@ -4098,13 +4098,13 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
 
             return expandSize(
                 size,
-                Metrics::MenuItem_MarginWidth,
+                _themeRenderer->metrics().MenuItem_MarginWidth,
                 3
             );
         }
 
         size.setHeight(size.height() + 1); // Make sure to add one pixel here to follow QQC2 style more closely
-        return expandSize(size, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight);
+        return expandSize(size, _themeRenderer->metrics().MenuItem_MarginWidth, _themeRenderer->metrics().MenuItem_MarginHeight);
     }
 
     case QStyleOptionMenuItem::Separator: {
@@ -4120,7 +4120,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
             // Human QSS separator:
             // 4px top margin, 2px border, 3px bottom.
             return {
-                w + Metrics::MenuItem_MarginWidth * 2,
+                w + _themeRenderer->metrics().MenuItem_MarginWidth * 2,
                 9
             };
         }
@@ -4146,14 +4146,14 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
             }
 
             if (menuItemOption->menuHasCheckableItems) {
-                h = qMax(h, Metrics::CheckBox_Size);
+                h = qMax(h, _themeRenderer->metrics().CheckBox_Size);
             }
 
-            h = qMax(h, Metrics::MenuButton_IndicatorWidth);
-            h += Metrics::MenuItem_MarginHeight; // extra top padding
+            h = qMax(h, _themeRenderer->metrics().MenuButton_IndicatorWidth);
+            h += _themeRenderer->metrics().MenuItem_MarginHeight; // extra top padding
         }
 
-        return {w + Metrics::MenuItem_MarginWidth * 2, h + Metrics::MenuItem_MarginHeight};
+        return {w + _themeRenderer->metrics().MenuItem_MarginWidth * 2, h + _themeRenderer->metrics().MenuItem_MarginHeight};
     }
 
     // for all other cases, return input
@@ -4571,7 +4571,7 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
     }
 
     // make sure there is enough room to render frame
-    if (rect.height() < 2 * Metrics::LineEdit_FrameWidth + option->fontMetrics.height()) {
+    if (rect.height() < 2 * _themeRenderer->metrics().LineEdit_FrameWidth + option->fontMetrics.height()) {
         const auto &background = palette.color(QPalette::Base);
 
         painter->setPen(Qt::NoPen);
@@ -5163,7 +5163,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
     const auto menuStyle = BreezePrivate::toolButtonMenuArrowStyle(option);
     if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl) {
         // NOTE: working around weird issue with flat toolbuttons having unusually wide rects
-        const auto clipRect = baseRect.adjusted(0, 0, flat ? -Metrics::ToolButton_InlineIndicatorWidth - Metrics::ToolButton_ItemSpacing * 2 : 0, 0);
+        const auto clipRect = baseRect.adjusted(0, 0, flat ? -_themeRenderer->metrics().ToolButton_InlineIndicatorWidth - _themeRenderer->metrics().ToolButton_ItemSpacing * 2 : 0, 0);
         painter->setClipRect(visualRect(option, clipRect));
         baseRect.adjust(0, 0, Metrics::Frame_FrameRadius + PenWidth::Shadow, 0);
         baseRect = visualRect(option, baseRect);
@@ -5923,11 +5923,11 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
     if (buttonOption->features & QStyleOptionButton::HasMenu) {
         // define rect
         auto arrowRect(contentsRect);
-        arrowRect.setLeft(contentsRect.right() - Metrics::MenuButton_IndicatorWidth + 1);
-        arrowRect = centerRect(arrowRect, Metrics::MenuButton_IndicatorWidth, Metrics::MenuButton_IndicatorWidth);
+        arrowRect.setLeft(contentsRect.right() - _themeRenderer->metrics().MenuButton_IndicatorWidth + 1);
+        arrowRect = centerRect(arrowRect, _themeRenderer->metrics().MenuButton_IndicatorWidth, _themeRenderer->metrics().MenuButton_IndicatorWidth);
 
-        contentsRect.setRight(arrowRect.left() - Metrics::Button_ItemSpacing - 1);
-        contentsRect.adjust(Metrics::Button_MarginWidth, 0, 0, 0);
+        contentsRect.setRight(arrowRect.left() - _themeRenderer->metrics().Button_ItemSpacing - 1);
+        contentsRect.adjust(_themeRenderer->metrics().Button_MarginWidth, 0, 0, 0);
 
         arrowRect = visualRect(option, arrowRect);
 
@@ -5959,11 +5959,11 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
     } else if (hasIcon && !hasText) {
         iconRect = contentsRect;
     } else {
-        const int contentsWidth(iconSize.width() + textSize.width() + Metrics::Button_ItemSpacing);
+        const int contentsWidth(iconSize.width() + textSize.width() + _themeRenderer->metrics().Button_ItemSpacing);
         iconRect = QRect(
             QPoint(contentsRect.left() + (contentsRect.width() - contentsWidth) / 2, contentsRect.top() + (contentsRect.height() - iconSize.height()) / 2),
             iconSize);
-        textRect = QRect(QPoint(iconRect.right() + Metrics::ToolButton_ItemSpacing + 1, contentsRect.top() + (contentsRect.height() - textSize.height()) / 2),
+        textRect = QRect(QPoint(iconRect.right() + _themeRenderer->metrics().ToolButton_ItemSpacing + 1, contentsRect.top() + (contentsRect.height() - textSize.height()) / 2),
                          textSize);
     }
 
@@ -6017,7 +6017,7 @@ bool Style::drawIconButtonControl(const QStyleOption *option, QPainter *painter,
 
     // Basically pushButtonSizeFromContents.
     QSize overlaySize = overlayOption.iconSize;
-    overlaySize = expandSize(overlaySize, Metrics::Button_MarginWidth);
+    overlaySize = expandSize(overlaySize, _themeRenderer->metrics().Button_MarginWidth);
     overlaySize = expandSize(overlaySize, Metrics::Frame_FrameWidth);
 
     // Fit the overlay button and be able to see at least some part of the icon.
@@ -6129,7 +6129,7 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
         textRect = visualRect(option, contentsRect);
         textFlags |= Qt::AlignCenter;
     } else if (textUnderIcon) {
-        const int contentsHeight(iconSize.height() + textSize.height() + Metrics::ToolButton_ItemSpacing);
+        const int contentsHeight(iconSize.height() + textSize.height() + _themeRenderer->metrics().ToolButton_ItemSpacing);
         iconRect = {
             QPoint(contentsRect.left() + (contentsRect.width() - iconSize.width()) / 2,
                    contentsRect.top() + (contentsRect.height() - contentsHeight) / 2),
@@ -6137,7 +6137,7 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
         };
         textRect = {
             QPoint(contentsRect.left() + (contentsRect.width() - textSize.width()) / 2,
-                   iconRect.bottom() + Metrics::ToolButton_ItemSpacing + 1),
+                   iconRect.bottom() + _themeRenderer->metrics().ToolButton_ItemSpacing + 1),
             textSize
         };
 
@@ -6149,14 +6149,14 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     } else if (hasIcon && hasText) {
         const bool leftAlign(widget && widget->property(PropertyNames::toolButtonAlignment).toInt() == Qt::AlignLeft);
         if (leftAlign) {
-            const int marginWidth(Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth + 1);
+            const int marginWidth(_themeRenderer->metrics().Button_MarginWidth + Metrics::Frame_FrameWidth + 1);
             iconRect = {
                 QPoint(contentsRect.left() + marginWidth,
                        contentsRect.top() + (contentsRect.height() - iconSize.height()) / 2),
                 iconSize
             };
         } else {
-            const int contentsWidth(iconSize.width() + textSize.width() + Metrics::ToolButton_ItemSpacing);
+            const int contentsWidth(iconSize.width() + textSize.width() + _themeRenderer->metrics().ToolButton_ItemSpacing);
             iconRect = {
                 QPoint(contentsRect.left() + (contentsRect.width() - contentsWidth) / 2,
                        contentsRect.top() + (contentsRect.height() - iconSize.height()) / 2),
@@ -6165,7 +6165,7 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
         }
 
         const int padding = (contentsRect.height() - textSize.height()) / 2;
-        textRect = {QPoint(iconRect.right() + Metrics::ToolButton_ItemSpacing + 1, contentsRect.top() + padding),
+        textRect = {QPoint(iconRect.right() + _themeRenderer->metrics().ToolButton_ItemSpacing + 1, contentsRect.top() + padding),
                     QSize(textSize.width(), contentsRect.height() - 2 * padding)};
 
         // Don't use QRect::isEmpty(). It does not return true if size is 0x0.
@@ -6527,13 +6527,13 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
 
     // deal with separators
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
-        auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0,
-                                         -Metrics::MenuItem_MarginWidth, 0);
+        auto contentsRect = rect.adjusted(_themeRenderer->metrics().MenuItem_MarginWidth, 0,
+                                         -_themeRenderer->metrics().MenuItem_MarginWidth, 0);
         const QColor separatorColor =
             _helper->separatorColor(palette);
 
         if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
-            contentsRect.adjust(0, Metrics::MenuItem_MarginHeight, 0, 0);
+            contentsRect.adjust(0, _themeRenderer->metrics().MenuItem_MarginHeight, 0, 0);
             int flags = visualAlignment(option->direction, Qt::AlignLeft) | Qt::AlignVCenter;
             flags |= Qt::TextSingleLine | Qt::TextHideMnemonic | Qt::TextDontClip;
             auto font = menuItemOption->font;
@@ -6553,7 +6553,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             // size calculations since the line is meant to fill the
             // remaining available area after the label has been rendered.
             const qreal spacing = pixelMetric(PM_MenuHMargin, option, widget)
-                                + Metrics::MenuItem_MarginWidth - 1;
+                                + _themeRenderer->metrics().MenuItem_MarginWidth - 1;
             if (reverseLayout) {
                 contentsRect.setRight(textRect.left() - spacing);
             } else {
@@ -6576,10 +6576,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         _themeRenderer->drawMenuSelection(painter, option, false);
 
     // get rect available for contents
-    auto contentsRect(insideMargin(rect, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight));
+    auto contentsRect(insideMargin(rect, _themeRenderer->metrics().MenuItem_MarginWidth, _themeRenderer->metrics().MenuItem_MarginHeight));
     const bool compactMenu = qobject_cast<const QMenu *>(widget);
     const int textLeftMargin = compactMenu
-        ? 4 : Metrics::MenuItem_TextLeftMargin;
+        ? 4 : _themeRenderer->metrics().MenuItem_TextLeftMargin;
 
     contentsRect = contentsRect.marginsRemoved(
         QMargins(textLeftMargin, 0, 0, 0));
@@ -6589,9 +6589,9 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     QRect checkBoxRect;
     if (menuItemOption->menuHasCheckableItems) {
         checkBoxRect = QRect(contentsRect.left() - textLeftMargin,
-                             contentsRect.top() + (contentsRect.height() - Metrics::CheckBox_Size) / 2,
-                             Metrics::CheckBox_Size,
-                             Metrics::CheckBox_Size);
+                             contentsRect.top() + (contentsRect.height() - _themeRenderer->metrics().CheckBox_Size) / 2,
+                             _themeRenderer->metrics().CheckBox_Size,
+                             _themeRenderer->metrics().CheckBox_Size);
         contentsRect.setLeft(checkBoxRect.right() + textLeftMargin);
     }
 
@@ -6615,12 +6615,12 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     QRect iconRect;
     if (showIcon && iconWidth > 0) {
         iconRect = QRect(contentsRect.left(), contentsRect.top() + (contentsRect.height() - iconWidth) / 2, iconWidth, iconWidth);
-        contentsRect.setLeft(iconRect.right() + Metrics::MenuItem_ItemSpacing + 1);
+        contentsRect.setLeft(iconRect.right() + _themeRenderer->metrics().MenuItem_ItemSpacing + 1);
         const QSize iconSize(iconMetric, iconMetric);
         iconRect = centerRect(iconRect, iconSize);
     } else {
         contentsRect.setLeft(contentsRect.left()
-            + (compactMenu ? 0 : Metrics::MenuItem_ExtraLeftMargin));
+            + (compactMenu ? 0 : _themeRenderer->metrics().MenuItem_ExtraLeftMargin));
     }
 
     if (showIcon && !menuItemOption->icon.isNull()) {
@@ -6642,11 +6642,11 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     }
 
     // arrow
-    QRect arrowRect(contentsRect.right() - Metrics::MenuButton_IndicatorWidth + 1,
-                    contentsRect.top() + (contentsRect.height() - Metrics::MenuButton_IndicatorWidth) / 2,
-                    Metrics::MenuButton_IndicatorWidth,
-                    Metrics::MenuButton_IndicatorWidth);
-    contentsRect.setRight(arrowRect.left() - Metrics::MenuItem_ItemSpacing - 1);
+    QRect arrowRect(contentsRect.right() - _themeRenderer->metrics().MenuButton_IndicatorWidth + 1,
+                    contentsRect.top() + (contentsRect.height() - _themeRenderer->metrics().MenuButton_IndicatorWidth) / 2,
+                    _themeRenderer->metrics().MenuButton_IndicatorWidth,
+                    _themeRenderer->metrics().MenuButton_IndicatorWidth);
+    contentsRect.setRight(arrowRect.left() - _themeRenderer->metrics().MenuItem_ItemSpacing - 1);
 
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::SubMenu) {
         // apply right-to-left layout
@@ -8357,9 +8357,9 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
             drawIndicatorArrowPrimitive(ArrowDown, &copy, painter, widget);
         } else {
             if (option->direction == Qt::RightToLeft) {
-                copy.rect.translate(Metrics::Button_ItemSpacing, 0);
+                copy.rect.translate(_themeRenderer->metrics().Button_ItemSpacing, 0);
             } else {
-                copy.rect.translate(-Metrics::Button_ItemSpacing, 0);
+                copy.rect.translate(-_themeRenderer->metrics().Button_ItemSpacing, 0);
             }
             drawIndicatorArrowPrimitive(ArrowDown, &copy, painter, widget);
         }
@@ -8523,7 +8523,7 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
     // frame
     if (option->subControls & SC_ComboBoxFrame) {
         if (editable) {
-            flat |= (option->rect.height() <= 2 * Metrics::Frame_FrameWidth + Metrics::MenuButton_IndicatorWidth);
+            flat |= (option->rect.height() <= 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().MenuButton_IndicatorWidth);
             if (flat) {
                 const auto &background = option->palette.color(QPalette::Base);
                 painter->setBrush(background);
@@ -8734,7 +8734,7 @@ bool Style::drawSpinBoxComplexControl(const QStyleOptionComplex *option, QPainte
     if (option->subControls & SC_SpinBoxFrame) {
         // detect flat spinboxes
         bool flat(!spinBoxOption->frame);
-        flat |= (rect.height() < 2 * Metrics::Frame_FrameWidth + Metrics::SpinBox_ArrowButtonWidth);
+        flat |= (rect.height() < 2 * Metrics::Frame_FrameWidth + _themeRenderer->metrics().SpinBox_ArrowButtonWidth);
         if (flat) {
             const auto &background = palette.color(QPalette::Base);
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include "thememetrics.h"
+
 #include <QStyle>
 #include <QHash>
 #include <QByteArray>
@@ -26,6 +28,11 @@ class ThemeRenderer
 {
 public:
     virtual ~ThemeRenderer() = default;
+
+    const ThemeMetrics &metrics() const noexcept
+    {
+        return _metrics;
+    }
 
     virtual bool drawPrimitive(QStyle::PrimitiveElement element, const QStyleOption *option,
                                QPainter *painter, bool embeddedRadio) const = 0;
@@ -75,5 +82,13 @@ public:
     virtual QColor itemColumnSeparator(const QPalette &palette) const = 0;
     virtual QColor splitButtonSeparator(const QPalette &palette) const = 0;
     virtual QColor entryOutline(const QPalette &palette, bool enabled) const = 0;
+protected:
+    explicit ThemeRenderer(ThemeMetrics metrics = {})
+        : _metrics(metrics)
+    {
+    }
+
+private:
+    const ThemeMetrics _metrics;
 };
 }

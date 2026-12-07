@@ -366,6 +366,53 @@ int main(int argc, char **argv)
             }
         }
     }
+    // Geometry is tested independently of the raster output. These are logical
+    // coordinates, so changing the image DPR must not change their values.
+    for (const auto direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        QStyleOptionButton button;
+        button.direction = direction;
+        button.rect = QRect(0, 0, 120, 32);
+        button.text = QStringLiteral("Sample");
+        button.features = QStyleOptionButton::HasMenu;
+        button.state = S::State_Enabled;
+        button.fontMetrics = QFontMetrics(app.font());
+        const auto prefix = QStringLiteral("geometry-%1 ").arg(int(direction));
+        for (const auto metric : {S::PM_ButtonMargin, S::PM_MenuHMargin, S::PM_MenuVMargin,
+                                  S::PM_MenuButtonIndicator, S::PM_IndicatorWidth, S::PM_IndicatorHeight,
+                                  S::PM_CheckBoxLabelSpacing, S::PM_LayoutHorizontalSpacing,
+                                  S::PM_LayoutVerticalSpacing, S::PM_SpinBoxFrameWidth,
+                                  S::PM_ComboBoxFrameWidth}) {
+            report << prefix << "metric-" << int(metric) << ' ' << style->pixelMetric(metric, &button, nullptr) << '\n';
+        }
+        for (const auto type : {S::CT_PushButton, S::CT_CheckBox, S::CT_RadioButton}) {
+            const QSize size = style->sizeFromContents(type, &button, QSize(60, 18), nullptr);
+            report << prefix << "size-" << int(type) << ' ' << size.width() << ' ' << size.height() << '\n';
+        }
+        QStyleOptionComboBox combo;
+        combo.direction = direction;
+        combo.rect = button.rect;
+        combo.frame = true;
+        combo.editable = true;
+        combo.state = S::State_Enabled;
+        combo.fontMetrics = button.fontMetrics;
+        for (const auto control : {S::SC_ComboBoxFrame, S::SC_ComboBoxArrow, S::SC_ComboBoxEditField}) {
+            const QRect rect = style->subControlRect(S::CC_ComboBox, &combo, control, nullptr);
+            report << prefix << "combo-" << int(control) << ' ' << rect.x() << ' ' << rect.y()
+                   << ' ' << rect.width() << ' ' << rect.height() << '\n';
+        }
+        QStyleOptionSpinBox spin;
+        spin.direction = direction;
+        spin.rect = button.rect;
+        spin.frame = true;
+        spin.state = S::State_Enabled;
+        spin.buttonSymbols = QAbstractSpinBox::UpDownArrows;
+        spin.fontMetrics = button.fontMetrics;
+        for (const auto control : {S::SC_SpinBoxFrame, S::SC_SpinBoxUp, S::SC_SpinBoxDown, S::SC_SpinBoxEditField}) {
+            const QRect rect = style->subControlRect(S::CC_SpinBox, &spin, control, nullptr);
+            report << prefix << "spin-" << int(control) << ' ' << rect.x() << ' ' << rect.y()
+                   << ' ' << rect.width() << ' ' << rect.height() << '\n';
+        }
+    }
     report.flush();
     return report.status() == QTextStream::Ok && output.error() == QFileDevice::NoError ? 0 : 5;
 }
