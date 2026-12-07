@@ -54,6 +54,8 @@ qreal contrast(qreal value, qreal factor);
 void drawButton(QPainter *painter, const QRectF &rect, const Profile &profile,
                 QStyle::State state, bool defaultButton = false,
                 ButtonKind kind = ButtonKind::Command);
+void drawListHeader(QPainter *painter, const QRectF &rect, const Profile &profile,
+                    QStyle::State state, bool vertical, bool rtl, bool separator);
 void drawEntry(QPainter *painter, const QRectF &rect, const Profile &profile,
                QStyle::State state);
 void drawMenuBar(QPainter *painter, const QRectF &rect, const Profile &profile);

@@ -105,6 +105,30 @@ int main(int argc,char **argv)
     GtkWidget *book=gtk_notebook_new();
     gtk_notebook_append_page(GTK_NOTEBOOK(book),gtk_label_new("Notebook content"),gtk_label_new("General"));
     gtk_notebook_append_page(GTK_NOTEBOOK(book),gtk_label_new("Advanced content"),gtk_label_new("Advanced"));
+    GtkListStore *store=gtk_list_store_new(3,G_TYPE_STRING,G_TYPE_STRING,G_TYPE_STRING);
+    const gchar *rows[][3]={{"Documents","Folder","Today"},{"Downloads","Folder","Yesterday"},
+        {"Example.txt","4 KiB","Today"},{"Pictures","Folder","Yesterday"}};
+    for (guint i=0;i<G_N_ELEMENTS(rows);++i) {
+        GtkTreeIter iter;
+        gtk_list_store_append(store,&iter);
+        gtk_list_store_set(store,&iter,0,rows[i][0],1,rows[i][1],2,rows[i][2],-1);
+    }
+    GtkWidget *tree=gtk_tree_view_new_with_model(GTK_TREE_MODEL(store));
+    g_object_unref(store);
+    const gchar *headings[]={"Name","Size / type","Modified"};
+    for (gint i=0;i<3;++i) {
+        GtkTreeViewColumn *col=gtk_tree_view_column_new_with_attributes(headings[i],gtk_cell_renderer_text_new(),"text",i,NULL);
+        gtk_tree_view_column_set_resizable(col,TRUE);
+        gtk_tree_view_column_set_clickable(col,TRUE);
+        gtk_tree_view_column_set_sort_column_id(col,i);
+        gtk_tree_view_column_set_expand(col,TRUE);
+        gtk_tree_view_append_column(GTK_TREE_VIEW(tree),col);
+    }
+    gtk_tree_view_set_rules_hint(GTK_TREE_VIEW(tree),TRUE);
+    GtkWidget *scroll=gtk_scrolled_window_new(NULL,NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_AUTOMATIC,GTK_POLICY_AUTOMATIC);
+    gtk_container_add(GTK_CONTAINER(scroll),tree);
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),scroll,gtk_label_new("List view"));
     gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
     gtk_widget_show_all(window);
     gtk_widget_ensure_style(normal);

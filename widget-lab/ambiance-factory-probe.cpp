@@ -110,6 +110,45 @@ int main(int argc,char **argv)
     if (render(original,false)!=render(accent,false) || render(original,true)==render(accent,true)) {
         qCritical("Accent isolation check failed"); return 8;
     }
+    // Verify a multi-section header remains fully covered at fractional DPR
+    // and that neutral header painting is independent of the accent role.
+    auto renderHeader=[&](const QPalette &palette,qreal dpr,Qt::LayoutDirection direction,bool vertical) {
+        QImage image(qRound(120*dpr),qRound(60*dpr),QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(dpr);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        for (int i=0;i<3;++i) {
+            QStyleOptionHeader option;
+            option.rect=vertical ? QRect(0,i*20,120,20) : QRect(i*40,0,40,60);
+            option.palette=palette;
+            option.state=QStyle::State_Enabled;
+            if (!vertical) option.state|=QStyle::State_Horizontal;
+            option.orientation=vertical ? Qt::Vertical : Qt::Horizontal;
+            option.direction=direction;
+            option.position=i==0 ? QStyleOptionHeader::Beginning : i==2 ? QStyleOptionHeader::End : QStyleOptionHeader::Middle;
+            app.style()->drawControl(QStyle::CE_HeaderSection,&option,&painter);
+        }
+        painter.end();
+        return image;
+    };
+    int headerCases=0;
+    for (qreal dpr : {1.0,1.25,1.5,1.75,2.0,2.5,3.0})
+        for (auto direction : {Qt::LeftToRight,Qt::RightToLeft})
+            for (bool vertical : {false,true}) {
+                const auto image=renderHeader(original,dpr,direction,vertical);
+                if (image!=renderHeader(accent,dpr,direction,vertical) ||
+                    image==renderHeader(custom,dpr,direction,vertical)) {
+                    qCritical("Header palette-role regression"); return 12;
+                }
+                for (int y=1;y<image.height()-1;++y)
+                    for (int x=1;x<image.width()-1;++x)
+                        if (qAlpha(image.pixel(x,y))!=255) {
+                            qCritical() << "Header coverage gap" << dpr << direction << vertical << x << y;
+                            return 13;
+                        }
+                ++headerCases;
+            }
+    qInfo() << "PASS:" << headerCases << "header coverage and palette cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

@@ -338,6 +338,46 @@ void drawButton(QPainter *p, const QRectF &rect, const Profile &profile,
     p->restore();
 }
 
+// Reference: light-themes 0.1.8.2 treeview_header / notebook_button;
+// Murrine 0.98.1.1 murrine_draw_list_view_header, style 1, square corners.
+// highlight_shade and glow_shade are 1, so the curved highlight overlay
+// has the same gradient as the underlying fill. Use the shared glaze.
+void drawListHeader(QPainter *p, const QRectF &rect, const Profile &profile,
+                    QStyle::State state, bool vertical, bool rtl, bool separator)
+{
+    if (!p || rect.isEmpty()) return;
+    QColor fill=profile.window;
+    if (state.testFlag(QStyle::State_Enabled)) {
+        if (state.testFlag(QStyle::State_Sunken) || state.testFlag(QStyle::State_On))
+            fill=shade(fill,0.96);
+        else if (state.testFlag(QStyle::State_MouseOver))
+            fill=shade(fill,1.04);
+    }
+    const QColor edge=shade(profile.window,contrast(0.82,0.8));
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing,false);
+    // Continuous opaque strip; no rounded corners or button insets.
+    // The vertical row-header layout is a Qt-specific adaptation.
+    p->fillRect(rect,glaze(rect,fill,defaultStops));
+    if (rect.height()>2)
+        p->fillRect(QRectF(rect.x(),rect.y(),rect.width(),1),
+                    alpha(shade(fill,1.16),0.5));
+    if (vertical) {
+        const qreal x=rtl ? rect.x() : rect.right()-1;
+        p->fillRect(QRectF(x,rect.y(),1,rect.height()),shade(edge,0.88));
+        if (separator)
+            p->fillRect(QRectF(rect.x(),rect.bottom()-1,rect.width(),1),shade(edge,0.95));
+    } else {
+        p->fillRect(QRectF(rect.x(),rect.bottom()-1,rect.width(),1),shade(edge,0.88));
+        if (separator) {
+            const qreal x=rtl ? rect.x() : rect.right()-1;
+            p->fillRect(QRectF(x,rect.y(),1,rect.height()),shade(edge,0.95));
+        }
+    }
+    p->restore();
+}
+
 void drawEntry(QPainter *p, const QRectF &rect, const Profile &profile, QStyle::State state)
 {
     if (!p || rect.width() < 6 || rect.height() < 6)

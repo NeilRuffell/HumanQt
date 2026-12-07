@@ -236,7 +236,11 @@ void AmbianceRenderer::drawArrow(QPainter *painter, const QPointF &center, const
 void AmbianceRenderer::drawTableHeader(QPainter *painter, const QStyleOption *option, bool vertical) const
 {
     const auto profile=A::profileFromPalette(option->palette);
-    A::drawButton(painter,option->rect,profile,option->state);
+    const auto *header=qstyleoption_cast<const QStyleOptionHeader *>(option);
+    // Qt does not expose resizability in QStyleOptionHeader. Retain the
+    // resize separator for actual sections, not the unused header area.
+    A::drawListHeader(painter,option->rect,profile,option->state,vertical,
+                      option->direction==Qt::RightToLeft,header!=nullptr);
 }
 
 bool AmbianceRenderer::drawCommandButton(QPainter *painter, const QStyleOption *option, const QWidget *widget, bool flat, bool roundButton, bool defaultButton, bool visualFocus) const

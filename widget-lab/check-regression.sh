@@ -34,6 +34,9 @@ AMBIANCE_TEST_SCHEME="$root/color-schemes/AmbianceDark.colors" "$root/build-prob
 AMBIANCE_PREVIEW_ACCENT="#3584e4" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 "$root/build-probe/ambiance-surface-lab" --self-test
 stage="$(bash widget-lab/stage-ambiance.sh)"
+# The desktop preview is now installed. Verify the candidate library is
+# actually loaded, rather than silently testing the installed older copy.
+export AMBIANCE_EXPECTED_LIBRARY="$candidate"
 for scheme in AmbianceLight AmbianceDark; do
     AMBIANCE_TEST_SCHEME="$root/color-schemes/$scheme.colors" QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=AmbianceQt \
         "$root/build-probe/ambiance-factory-probe" AmbianceQt
