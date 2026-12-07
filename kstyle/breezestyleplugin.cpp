@@ -10,6 +10,7 @@
 #include "ambiancerenderer.h"
 
 #include <QApplication>
+#include <QDebug>
 
 namespace Breeze
 {
@@ -19,9 +20,11 @@ QStyle *StylePlugin::create(const QString &key)
     if (key.compare(QLatin1String("humanqt"), Qt::CaseInsensitive) == 0) {
         return new Style(std::make_shared<HumanRenderer>());
     }
-    // Experimental direct-load keys; not advertised in plugin metadata.
+    // Experimental keys are discoverable for isolated application testing.
     if (key.compare(QLatin1String("AmbianceQt"),Qt::CaseInsensitive)==0 || key.compare(QLatin1String("AmbianceQtDark"),Qt::CaseInsensitive)==0) {
         const bool dark=key.compare(QLatin1String("AmbianceQtDark"),Qt::CaseInsensitive)==0;
+        if (qEnvironmentVariableIsSet("AMBIANCE_PREVIEW_TRACE"))
+            qInfo().noquote() << "Ambiance factory creating" << key;
         return new Style(std::make_shared<AmbianceRenderer>(dark ? Ambiance::Appearance::Dark : Ambiance::Appearance::Light, QColor(QString::fromUtf8(qgetenv("AMBIANCE_PREVIEW_ACCENT")))));
     }
     return nullptr;
@@ -30,7 +33,7 @@ QStyle *StylePlugin::create(const QString &key)
 //_________________________________________________
 QStringList StylePlugin::keys() const
 {
-    return QStringList(QStringLiteral("HumanQt"));
+    return {QStringLiteral("HumanQt"), QStringLiteral("AmbianceQt"), QStringLiteral("AmbianceQtDark")};
 }
 
 }

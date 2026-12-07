@@ -16,3 +16,7 @@ target_link_libraries(humanqt-render-probe PRIVATE Qt6::Widgets)
 # The same source-derived surface implementation used by the style target.
 add_executable(ambiance-surface-lab ambiance-surface-lab.cpp ../kstyle/ambiancesurfaces.cpp)
 target_link_libraries(ambiance-surface-lab PRIVATE Qt6::Widgets)
+
+# Verify normal Qt discovery and startup without direct QPluginLoader injection.
+add_executable(ambiance-factory-probe ambiance-factory-probe.cpp)
+target_link_libraries(ambiance-factory-probe PRIVATE Qt6::Widgets)

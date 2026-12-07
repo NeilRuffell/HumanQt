@@ -1,5 +1,7 @@
 {
     "Keys": [
-        "HumanQt"
+        "HumanQt",
+        "AmbianceQt",
+        "AmbianceQtDark"
     ]
 }

@@ -1081,6 +1081,19 @@ int main(int argc, char **argv)
                 return;
             }
             qInfo() << "Widget DPR:" << window.devicePixelRatioF();
+            if (!verifyOnly) {
+                // Fractional-scale events can arrive after the first surface commit.
+                QTimer::singleShot(1000, &window, [&window] {
+                    auto *handle=window.windowHandle();
+                    if (!handle) return;
+                    qInfo() << "Settled window DPR:" << handle->devicePixelRatio()
+                            << "| widget DPR:" << window.devicePixelRatioF()
+                            << "| screen DPR:" << (handle->screen() ? handle->screen()->devicePixelRatio() : 0)
+                            << "| platform:" << QGuiApplication::platformName();
+                    for (const char *name : {"QT_SCALE_FACTOR","QT_SCREEN_SCALE_FACTORS","QT_SCALE_FACTOR_ROUNDING_POLICY","QT_WAYLAND_DISABLE_FRACTIONAL_SCALE"})
+                        if (qEnvironmentVariableIsSet(name)) qInfo() << name << qgetenv(name);
+                });
+            }
             if (verifyOnly) {
                 int rendered=0;
                 for (const auto direction : {Qt::LeftToRight,Qt::RightToLeft}) {

@@ -34,3 +34,12 @@ done
 # Repeat with a non-orange accent to exercise factory palette selection.
 AMBIANCE_PREVIEW_ACCENT="#3584e4" "$root/build-probe/humanqt-widget-lab" --style-library "$candidate" AmbianceQt --verify-style
 "$root/build-probe/ambiance-surface-lab" --self-test
+
+# Test the actual Qt style factory path used by external applications.
+stage="$(bash widget-lab/stage-ambiance.sh)"
+for key in AmbianceQt AmbianceQtDark; do
+    QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE="$key" \
+        "$root/build-probe/ambiance-factory-probe" "$key"
+done
+AMBIANCE_PREVIEW_ACCENT="#3584e4" QT_PLUGIN_PATH="$stage${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_STYLE_OVERRIDE=AmbianceQt \
+    "$root/build-probe/ambiance-factory-probe" AmbianceQt
