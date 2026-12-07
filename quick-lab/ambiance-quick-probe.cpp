@@ -122,6 +122,18 @@ int main(int argc,char **argv)
             app->exit(9);
             return;
         }
+        const auto controlFixture=window->property("ambianceControlFixtureVerified");
+        if (controlFixture.isValid()) {
+            if (!controlFixture.toBool()) {
+                qCritical("Quick control comparison fixture failed basic state checks");
+                application->exit(17);
+                return;
+            }
+            qInfo().noquote() << "PASS: Quick control fixture |" << window->property("ambianceControlFixtureSummary").toString();
+            if (widgets)
+                qInfo().noquote() << "QStyle password glyph U+" + QString::number(
+                    QApplication::style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter),16).toUpper();
+        }
         if (liveAccent) {
             const auto oldAccent=initial.color(QPalette::Highlight);
             const auto oldWindow=initial.color(QPalette::Window);
