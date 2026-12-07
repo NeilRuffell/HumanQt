@@ -149,6 +149,87 @@ int main(int argc,char **argv)
         gtk_table_attach_defaults(GTK_TABLE(notebooks),group,i%2,i%2+1,i/2,i/2+1);
     }
     gtk_notebook_append_page(GTK_NOTEBOOK(book),notebooks,gtk_label_new("GTK2 Notebooks"));
+    /* Application-independent surface comparison, using only real GTK2 widgets. */
+    GtkWidget *surfaces=gtk_vbox_new(FALSE,4);
+    GtkWidget *surface_toolbar=gtk_toolbar_new();
+    gtk_toolbar_set_style(GTK_TOOLBAR(surface_toolbar),GTK_TOOLBAR_TEXT);
+    gtk_toolbar_insert(GTK_TOOLBAR(surface_toolbar),gtk_tool_button_new(NULL,"New"),-1);
+    gtk_toolbar_insert(GTK_TOOLBAR(surface_toolbar),gtk_tool_button_new(NULL,"Open"),-1);
+    gtk_toolbar_insert(GTK_TOOLBAR(surface_toolbar),gtk_separator_tool_item_new(),-1);
+    GtkToolItem *surface_toggle=gtk_toggle_tool_button_new();
+    gtk_tool_button_set_label(GTK_TOOL_BUTTON(surface_toggle),"Toggle");
+    gtk_toggle_tool_button_set_active(GTK_TOGGLE_TOOL_BUTTON(surface_toggle),TRUE);
+    gtk_toolbar_insert(GTK_TOOLBAR(surface_toolbar),surface_toggle,-1);
+    GtkToolItem *surface_disabled=gtk_tool_button_new(NULL,"Disabled");
+    gtk_widget_set_sensitive(GTK_WIDGET(surface_disabled),FALSE);
+    gtk_toolbar_insert(GTK_TOOLBAR(surface_toolbar),surface_disabled,-1);
+    gtk_box_pack_start(GTK_BOX(surfaces),surface_toolbar,FALSE,FALSE,0);
+    GtkWidget *split=gtk_hpaned_new();
+    GtkListStore *side_store=gtk_list_store_new(1,G_TYPE_STRING);
+    const gchar *side_names[]={"General","Documents","Pictures","Music"};
+    for (guint i=0;i<G_N_ELEMENTS(side_names);++i) {
+        GtkTreeIter iter;
+        gtk_list_store_append(side_store,&iter);
+        gtk_list_store_set(side_store,&iter,0,side_names[i],-1);
+    }
+    GtkWidget *side=gtk_tree_view_new_with_model(GTK_TREE_MODEL(side_store));
+    g_object_unref(side_store);
+    gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(side),FALSE);
+    gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(side),-1,"Name",gtk_cell_renderer_text_new(),"text",0,NULL);
+    GtkTreePath *second=gtk_tree_path_new_from_indices(1,-1);
+    gtk_tree_view_set_cursor(GTK_TREE_VIEW(side),second,NULL,FALSE);
+    gtk_paned_pack1(GTK_PANED(split),side,FALSE,FALSE);
+    GtkWidget *right=gtk_vbox_new(FALSE,4);
+    GtkListStore *data_store=gtk_list_store_new(2,G_TYPE_STRING,G_TYPE_STRING);
+    const gchar *data_names[]={"Alpha","Beta","Gamma","Delta"};
+    for (guint i=0;i<G_N_ELEMENTS(data_names);++i) {
+        GtkTreeIter iter;
+        gtk_list_store_append(data_store,&iter);
+        gtk_list_store_set(data_store,&iter,0,data_names[i],1,"Example",-1);
+    }
+    GtkWidget *data_tree=gtk_tree_view_new_with_model(GTK_TREE_MODEL(data_store));
+    g_object_unref(data_store);
+    gtk_tree_view_set_rules_hint(GTK_TREE_VIEW(data_tree),TRUE);
+    const gchar *data_headers[]={"Name","Description"};
+    for (gint i=0;i<2;++i) {
+        GtkTreeViewColumn *col=gtk_tree_view_column_new_with_attributes(data_headers[i],gtk_cell_renderer_text_new(),"text",i,NULL);
+        gtk_tree_view_column_set_expand(col,TRUE);
+        gtk_tree_view_column_set_resizable(col,TRUE);
+        gtk_tree_view_append_column(GTK_TREE_VIEW(data_tree),col);
+    }
+    gtk_tree_view_set_cursor(GTK_TREE_VIEW(data_tree),second,NULL,FALSE);
+    gtk_box_pack_start(GTK_BOX(right),data_tree,TRUE,TRUE,0);
+    GtkListStore *icon_store=gtk_list_store_new(2,G_TYPE_STRING,GDK_TYPE_PIXBUF);
+    GdkPixbuf *folder=gtk_widget_render_icon(window,GTK_STOCK_DIRECTORY,GTK_ICON_SIZE_DIALOG,NULL);
+    for (guint i=0;i<3;++i) {
+        GtkTreeIter iter;
+        gtk_list_store_append(icon_store,&iter);
+        gtk_list_store_set(icon_store,&iter,0,data_names[i],1,folder,-1);
+    }
+    if (folder) g_object_unref(folder);
+    GtkWidget *icons=gtk_icon_view_new_with_model(GTK_TREE_MODEL(icon_store));
+    g_object_unref(icon_store);
+    gtk_icon_view_set_text_column(GTK_ICON_VIEW(icons),0);
+    gtk_icon_view_set_pixbuf_column(GTK_ICON_VIEW(icons),1);
+    gtk_icon_view_select_path(GTK_ICON_VIEW(icons),second);
+    gtk_tree_path_free(second);
+    gtk_widget_set_size_request(icons,-1,76);
+    gtk_box_pack_start(GTK_BOX(right),icons,TRUE,TRUE,0);
+    gtk_paned_pack2(GTK_PANED(split),right,TRUE,FALSE);
+    gtk_paned_set_position(GTK_PANED(split),130);
+    gtk_box_pack_start(GTK_BOX(surfaces),split,TRUE,TRUE,0);
+    GtkWidget *surface_status=gtk_statusbar_new();
+    gtk_statusbar_set_has_resize_grip(GTK_STATUSBAR(surface_status),FALSE);
+    gtk_statusbar_push(GTK_STATUSBAR(surface_status),0,"Selected item");
+    GtkWidget *surface_scale=gtk_hscale_new_with_range(0,100,1);
+    gtk_scale_set_draw_value(GTK_SCALE(surface_scale),FALSE);
+    gtk_range_set_value(GTK_RANGE(surface_scale),45);
+    GtkWidget *surface_progress=gtk_progress_bar_new();
+    gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(surface_progress),0.45);
+    gtk_box_pack_start(GTK_BOX(surface_status),surface_scale,TRUE,TRUE,0);
+    gtk_box_pack_start(GTK_BOX(surface_status),surface_progress,TRUE,TRUE,0);
+    gtk_box_pack_start(GTK_BOX(surfaces),surface_status,FALSE,FALSE,0);
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),surfaces,gtk_label_new("GTK2 Surfaces"));
     gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
     gtk_widget_show_all(window);
     gtk_widget_ensure_style(normal);

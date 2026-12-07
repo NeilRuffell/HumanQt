@@ -317,6 +317,65 @@ int main(int argc, char **argv)
     referenceTree->sortItems(0, Qt::AscendingOrder);
     tabs->addTab(referenceTree, "GTK2 List");
 
+    // Native generic controls only; no file-manager-specific styling.
+    auto *surfacePage = new QWidget;
+    auto *surfaceLayout = new QVBoxLayout(surfacePage);
+    auto *surfaceToolbar = new QToolBar;
+    surfaceToolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    surfaceToolbar->addAction("New");
+    surfaceToolbar->addAction("Open");
+    surfaceToolbar->addSeparator();
+    auto *surfaceToggle = surfaceToolbar->addAction("Toggle");
+    surfaceToggle->setCheckable(true);
+    surfaceToggle->setChecked(true);
+    surfaceToolbar->addAction("Disabled")->setEnabled(false);
+    surfaceLayout->addWidget(surfaceToolbar);
+    auto *surfaceSplit = new QSplitter(Qt::Horizontal);
+    auto *surfaceList = new QListWidget;
+    surfaceList->addItems({"General", "Documents", "Pictures", "Music"});
+    surfaceList->setCurrentRow(1);
+    surfaceSplit->addWidget(surfaceList);
+    auto *surfaceRight = new QWidget;
+    auto *surfaceRightLayout = new QVBoxLayout(surfaceRight);
+    auto *surfaceTree = new QTreeWidget;
+    surfaceTree->setHeaderLabels({"Name", "Description"});
+    surfaceTree->setAlternatingRowColors(true);
+    surfaceTree->setSelectionBehavior(QAbstractItemView::SelectRows);
+    surfaceTree->header()->setSectionResizeMode(QHeaderView::Stretch);
+    for (const auto &name : {"Alpha", "Beta", "Gamma", "Delta"})
+        new QTreeWidgetItem(surfaceTree, {QString::fromLatin1(name), "Example"});
+    surfaceTree->setCurrentItem(surfaceTree->topLevelItem(1));
+    surfaceTree->setMinimumHeight(130);
+    surfaceRightLayout->addWidget(surfaceTree, 1);
+    auto *surfaceIcons = new QListWidget;
+    surfaceIcons->setViewMode(QListView::IconMode);
+    surfaceIcons->setWrapping(true);
+    surfaceIcons->setResizeMode(QListView::Adjust);
+    for (const auto &name : {"Alpha", "Beta", "Gamma"})
+        new QListWidgetItem(styleKey.isEmpty() ? app.style()->standardIcon(QStyle::SP_DirIcon)
+                                              : requested->standardIcon(QStyle::SP_DirIcon),
+                            QString::fromLatin1(name), surfaceIcons);
+    surfaceIcons->setCurrentRow(1);
+    surfaceIcons->setMinimumHeight(90);
+    surfaceRightLayout->addWidget(surfaceIcons);
+    surfaceSplit->addWidget(surfaceRight);
+    surfaceSplit->setStretchFactor(1, 1);
+    surfaceLayout->addWidget(surfaceSplit, 1);
+    auto *surfaceStatus = new QStatusBar;
+    surfaceStatus->setSizeGripEnabled(false);
+    surfaceStatus->showMessage("Selected item");
+    auto *surfaceScale = new QSlider(Qt::Horizontal);
+    surfaceScale->setRange(0, 100);
+    surfaceScale->setValue(45);
+    auto *surfaceProgress = new QProgressBar;
+    surfaceProgress->setRange(0, 100);
+    surfaceProgress->setValue(45);
+    surfaceProgress->setTextVisible(false);
+    surfaceStatus->addPermanentWidget(surfaceScale, 1);
+    surfaceStatus->addPermanentWidget(surfaceProgress, 1);
+    surfaceLayout->addWidget(surfaceStatus);
+    tabs->addTab(surfacePage, "GTK2 Surfaces");
+
     auto *editor = new QTextEdit;
     editor->setPlainText(
         QString("HumanQt text area and scrollbar test.\n\n")
