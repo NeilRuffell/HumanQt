@@ -6,6 +6,8 @@
 #include <QStyleOption>
 #include <QPainter>
 #include <QImage>
+#include <QFile>
+#include <QFileInfo>
 
 int main(int argc,char **argv)
 {
@@ -18,6 +20,24 @@ int main(int argc,char **argv)
         app.style()->styleHint(QStyle::SH_LineEdit_PasswordCharacter)!=0x2022) {
         qCritical() << "Factory activation failed:" << key << app.style()->objectName();
         return 3;
+    }
+    // Staged-install tests must prove that the installed binary, not a
+    // previously installed copy or a build-tree symlink, was loaded.
+    const auto expectedLibrary=QString::fromLocal8Bit(qgetenv("AMBIANCE_EXPECTED_LIBRARY"));
+    if (!expectedLibrary.isEmpty()) {
+#ifdef Q_OS_LINUX
+        QFile maps(QStringLiteral("/proc/self/maps"));
+        const auto path=QFileInfo(expectedLibrary).canonicalFilePath();
+        if (path.isEmpty() || !maps.open(QIODevice::ReadOnly) ||
+            !maps.readAll().contains(QByteArray(" ")+path.toUtf8()+QByteArray("\n"))) {
+            qCritical() << "Expected installed plugin not mapped:" << path;
+            return 11;
+        }
+        qInfo().noquote() << "PASS: installed plugin mapped:" << path;
+#else
+        qCritical("Installed plugin mapping verification requires Linux");
+        return 11;
+#endif
     }
     if (!applyAmbianceTestScheme(app)) return 4;
     const auto original=app.palette();

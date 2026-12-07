@@ -131,11 +131,16 @@ endif()
 
 
 ########### install files ###############
-install(TARGETS breeze${QT_MAJOR_VERSION}  DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)
-install(FILES breeze.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes RENAME humanqt.themerc)
-install(FILES ambianceqt.themerc ambianceqtdark.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes)
-install(FILES breeze.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR} RENAME humanqt.kcfg)
-install(FILES ../color-schemes/AmbianceLight.colors ../color-schemes/AmbianceDark.colors DESTINATION ${KDE_INSTALL_DATADIR}/color-schemes)
+# The shared style component deliberately excludes decorations, wallpapers,
+# cursors, unrelated Breeze schemes and other inherited install targets.
+# Full installs still include these rules as before.
+install(TARGETS breeze${QT_MAJOR_VERSION}
+    LIBRARY DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/ COMPONENT SharedApplicationStyle
+    RUNTIME DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/ COMPONENT SharedApplicationStyle)
+install(FILES breeze.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes RENAME humanqt.themerc COMPONENT SharedApplicationStyle)
+install(FILES ambianceqt.themerc ambianceqtdark.themerc DESTINATION ${KDE_INSTALL_DATADIR}/kstyle/themes COMPONENT SharedApplicationStyle)
+install(FILES breeze.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR} RENAME humanqt.kcfg COMPONENT SharedApplicationStyle)
+install(FILES ../color-schemes/AmbianceLight.colors ../color-schemes/AmbianceDark.colors DESTINATION ${KDE_INSTALL_DATADIR}/color-schemes COMPONENT SharedApplicationStyle)
 
 ########### subdirectories ###############
 
