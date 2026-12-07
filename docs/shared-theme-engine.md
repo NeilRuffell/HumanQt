@@ -40,3 +40,7 @@ Build in an isolated build directory; do not install untested changes system-wid
 ## Local regression command
 
 After the initial baseline and probe builds are configured, run `bash widget-lab/check-regression.sh` from the development worktree. This builds the current plugin and probe, compares both against the existing baseline, and prints one pass line or the failure details. Build warnings remain in `build/regression-build.log`.
+
+## Ambiance Qt Quick strategy
+
+Prefer the upstream org.kde.desktop Qt Quick Controls style and its Kirigami/QStyle bridge rather than copying HumanQtQuick. Introduce Ambiance-specific QML only for demonstrated gaps that cannot be addressed at the shared QStyle boundary. Validate both QApplication and QGuiApplication and preserve native KDE colour scheme and accent handling.

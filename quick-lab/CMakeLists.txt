@@ -13,3 +13,7 @@ target_link_libraries(humanqt-gui-probe PRIVATE
 add_executable(humanqt-gui-only-probe gui-only-probe.cpp)
 target_link_libraries(humanqt-gui-only-probe PRIVATE
     Qt6::Gui Qt6::Qml Qt6::Quick)
+
+# Test the upstream KDE desktop style bridge in both application types.
+add_executable(ambiance-quick-probe ambiance-quick-probe.cpp)
+target_link_libraries(ambiance-quick-probe PRIVATE Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2)
