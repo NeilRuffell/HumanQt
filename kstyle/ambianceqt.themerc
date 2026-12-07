@@ -1,0 +1,5 @@
+[Misc]
+Name=AmbianceQt
+Comment=Ubuntu 10.10 Ambiance-inspired native Qt application style
+[KDE]
+WidgetStyle=AmbianceQt

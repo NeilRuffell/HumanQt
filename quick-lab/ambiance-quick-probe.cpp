@@ -8,17 +8,23 @@
 #include <QTimer>
 #include <QDebug>
 #include <QFileInfo>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QElapsedTimer>
+#include <QDir>
+#include <QColor>
 #include <memory>
 
 int main(int argc,char **argv)
 {
-    bool widgets=false,verify=false;
+    bool widgets=false,verify=false,liveAccent=false;
     QString file;
     int out=1;
     for (int i=1;i<argc;++i) {
         const QByteArray arg(argv[i]);
         if (arg=="--widgets") widgets=true;
         else if (arg=="--verify") verify=true;
+        else if (arg=="--live-accent") { verify=true; liveAccent=true; }
         else if (arg=="--qml" && i+1<argc) file=QString::fromLocal8Bit(argv[++i]);
         else argv[out++]=argv[i];
     }
@@ -33,6 +39,20 @@ int main(int argc,char **argv)
         qCritical() << "Widget style not active:" << QApplication::style()->objectName();
         return 3;
     }
+    if (liveAccent) {
+        // This mode deliberately invokes the native Plasma settings utility.
+        // Require the launcher-provided private configuration and a bus
+        // different from the original desktop session.
+        const auto config=QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME"));
+        const auto originalBus=qgetenv("AMBIANCE_ORIGINAL_DBUS_ADDRESS");
+        const auto currentBus=qgetenv("DBUS_SESSION_BUS_ADDRESS");
+        if (config.isEmpty() || !config.contains("/build/ambiance-app-test/") ||
+            currentBus.isEmpty() || originalBus.isEmpty() || currentBus==originalBus ||
+            qgetenv("AMBIANCE_PRIVATE_BUS")!="1") {
+            qCritical("Refusing live accent test outside a private test session");
+            return 8;
+        }
+    }
     QQmlApplicationEngine engine;
     engine.load(QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath()));
     if (engine.rootObjects().isEmpty()) return 4;
@@ -41,6 +61,9 @@ int main(int argc,char **argv)
     qInfo() << "Application:" << app->metaObject()->className()
         << "| Quick style:" << QQuickStyle::name()
         << "| platform:" << QGuiApplication::platformName();
+    QProcess accentProcess;
+    QTimer poll;
+    QElapsedTimer elapsed;
     QTimer::singleShot(1200,window,[&,window] {
         const QVariant result=window->property("ambianceBridgeVerified");
         if (!result.toBool()) {
@@ -51,6 +74,56 @@ int main(int argc,char **argv)
         qInfo() << "PASS: KDE Qt Quick bridge metrics | DPR:" << window->effectiveDevicePixelRatio()
             << "| palette:" << app->palette().color(QPalette::Window).name()
             << "| highlight:" << app->palette().color(QPalette::Highlight).name();
+        const auto initial=app->palette();
+        const auto quickAccent=window->property("ambianceKirigamiAccent").value<QColor>();
+        const auto quickWindow=window->property("ambianceKirigamiWindow").value<QColor>();
+        if (quickAccent!=initial.color(QPalette::Highlight) || quickWindow!=initial.color(QPalette::Window)) {
+            qCritical() << "Kirigami palette mismatch" << quickAccent << quickWindow << initial.color(QPalette::Highlight) << initial.color(QPalette::Window);
+            app->exit(9);
+            return;
+        }
+        if (liveAccent) {
+            const auto oldAccent=initial.color(QPalette::Highlight);
+            const auto oldWindow=initial.color(QPalette::Window);
+            const auto oldBase=initial.color(QPalette::Base);
+            const auto oldButton=initial.color(QPalette::Button);
+            const auto newAccent=oldAccent==QColor("#3584e4") ? QStringLiteral("#9564bf") : QStringLiteral("#3584e4");
+            auto env=QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("QT_QPA_PLATFORM"),QStringLiteral("offscreen"));
+            env.insert(QStringLiteral("QT_STYLE_OVERRIDE"),QStringLiteral("Fusion"));
+            accentProcess.setProcessEnvironment(env);
+            accentProcess.setProcessChannelMode(QProcess::ForwardedChannels);
+            QObject::connect(&accentProcess,&QProcess::errorOccurred,window,[&](QProcess::ProcessError error) {
+                qCritical() << "Native accent command error" << error;
+                app->exit(10);
+            });
+            QObject::connect(&accentProcess,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),window,[&](int code,QProcess::ExitStatus status) {
+                if (code!=0 || status!=QProcess::NormalExit) { qCritical() << "Native accent command failed" << code; app->exit(10); }
+            });
+            QObject::connect(&poll,&QTimer::timeout,window,[&,oldAccent,oldWindow,oldBase,oldButton] {
+                const auto palette=app->palette();
+                const auto highlight=palette.color(QPalette::Highlight);
+                const auto kirigamiAccent=window->property("ambianceKirigamiAccent").value<QColor>();
+                if (palette.color(QPalette::Window)!=oldWindow || palette.color(QPalette::Base)!=oldBase || palette.color(QPalette::Button)!=oldButton) {
+                    poll.stop(); qCritical("Live accent changed neutral palette roles"); app->exit(11); return;
+                }
+                if (accentProcess.state()==QProcess::NotRunning && accentProcess.exitStatus()==QProcess::NormalExit && accentProcess.exitCode()==0 &&
+                    highlight!=oldAccent && kirigamiAccent==highlight) {
+                    poll.stop();
+                    if (window->grabWindow().isNull()) { app->exit(7); return; }
+                    qInfo() << "PASS: native live accent notification | before" << oldAccent.name() << "| after" << highlight.name();
+                    app->exit(0);
+                } else if (elapsed.elapsed()>10000) {
+                    poll.stop();
+                    qCritical() << "Live update not observed | Qt" << highlight.name() << "| Kirigami" << kirigamiAccent.name();
+                    app->exit(12);
+                }
+            });
+            elapsed.start();
+            accentProcess.start(QStringLiteral("plasma-apply-colorscheme"),{QStringLiteral("--accent-color"),newAccent});
+            poll.start(100);
+            return;
+        }
         if (verify) {
             if (window->grabWindow().isNull()) {
                 qCritical("Quick window capture failed");

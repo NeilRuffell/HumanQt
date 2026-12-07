@@ -10,6 +10,8 @@ C.ApplicationWindow {
     width: 660
     height: 700
     title: "AmbianceQt — native KDE Quick bridge"
+    readonly property color ambianceKirigamiAccent: Kirigami.Theme.highlightColor
+    readonly property color ambianceKirigamiWindow: Kirigami.Theme.backgroundColor
     readonly property bool ambianceBridgeVerified:
         normal.background !== null &&
         typeof normal.background.pixelMetric === "function" &&

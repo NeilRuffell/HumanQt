@@ -1,0 +1,7 @@
+[Desktop Entry]
+Hidden=true
+[Misc]
+Name=AmbianceQtDark
+Comment=Legacy experimental alias; choose AmbianceQt and Ambiance Dark instead
+[KDE]
+WidgetStyle=AmbianceQtDark

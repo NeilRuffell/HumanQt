@@ -21,8 +21,9 @@ fi
 test "$#" -gt 0
 stage="$(bash "$root/widget-lab/stage-ambiance.sh")"
 testroot="$root/build/ambiance-app-test/$scheme${accent:+-accent-${accent#\#}}"
-mkdir -p "$testroot/config" "$testroot/data/color-schemes"
-cp "$root/color-schemes/$scheme.colors" "$testroot/data/color-schemes/$scheme.colors"
+mkdir -p "$testroot/config" "$testroot/data/color-schemes" "$testroot/data/kstyle/themes"
+cp "$root"/color-schemes/Ambiance{Light,Dark}.colors "$testroot/data/color-schemes/"
+cp "$root/kstyle/"ambianceqt{,dark}.themerc "$testroot/data/kstyle/themes/"
 cp "$root/color-schemes/$scheme.colors" "$testroot/config/kdeglobals"
 # The .colors already contains [General] and [KDE]; append only the style key.
 printf '\n[KDE]\nwidgetStyle=AmbianceQt\n' >> "$testroot/config/kdeglobals"

@@ -8,6 +8,8 @@
 #include <QAbstractSpinBox>
 #include <KColorScheme>
 #include <QCoreApplication>
+#include <QObject>
+#include <QVariant>
 
 namespace Breeze
 {
@@ -130,8 +132,34 @@ bool AmbianceRenderer::drawPrimitive(QStyle::PrimitiveElement element, const QSt
             return true;
         }
         A::drawEntry(painter,option->rect,profile,option->state); return true;
-    case QStyle::PE_IndicatorCheckBox: case QStyle::PE_IndicatorItemViewItemCheck: case QStyle::PE_IndicatorRadioButton:
-        A::drawIndicator(painter,option->rect,profile,option->state,element==QStyle::PE_IndicatorRadioButton); return true;
+    case QStyle::PE_IndicatorCheckBox: case QStyle::PE_IndicatorItemViewItemCheck: case QStyle::PE_IndicatorRadioButton: {
+        auto indicatorProfile=profile;
+        // KDE's CheckIndicator deliberately supplies the Button colour set.
+        // Kirigami flattens Window/Base/Button to that set's background.
+        // Recover the actual entry and parent roles only when this is a
+        // recognizable desktop-bridge indicator with the native button palette.
+        if (option->styleObject && option->styleObject->inherits("KQuickStyleItem") &&
+            element!=QStyle::PE_IndicatorItemViewItemCheck && QCoreApplication::instance()) {
+            const auto group=option->palette.currentColorGroup();
+            const KColorScheme button(group,KColorScheme::Button);
+            const QColor bg=button.background().color();
+            const QColor fg=button.foreground().color();
+            if (profile.base==bg && profile.window==bg && profile.button==bg && profile.foreground==fg) {
+                const KColorScheme view(group,KColorScheme::View);
+                const KColorScheme window(group,KColorScheme::Window);
+                const KColorScheme disabledView(QPalette::Disabled,KColorScheme::View);
+                indicatorProfile.base=view.background().color();
+                indicatorProfile.window=window.background().color();
+                indicatorProfile.foreground=window.foreground().color();
+                indicatorProfile.disabledBase=disabledView.background().color();
+                const bool dark=indicatorProfile.window.lightnessF()<indicatorProfile.foreground.lightnessF();
+                indicatorProfile.appearance=dark ? A::Appearance::Dark : A::Appearance::Light;
+                indicatorProfile.neutralControlBorder=dark ? A::mix(indicatorProfile.window,indicatorProfile.foreground,0.35) : QColor();
+            }
+        }
+        A::drawIndicator(painter,option->rect,indicatorProfile,option->state,element==QStyle::PE_IndicatorRadioButton);
+        return true;
+    }
     default: return false;
     }
 }
