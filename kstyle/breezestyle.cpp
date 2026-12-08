@@ -4525,8 +4525,9 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
                              || (isQtQuickControl(option, widget) && option->styleObject->property("elementType").toString() == QStringLiteral("edit")));
 
     const bool enabled(state & State_Enabled);
-    const bool mouseOver(enabled && isInputWidget && (state & State_MouseOver));
-    const bool hasFocus(enabled && isInputWidget && (state & State_HasFocus));
+    const bool itemFocus=_themeRenderer->itemViewOwnsFrameFocus(widget);
+    const bool mouseOver(enabled && isInputWidget && !itemFocus && (state & State_MouseOver));
+    const bool hasFocus(enabled && isInputWidget && !itemFocus && (state & State_HasFocus));
 
     // focus takes precedence over mouse over
     _animations->inputWidgetEngine().updateState(widget, AnimationFocus, hasFocus);

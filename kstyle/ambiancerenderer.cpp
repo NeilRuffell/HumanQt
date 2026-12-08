@@ -338,6 +338,15 @@ void AmbianceRenderer::drawTabClose(QPainter *painter, const QStyleOption *optio
     painter->restore();
 }
 
+bool AmbianceRenderer::itemViewOwnsFrameFocus(const QWidget *widget) const
+{
+    const auto *view=qobject_cast<const QAbstractItemView *>(widget);
+    // A populated item view already communicates focus through its
+    // current item. Empty views retain the existing frame indication.
+    return view && view->currentIndex().isValid() &&
+        view->window()->windowType()!=Qt::Popup;
+}
+
 bool AmbianceRenderer::itemSelectionPalette(QStyleOptionViewItem &option, const QWidget *widget) const
 {
     if (!option.state.testFlag(QStyle::State_Selected) ||
@@ -358,10 +367,21 @@ bool AmbianceRenderer::itemSelectionPalette(QStyleOptionViewItem &option, const 
     // window and view text roles rather than hard-coded light colours.
     // Keep both highlight roles paired in the complete item delegate.
     for (auto group : {QPalette::Active,QPalette::Inactive}) {
-        option.palette.setColor(group,QPalette::Highlight,
-            A::shade(option.palette.color(group,QPalette::Window),0.94));
-        option.palette.setColor(group,QPalette::HighlightedText,
-            option.palette.color(group,QPalette::Text));
+        const QColor window=option.palette.color(group,QPalette::Window);
+        const QColor base=option.palette.color(group,QPalette::Base);
+        const QColor text=option.palette.color(group,QPalette::Text);
+        const QColor alternate=option.palette.color(group,QPalette::AlternateBase);
+        QColor neutral=A::shade(window,0.94);
+        // Dark is a native adaptation, not a historical GTK2 scheme.
+        // The original light formula can nearly disappear on a dark
+        // canvas. Derive a lighter neutral from the brighter view
+        // surface and its normal text, without using the accent.
+        if (base.lightnessF()<text.lightnessF()) {
+            const QColor surface=base.lightnessF()>alternate.lightnessF() ? base : alternate;
+            neutral=A::mix(surface,text,0.20);
+        }
+        option.palette.setColor(group,QPalette::Highlight,neutral);
+        option.palette.setColor(group,QPalette::HighlightedText,text);
     }
     return true;
 }

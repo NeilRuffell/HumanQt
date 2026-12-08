@@ -38,6 +38,7 @@ public:
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &, bool menuBar = false) const {}
+    virtual bool itemViewOwnsFrameFocus(const QWidget *) const { return false; }
     virtual bool itemSelectionPalette(QStyleOptionViewItem &, const QWidget *) const { return false; }
     virtual bool drawItemSelection(QPainter *, const QStyleOptionViewItem *, const QWidget *) const { return false; }
     virtual bool drawItemFocus(QPainter *, const QStyleOption *, const QWidget *) const { return false; }

@@ -525,6 +525,17 @@ int main(int argc,char **argv)
             }
             ++pairedSelectionCases;
         }
+        if (original.color(QPalette::Base).lightnessF()<original.color(QPalette::Text).lightnessF()) {
+            const auto neutralImage=renderItem(original,enabled|QStyle::State_Active);
+            const auto center=neutralImage.pixelColor(120,24);
+            const auto baseColor=original.color(QPalette::Base);
+            const auto alternateColor=original.color(QPalette::AlternateBase);
+            if (center.alpha()!=255 ||
+                center.lightnessF()-qMax(baseColor.lightnessF(),alternateColor.lightnessF())<0.08) {
+                qCritical() << "Dark inactive selection insufficiently distinct" << center << baseColor << alternateColor;
+                return 32;
+            }
+        }
         const auto focused=enabled|QStyle::State_Active|QStyle::State_HasFocus;
         if (renderItem(original,focused)==renderItem(different,focused) ||
             renderItem(original,focused)==renderItem(original,enabled|QStyle::State_Active)) {
@@ -534,6 +545,31 @@ int main(int argc,char **argv)
         ++pairedSelectionCases;
     }
     qInfo() << "PASS:" << pairedSelectionCases << "paired native item selection cases";
+    tree.setCurrentItem(item);
+    tree.setAttribute(Qt::WA_Hover,true);
+    QTreeWidget emptyTree;
+    emptyTree.setAttribute(Qt::WA_Hover,true);
+    const auto renderFrame=[&](const QWidget *view,bool focused) {
+        QImage image(80,48,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOptionFrame option;
+        option.initFrom(view);
+        option.rect=image.rect();
+        option.palette=original;
+        option.state=QStyle::State_Enabled|QStyle::State_Active|QStyle::State_Sunken;
+        if (focused) option.state|=QStyle::State_HasFocus;
+        app.style()->drawPrimitive(QStyle::PE_Frame,&option,&painter,view);
+        painter.end();
+        return image;
+    };
+    if (!tree.currentItem() ||
+        renderFrame(&tree,false)!=renderFrame(&tree,true) ||
+        renderFrame(&emptyTree,false)==renderFrame(&emptyTree,true)) {
+        qCritical() << "Item frame focus policy regression";
+        return 33;
+    }
+    qInfo() << "PASS: populated item frame neutral, empty view focus retained";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key
