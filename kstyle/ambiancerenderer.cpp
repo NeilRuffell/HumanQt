@@ -6,6 +6,7 @@
 #include <QStyleOption>
 #include <QTabBar>
 #include <QListView>
+#include <QApplication>
 #include <QGraphicsWidget>
 #include <QAbstractSpinBox>
 #include <KColorScheme>
@@ -337,14 +338,42 @@ void AmbianceRenderer::drawTabClose(QPainter *painter, const QStyleOption *optio
     painter->restore();
 }
 
+bool AmbianceRenderer::itemSelectionPalette(QStyleOptionViewItem &option, const QWidget *widget) const
+{
+    if (!option.state.testFlag(QStyle::State_Selected) ||
+        !option.state.testFlag(QStyle::State_Enabled))
+        return false;
+    const auto *view=qobject_cast<const QAbstractItemView *>(widget ? widget : option.widget);
+    if (!view || view->window()->windowType()==Qt::Popup)
+        return false;
+    // Focus belongs to the entire view, not merely its current item.
+    // Preserve accent selection while that view owns keyboard focus.
+    const auto *focus=QApplication::focusWidget();
+    const bool viewFocused=option.state.testFlag(QStyle::State_HasFocus) ||
+        view->hasFocus() || (focus && view->isAncestorOf(focus));
+    if (option.state.testFlag(QStyle::State_Active) && viewFocused)
+        return false;
+
+    // Maverick base[ACTIVE] = shade(0.94, bg_color). Use the live
+    // window and view text roles rather than hard-coded light colours.
+    // Keep both highlight roles paired in the complete item delegate.
+    for (auto group : {QPalette::Active,QPalette::Inactive}) {
+        option.palette.setColor(group,QPalette::Highlight,
+            A::shade(option.palette.color(group,QPalette::Window),0.94));
+        option.palette.setColor(group,QPalette::HighlightedText,
+            option.palette.color(group,QPalette::Text));
+    }
+    return true;
+}
+
 bool AmbianceRenderer::drawItemSelection(QPainter *painter, const QStyleOptionViewItem *option, const QWidget *widget) const
 {
     const auto group=!option->state.testFlag(QStyle::State_Enabled) ? QPalette::Disabled
         : option->state.testFlag(QStyle::State_Active) ? QPalette::Active : QPalette::Inactive;
     const auto *list=qobject_cast<const QListView *>(widget);
     const bool icons=list && list->viewMode()==QListView::IconMode;
-    // Use KDE's selection roles instead of GTK's hard-coded inactive base
-    // so foreground contrast and the user's accent remain paired.
+    // Complete native delegates may supply a paired neutral selection
+    // palette. Standalone primitive callers retain their original roles.
     A::drawItemSelection(painter,option->rect,option->palette.color(group,QPalette::Highlight),icons);
     return true;
 }

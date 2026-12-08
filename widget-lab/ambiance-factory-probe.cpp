@@ -494,6 +494,46 @@ int main(int argc,char **argv)
         }
     }
     qInfo() << "PASS: native header gradient and lower bevel states";
+    int pairedSelectionCases=0;
+    for (const QWidget *view : {static_cast<const QWidget *>(&tree),static_cast<const QWidget *>(&icons)}) {
+        const auto renderItem=[&](const QPalette &palette,QStyle::State state) {
+            QImage image(140,48,QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            QStyleOptionViewItem option;
+            option.initFrom(view);
+            option.rect=image.rect();
+            option.palette=palette;
+            option.widget=view;
+            option.state=state;
+            option.features=QStyleOptionViewItem::HasDisplay;
+            option.showDecorationSelected=true;
+            option.text=QStringLiteral("Selection");
+            option.displayAlignment=Qt::AlignLeft|Qt::AlignVCenter;
+            app.style()->drawControl(QStyle::CE_ItemViewItem,&option,&painter,view);
+            painter.end();
+            return image;
+        };
+        auto different=accent;
+        for (auto group : {QPalette::Active,QPalette::Inactive})
+            different.setColor(group,QPalette::HighlightedText,QColor("#ed12b2"));
+        const auto enabled=QStyle::State(QStyle::State_Enabled|QStyle::State_Selected);
+        for (auto state : {enabled,enabled|QStyle::State_Active}) {
+            if (renderItem(original,state)!=renderItem(different,state)) {
+                qCritical() << "Unfocused selection still uses accent or highlighted text";
+                return 30;
+            }
+            ++pairedSelectionCases;
+        }
+        const auto focused=enabled|QStyle::State_Active|QStyle::State_HasFocus;
+        if (renderItem(original,focused)==renderItem(different,focused) ||
+            renderItem(original,focused)==renderItem(original,enabled|QStyle::State_Active)) {
+            qCritical() << "Focused item lost native selection roles";
+            return 31;
+        }
+        ++pairedSelectionCases;
+    }
+    qInfo() << "PASS:" << pairedSelectionCases << "paired native item selection cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

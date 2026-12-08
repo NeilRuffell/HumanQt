@@ -1645,6 +1645,20 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
 //______________________________________________________________
 void Style::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    // Adjust both selection roles only when we own the full native
+    // item delegate. A standalone background primitive cannot safely
+    // change a foreground painted later by an independent caller.
+    if (element==CE_ItemViewItem && painter) {
+        if (const auto *item=qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
+            auto copy=*item;
+            if (_themeRenderer->itemSelectionPalette(copy,widget)) {
+                painter->save();
+                ParentStyleClass::drawControl(element,&copy,painter,widget ? widget : copy.widget);
+                painter->restore();
+                return;
+            }
+        }
+    }
     if (_themeRenderer->drawControl(
             element, option, painter,
             (element == CE_ProgressBarGroove
