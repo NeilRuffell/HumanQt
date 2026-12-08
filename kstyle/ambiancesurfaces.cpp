@@ -359,10 +359,21 @@ void drawListHeader(QPainter *p, const QRectF &rect, const Profile &profile,
     p->setRenderHint(QPainter::Antialiasing,false);
     // Continuous opaque strip; no rounded corners or button insets.
     // The vertical row-header layout is a Qt-specific adaptation.
-    p->fillRect(rect,glaze(rect,fill,defaultStops));
-    if (rect.height()>2)
+    // The running GTK2 tree header has a much shallower gradient than
+    // the generic button. Match the observed treeview shades; the
+    // glazestyle 1 Cairo lightborder is approximated by an inner stroke.
+    p->fillRect(rect,glaze(rect,fill,Stops{1.04,1.0,1.0,0.96}));
+    if (rect.height()>2) {
         p->fillRect(QRectF(rect.x(),rect.y(),rect.width(),1),
                     alpha(shade(fill,1.16),0.5));
+        if (!vertical)
+            p->fillRect(QRectF(rect.x(),rect.bottom()-2,rect.width(),1),
+                        alpha(shade(fill,1.16),0.5));
+    }
+    if (vertical && rect.width()>2) {
+        const qreal x=rtl ? rect.x()+1 : rect.right()-2;
+        p->fillRect(QRectF(x,rect.y(),1,rect.height()),alpha(shade(fill,1.16),0.5));
+    }
     if (vertical) {
         const qreal x=rtl ? rect.x() : rect.right()-1;
         p->fillRect(QRectF(x,rect.y(),1,rect.height()),shade(edge,0.88));

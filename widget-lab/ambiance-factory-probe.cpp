@@ -466,6 +466,34 @@ int main(int argc,char **argv)
         joinedCases+=7;
     }
     qInfo() << "PASS:" << joinedCases << "joined toolbutton render cases";
+    // Match the native header's bright inner edge without using a
+    // rounded button frame. Check normal, hover and pressed states.
+    for (auto state : {QStyle::State(QStyle::State_Enabled|QStyle::State_Active),
+                       QStyle::State(QStyle::State_Enabled|QStyle::State_Active|QStyle::State_MouseOver),
+                       QStyle::State(QStyle::State_Enabled|QStyle::State_Active|QStyle::State_Sunken)}) {
+        QImage image(96,30,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOptionHeader option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.orientation=Qt::Horizontal;
+        option.direction=Qt::LeftToRight;
+        option.state=state;
+        app.style()->drawControl(QStyle::CE_HeaderSection,&option,&painter);
+        painter.end();
+        const auto top=image.pixelColor(48,3);
+        const auto lower=image.pixelColor(48,26);
+        const auto bevel=image.pixelColor(48,28);
+        const auto border=image.pixelColor(48,29);
+        if (top.lightnessF()<lower.lightnessF() || bevel.lightnessF()<=lower.lightnessF() ||
+            border.lightnessF()>=bevel.lightnessF() ||
+            top.alpha()!=255 || lower.alpha()!=255 || bevel.alpha()!=255 || border.alpha()!=255) {
+            qCritical() << "Header gradient or lower bevel missing" << state << top << lower << bevel << border;
+            return 29;
+        }
+    }
+    qInfo() << "PASS: native header gradient and lower bevel states";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key
