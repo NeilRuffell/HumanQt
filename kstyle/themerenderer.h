@@ -48,6 +48,7 @@ public:
     virtual bool drawComboSurface(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
     virtual bool drawComboArrow(QPainter *, const QStyleOptionComboBox *, const QRect &) const { return false; }
     virtual bool drawScrollStepper(QPainter *, const QRect &, const QStyleOptionSlider *, bool) const { return false; }
+    virtual bool boundedProgressGeometry() const { return false; }
     virtual bool drawDeterminateProgress(QPainter *painter, const QStyleOptionProgressBar *option, const QRect &groove) const { return false; }
     virtual bool drawSpinPanel(QPainter *painter, const QStyleOptionSpinBox *option, const QRect &up, const QRect &down) const { return false; }
 

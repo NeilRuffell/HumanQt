@@ -347,6 +347,68 @@ int main(int argc,char **argv)
                     ++focusCases;
                 }
     qInfo() << "PASS:" << focusCases << "native item focus cases";
+    int progressCases=0;
+    for (bool horizontal : {false,true})
+        for (auto direction : {Qt::LeftToRight,Qt::RightToLeft})
+            for (bool inverted : {false,true})
+                for (int thickness : {2,6,14}) {
+                    QStyleOptionProgressBar option;
+                    option.rect=horizontal ? QRect(10,10,100,thickness) : QRect(10,10,thickness,100);
+                    option.palette=original;
+                    option.direction=direction;
+                    option.state=QStyle::State_Enabled|QStyle::State_Active;
+                    if (horizontal) option.state|=QStyle::State_Horizontal;
+                    option.minimum=0;
+                    option.maximum=100;
+                    option.textVisible=false;
+                    option.invertedAppearance=inverted;
+                    for (int value : {-1,0,2,45,100,101}) {
+                        option.progress=value;
+                        const auto groove=app.style()->subElementRect(QStyle::SE_ProgressBarGroove,&option);
+                        const auto contents=app.style()->subElementRect(QStyle::SE_ProgressBarContents,&option);
+                        if (groove.isEmpty() || !option.rect.contains(groove) ||
+                            (!contents.isEmpty() && !groove.contains(contents))) {
+                            qCritical() << "Progress geometry exceeds supplied extent" << groove << contents << option.rect;
+                            return 22;
+                        }
+                        QImage image(120,120,QImage::Format_ARGB32_Premultiplied);
+                        image.fill(Qt::transparent);
+                        QPainter painter(&image);
+                        app.style()->drawControl(QStyle::CE_ProgressBar,&option,&painter);
+                        painter.end();
+                        for (int y=0;y<image.height();++y)
+                            for (int x=0;x<image.width();++x)
+                                if (!option.rect.contains(x,y) && image.pixelColor(x,y).alpha()) {
+                                    qCritical() << "Progress painting escaped caller rectangle";
+                                    return 23;
+                                }
+                        if (!image.pixelColor(groove.center()).alpha()) {
+                            qCritical() << "Compact progress trough missing" << thickness;
+                            return 24;
+                        }
+                        ++progressCases;
+                    }
+                }
+    // The independent contents element must not repaint a trough.
+    {
+        QImage image(60,14,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOptionProgressBar option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.state=QStyle::State_Enabled|QStyle::State_Active|QStyle::State_Horizontal;
+        option.minimum=0;
+        option.maximum=100;
+        option.progress=50;
+        app.style()->drawControl(QStyle::CE_ProgressBarContents,&option,&painter);
+        painter.end();
+        if (image.pixelColor(30,0).alpha()!=0 || image.pixelColor(30,7).alpha()!=255) {
+            qCritical() << "Independent progress contents repainted trough or missing fill";
+            return 25;
+        }
+    }
+    qInfo() << "PASS:" << progressCases << "bounded progress cases and independent contents";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

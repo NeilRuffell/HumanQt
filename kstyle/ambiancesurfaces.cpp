@@ -707,16 +707,55 @@ void drawScrollHandle(QPainter *p, const QRectF &rect, const Profile &profile,
     p->restore();
 }
 
+namespace {
+void paintProgressFill(QPainter *p, const QRectF &part, const Profile &profile)
+{
+    if (part.isEmpty()) return;
+    // The normal beveled surface requires room for a border on each
+    // side. Keep a nonzero fill visible when that geometry cannot fit.
+    if (part.width()<=2 || part.height()<=2)
+        p->fillRect(part,profile.accent);
+    else
+        surface(p,part,profile.accent,shade(profile.accent,contrast(0.65,themeContrast)),
+                defaultStops,7,0.95,0.85,1.26);
+}
+}
+
+void drawProgressContents(QPainter *p, const QRectF &rect, const Profile &profile, bool horizontal)
+{
+    if (!p || rect.isEmpty()) return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    const QRectF r=horizontalRect(p,rect,horizontal);
+    // CE_ProgressBarContents owns only the supplied fill rectangle.
+    // Never paint a second trough over a separately painted groove.
+    const QRectF inner=r.adjusted(1,1,-1,-1);
+    if (!inner.isEmpty()) paintProgressFill(p,inner,profile);
+    else paintProgressFill(p,r,profile);
+    p->restore();
+}
+
 void drawProgress(QPainter *p, const QRectF &rect, const Profile &profile,
                    qreal fraction, bool horizontal, bool reverse)
 {
-    if (!p || rect.width() < 4 || rect.height() < 4)
-        return;
+    if (!p || rect.isEmpty()) return;
     p->save();
     p->setClipRect(rect,Qt::IntersectClip);
     p->setRenderHint(QPainter::Antialiasing);
     const QRectF r=horizontalRect(p,rect,horizontal);
     const QColor fill=shade(profile.window,0.94);
+    if (r.width()<4 || r.height()<4) {
+        // A compact native capacity indicator may be shorter than the
+        // bevel itself. Preserve the track and usage without overflow.
+        p->fillRect(r,fill);
+        QRectF part=r;
+        part.setWidth(r.width()*qBound(qreal(0),fraction,qreal(1)));
+        if (reverse) part.moveRight(r.right());
+        paintProgressFill(p,part,profile);
+        p->restore();
+        return;
+    }
     const QColor border=shade(fill,contrast(0.82,themeContrast));
     surface(p,r,fill,border,Stops{1,1,1,1},8,0.9,1.4,1);
     const QRectF inner=r.adjusted(1,1,-1,-1);
@@ -730,8 +769,7 @@ void drawProgress(QPainter *p, const QRectF &rect, const Profile &profile,
         QRectF part=inner;
         part.setWidth(inner.width()*qBound(qreal(0),fraction,qreal(1)));
         if (reverse) part.moveRight(inner.right());
-        surface(p,part,profile.accent,shade(profile.accent,contrast(0.65,themeContrast)),
-                defaultStops,7,0.95,0.85,1.26);
+        paintProgressFill(p,part,profile);
         p->restore();
     }
     p->restore();

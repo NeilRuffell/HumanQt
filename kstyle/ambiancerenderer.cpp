@@ -180,7 +180,7 @@ bool AmbianceRenderer::drawControl(QStyle::ControlElement element, const QStyleO
     case QStyle::CE_ProgressBarContents: {
         const auto *progress=qstyleoption_cast<const QStyleOptionProgressBar *>(option);
         if (!progress || (progress->minimum==0 && progress->maximum==0)) return false;
-        A::drawProgress(painter,option->rect,profile,1,horizontal,false); return true;
+        A::drawProgressContents(painter,option->rect,profile,horizontal); return true;
     }
     default: return false;
     }

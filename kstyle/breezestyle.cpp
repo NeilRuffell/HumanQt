@@ -2576,6 +2576,10 @@ QRect Style::progressBarGrooveRect(const QStyleOption *option, const QWidget *wi
         rect = centerRect(rect, _themeRenderer->metrics().ProgressBar_Thickness, rect.height());
     }
 
+    // Ambiance is also used for native compact capacity indicators.
+    // A nominal 14px track must never extend outside the caller's area.
+    if (_themeRenderer->boundedProgressGeometry())
+        rect=rect.intersected(option->rect);
     return rect;
 }
 
@@ -2604,6 +2608,20 @@ QRect Style::progressBarContentsRect(const QStyleOption *option, const QWidget *
     bool reverse = (horizontal && (option->direction == Qt::RightToLeft)) || !horizontal;
     if (progressBarOption->invertedAppearance) {
         reverse = !reverse;
+    }
+
+    if (_themeRenderer->boundedProgressGeometry()) {
+        // Use a wide difference and the same normalized range as the
+        // combined renderer; avoid negative or oversized content rects.
+        if (rect.isEmpty()) return QRect();
+        const qreal span=qreal(progressBarOption->maximum)-progressBarOption->minimum;
+        const qreal fraction=span>0
+            ? qBound(qreal(0),(qreal(progressBarOption->progress)-progressBarOption->minimum)/span,qreal(1))
+            : (progressBarOption->progress>=progressBarOption->maximum ? 1.0 : 0.0);
+        const int size=int(fraction*(horizontal ? rect.width() : rect.height()));
+        if (horizontal)
+            return QRect(rect.x()+(reverse ? rect.width()-size : 0),rect.y(),size,rect.height());
+        return QRect(rect.x(),rect.y()+(reverse ? rect.height()-size : 0),rect.width(),size);
     }
 
     // get progress and steps
