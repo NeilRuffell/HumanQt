@@ -38,6 +38,9 @@ public:
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &, bool menuBar = false) const {}
+    // Zero keeps the inherited frame geometry and shadow implementation.
+    virtual int styledPanelFrameWidth() const { return 0; }
+    virtual void drawStyledPanelFrame(QPainter *, const QStyleOption *, bool) const {}
     virtual bool itemViewOwnsFrameFocus(const QWidget *) const { return false; }
     virtual bool itemSelectionPalette(QStyleOptionViewItem &, const QWidget *) const { return false; }
     virtual bool drawItemSelection(QPainter *, const QStyleOptionViewItem *, const QWidget *) const { return false; }

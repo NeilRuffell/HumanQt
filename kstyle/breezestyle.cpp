@@ -47,6 +47,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGraphicsItem>
 #include <QGraphicsProxyWidget>
 #include <QGraphicsView>
@@ -386,6 +387,17 @@ void Style::polish(QPalette &palette)
 }
 
 //______________________________________________________________
+// A real QFrame may choose NoFrame; do not infer a frame from its layout.
+static bool nativeStyledPanel(const QStyleOption *option, const QWidget *widget)
+{
+    if (widget) {
+        const auto *frame=qobject_cast<const QFrame *>(widget);
+        return frame && frame->frameShape()==QFrame::StyledPanel && widget->windowType()!=Qt::Popup;
+    }
+    const auto *frame=qstyleoption_cast<const QStyleOptionFrame *>(option);
+    return frame && frame->frameShape==QFrame::StyledPanel;
+}
+
 void Style::polish(QWidget *widget)
 {
     if (!widget) {
@@ -395,7 +407,12 @@ void Style::polish(QWidget *widget)
     // register widget to animations
     _animations->registerWidget(widget);
     _windowManager->registerWidget(widget);
-    _frameShadowFactory->registerWidget(widget, _helper);
+    // The native Ambiance styled-panel stroke owns its full frame extent.
+    // Keep the legacy overlay for Human and non-QFrame/custom callers.
+    if (!_themeRenderer->styledPanelFrameWidth() || !qobject_cast<QFrame *>(widget)
+        || widget->windowType()==Qt::Popup) {
+        _frameShadowFactory->registerWidget(widget, _helper);
+    }
     _mdiWindowShadowFactory->registerWidget(widget);
     _shadowHelper->registerWidget(widget);
     _splitterFactory->registerWidget(widget);
@@ -817,7 +834,7 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     case PM_DefaultFrameWidth: {
         const auto isControl = isQtQuickControl(option, widget);
         if (!widget && !isControl) {
-            return 0;
+            return nativeStyledPanel(option, nullptr) ? _themeRenderer->styledPanelFrameWidth() : 0;
         }
         if (qobject_cast<const QMenu *>(widget)) {
             return _themeRenderer->metrics().Menu_FrameWidth;
@@ -840,6 +857,9 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         const auto forceFrame = widget->property(PropertyNames::forceFrame);
         if (forceFrame.isValid() && !forceFrame.toBool()) {
             return 0;
+        }
+        if (const int width=_themeRenderer->styledPanelFrameWidth(); width && nativeStyledPanel(option, widget)) {
+            return width;
         }
         if ((forceFrame.isValid() && forceFrame.toBool()) || widget->property(PropertyNames::bordersSides).isValid()) {
             return _themeRenderer->metrics().Frame_FrameWidth;
@@ -4517,7 +4537,12 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
 
     // copy state
     const State &state(option->state);
-    if (!(state & (State_Sunken | State_Raised))) {
+    const bool nativePanel=_themeRenderer->styledPanelFrameWidth()
+        && nativeStyledPanel(option, widget) && !isQtQuickControl(option, widget);
+    if (!nativePanel && !(state & (State_Sunken | State_Raised))) {
+        return true;
+    }
+    if (nativePanel && pixelMetric(PM_DefaultFrameWidth, option, widget)==0) {
         return true;
     }
 
@@ -4528,6 +4553,15 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
     const bool itemFocus=_themeRenderer->itemViewOwnsFrameFocus(widget);
     const bool mouseOver(enabled && isInputWidget && !itemFocus && (state & State_MouseOver));
     const bool hasFocus(enabled && isInputWidget && !itemFocus && (state & State_HasFocus));
+
+    // Explicit edge masks and the existing side-panel preference retain
+    // their own geometry/painting contract. Ordinary panels need no overlay
+    // or animation engine bookkeeping for a single static frame stroke.
+    if (nativePanel && !(widget && (widget->property(PropertyNames::bordersSides).isValid()
+        || (!StyleConfigData::sidePanelDrawFrame() && widget->property(PropertyNames::sidePanelView).toBool())))) {
+        _themeRenderer->drawStyledPanelFrame(painter, option, hasFocus);
+        return true;
+    }
 
     // focus takes precedence over mouse over
     _animations->inputWidgetEngine().updateState(widget, AnimationFocus, hasFocus);
@@ -5343,8 +5377,10 @@ bool Style::drawPanelScrollAreaCornerPrimitive(const QStyleOption *option, QPain
     const QAbstractScrollArea *scrollArea;
     if ((scrollArea = qobject_cast<const QAbstractScrollArea *>(widget)) && scrollArea->viewport()) {
         // need to adjust clipRect in order not to render outside of frame
-        const int frameWidth(pixelMetric(PM_DefaultFrameWidth, nullptr, scrollArea));
-        painter->setClipRect(insideMargin(scrollArea->rect(), frameWidth));
+        const bool nativeFrames=_themeRenderer->styledPanelFrameWidth()!=0;
+        const int frameWidth=nativeFrames ? scrollArea->frameWidth() : pixelMetric(PM_DefaultFrameWidth, nullptr, scrollArea);
+        painter->setClipRect(insideMargin(scrollArea->rect(), frameWidth),
+                             nativeFrames ? Qt::IntersectClip : Qt::ReplaceClip);
         painter->setBrush(scrollArea->viewport()->palette().color(scrollArea->viewport()->backgroundRole()));
         painter->setPen(Qt::NoPen);
         painter->drawRect(option->rect);
@@ -7253,7 +7289,7 @@ bool Style::drawShapedFrameControl(const QStyleOption *option, QPainter *painter
 
     switch (frameOpt->frameShape) {
     case QFrame::Box: {
-        if (option->state & State_Sunken) {
+        if ((option->state & State_Sunken) && !_themeRenderer->styledPanelFrameWidth()) {
             return true;
         } else {
             break;

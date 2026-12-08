@@ -627,6 +627,21 @@ void AmbianceRenderer::drawMenuSeparator(QPainter *painter, const QRect &content
     drawEtchedSeparator(painter,contentsRect,menuProfile(palette).menu,false);
 }
 
+void AmbianceRenderer::drawStyledPanelFrame(QPainter *painter, const QStyleOption *option, bool focused) const
+{
+    // Murrine scrolled_window/viewport: one square stroke in shade[5].
+    // A Qt styled panel reserves exactly this one logical pixel. Its
+    // viewport/content owns the interior; do not fill it or overlay a shadow.
+    const QRect r=option->rect;
+    if (r.isEmpty()) return;
+    const QColor outline=focused ? focusedFrameOutline(option->palette) : frameOutline(option->palette);
+    if (r.width()==1 || r.height()==1) {
+        painter->fillRect(r,outline);
+        return;
+    }
+    frame(painter,r,QColor(),outline);
+}
+
 void AmbianceRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const
 {
     frame(painter,option->rect,QColor(),frameOutline(option->palette));

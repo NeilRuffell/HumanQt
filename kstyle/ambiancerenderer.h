@@ -43,6 +43,8 @@ public:
     void drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const override;
     void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const override;
     void drawTabClose(QPainter *painter, const QStyleOption *option) const override;
+    int styledPanelFrameWidth() const override { return 1; }
+    void drawStyledPanelFrame(QPainter *, const QStyleOption *, bool focused) const override;
     bool itemViewOwnsFrameFocus(const QWidget *) const override;
     bool itemSelectionPalette(QStyleOptionViewItem &, const QWidget *) const override;
     bool drawItemSelection(QPainter *painter, const QStyleOptionViewItem *option, const QWidget *widget) const override;

@@ -230,6 +230,45 @@ int main(int argc,char **argv)
     gtk_box_pack_start(GTK_BOX(surface_status),surface_progress,TRUE,TRUE,0);
     gtk_box_pack_start(GTK_BOX(surfaces),surface_status,FALSE,FALSE,0);
     gtk_notebook_append_page(GTK_NOTEBOOK(book),surfaces,gtk_label_new("GTK2 Surfaces"));
+
+    /* Explicit native shadow requests, not an imitation of any application. */
+    GtkWidget *frame_page=gtk_vbox_new(FALSE,6);
+    const GtkShadowType shadows[]={GTK_SHADOW_NONE,GTK_SHADOW_IN,GTK_SHADOW_OUT,
+                                   GTK_SHADOW_ETCHED_IN,GTK_SHADOW_ETCHED_OUT};
+    const gchar *shadow_names[]={"None","In","Out","Etched in","Etched out"};
+    GtkWidget *shadow_row=gtk_hbox_new(TRUE,6);
+    for (guint i=0;i<G_N_ELEMENTS(shadows);++i) {
+        GtkWidget *sample=gtk_frame_new(NULL);
+        gtk_frame_set_shadow_type(GTK_FRAME(sample),shadows[i]);
+        GtkWidget *label=gtk_label_new(shadow_names[i]);
+        gtk_widget_set_size_request(label,-1,36);
+        gtk_container_add(GTK_CONTAINER(sample),label);
+        gtk_box_pack_start(GTK_BOX(shadow_row),sample,TRUE,TRUE,0);
+    }
+    pack(frame_page,shadow_row);
+    pack(frame_page,gtk_label_new("Scrolled window with inset shadow / viewport without shadow"));
+    GtkWidget *frame_split=gtk_hpaned_new();
+    for (gint i=0;i<2;++i) {
+        GtkWidget *area=gtk_scrolled_window_new(NULL,NULL);
+        gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(area),i==0 ? GTK_SHADOW_IN : GTK_SHADOW_NONE);
+        GtkWidget *view=gtk_text_view_new();
+        gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(view)),"Alpha\nBeta\nGamma",-1);
+        gtk_container_add(GTK_CONTAINER(area),view);
+        if (i==0) gtk_paned_pack1(GTK_PANED(frame_split),area,TRUE,FALSE);
+        else gtk_paned_pack2(GTK_PANED(frame_split),area,TRUE,FALSE);
+    }
+    gtk_paned_set_position(GTK_PANED(frame_split),300);
+    gtk_box_pack_start(GTK_BOX(frame_page),frame_split,TRUE,TRUE,0);
+    GtkWidget *embedded_scroll=gtk_scrolled_window_new(NULL,NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(embedded_scroll),GTK_POLICY_ALWAYS,GTK_POLICY_ALWAYS);
+    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(embedded_scroll),GTK_SHADOW_IN);
+    GtkWidget *embedded_box=gtk_vbox_new(FALSE,4);
+    gtk_widget_set_size_request(embedded_box,750,130);
+    pack(embedded_box,gtk_label_new("Embedded viewport with both scrollbars"));
+    pack(embedded_box,gtk_entry_new());
+    gtk_scrolled_window_add_with_viewport(GTK_SCROLLED_WINDOW(embedded_scroll),embedded_box);
+    gtk_box_pack_start(GTK_BOX(frame_page),embedded_scroll,TRUE,TRUE,0);
+    gtk_notebook_append_page(GTK_NOTEBOOK(book),frame_page,gtk_label_new("GTK2 Frames"));
     gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
     gtk_widget_show_all(window);
     const gchar *initial_page=g_getenv("AMBIANCE_REFERENCE_PAGE");

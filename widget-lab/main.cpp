@@ -1202,6 +1202,64 @@ int main(int argc, char **argv)
 
     tabs->addTab(edgeTests, "Edges");
 
+    // Native frame comparison, deliberately independent of any application.
+    auto *framePage=new QWidget;
+    auto *frameLayout=new QVBoxLayout(framePage);
+    auto *variants=new QGridLayout;
+    struct FrameExample { const char *name; QFrame::Shape shape; QFrame::Shadow shadow; };
+    const FrameExample examples[]={
+        {"Styled plain",QFrame::StyledPanel,QFrame::Plain},
+        {"Styled sunken",QFrame::StyledPanel,QFrame::Sunken},
+        {"Styled raised",QFrame::StyledPanel,QFrame::Raised},
+        {"Panel sunken",QFrame::Panel,QFrame::Sunken},
+        {"Box sunken",QFrame::Box,QFrame::Sunken},
+        {"Box raised",QFrame::Box,QFrame::Raised},
+    };
+    for (int i=0;i<6;++i) {
+        auto *sample=new QFrame;
+        sample->setFrameStyle(examples[i].shape|examples[i].shadow);
+        sample->setLineWidth(1);
+        auto *sampleLayout=new QVBoxLayout(sample);
+        sampleLayout->setContentsMargins(6,6,6,6);
+        sampleLayout->addWidget(new QLabel(examples[i].name),0,Qt::AlignCenter);
+        variants->addWidget(sample,i/3,i%3);
+    }
+    frameLayout->addLayout(variants);
+    frameLayout->addWidget(new QLabel("Framed native list / graphics viewport / explicitly frameless list"));
+    auto *frameSplit=new QSplitter(Qt::Horizontal);
+    auto *framedList=new QListWidget;
+    framedList->addItems({"Alpha","Beta","Gamma"});
+    framedList->setCurrentRow(1);
+    frameSplit->addWidget(framedList);
+    auto *stacked=new QStackedWidget;
+    auto *graphicsView=new QGraphicsView;
+    auto *scene=new QGraphicsScene(graphicsView);
+    scene->addText("Graphics viewport")->setDefaultTextColor(app.palette().color(QPalette::Text));
+    graphicsView->setScene(scene);
+    stacked->addWidget(graphicsView);
+    frameSplit->addWidget(stacked);
+    auto *flatList=new QListWidget;
+    flatList->addItems({"Alpha","Beta","Gamma"});
+    flatList->setFrameStyle(QFrame::NoFrame);
+    frameSplit->addWidget(flatList);
+    framedList->setFrameStyle(QFrame::StyledPanel|QFrame::Sunken);
+    graphicsView->setFrameStyle(QFrame::StyledPanel|QFrame::Sunken);
+    frameSplit->setSizes({180,240,160});
+    frameLayout->addWidget(frameSplit,1);
+    auto *frameScroll=new QScrollArea;
+    frameScroll->setWidgetResizable(true);
+    auto *embedded=new QWidget;
+    auto *embeddedLayout=new QVBoxLayout(embedded);
+    embeddedLayout->addWidget(new QLabel("Embedded viewport with both scrollbars"));
+    embeddedLayout->addWidget(new QLineEdit("Input focus remains native"));
+    embedded->setMinimumSize(750,130);
+    frameScroll->setWidget(embedded);
+    frameScroll->setFrameStyle(QFrame::StyledPanel|QFrame::Sunken);
+    frameScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    frameScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    frameLayout->addWidget(frameScroll,1);
+    tabs->addTab(framePage,"GTK2 Frames");
+
 
 
 

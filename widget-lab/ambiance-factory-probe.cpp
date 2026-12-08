@@ -11,6 +11,10 @@
 #include <QTreeWidget>
 #include <QListWidget>
 #include <QHeaderView>
+#include <QFrame>
+#include <QGraphicsView>
+#include <QStackedWidget>
+#include <QVBoxLayout>
 
 int main(int argc,char **argv)
 {
@@ -570,6 +574,91 @@ int main(int argc,char **argv)
         return 33;
     }
     qInfo() << "PASS: populated item frame neutral, empty view focus retained";
+
+    // Real Qt layout geometry, including the layouts that previously
+    // suppressed StyledPanel widths and a deliberately frameless view.
+    QWidget host;
+    auto *layout=new QVBoxLayout(&host);
+    layout->setSpacing(0);
+    auto *list=new QListWidget;
+    layout->addWidget(list);
+    auto *stack=new QStackedWidget;
+    auto *graphics=new QGraphicsView;
+    stack->addWidget(graphics);
+    layout->addWidget(stack);
+    auto *unframed=new QListWidget;
+    layout->addWidget(unframed);
+    list->setFrameStyle(QFrame::StyledPanel|QFrame::Sunken);
+    graphics->setFrameStyle(QFrame::StyledPanel|QFrame::Sunken);
+    unframed->setFrameStyle(QFrame::NoFrame|QFrame::Plain);
+    QFrame plain;
+    plain.setFrameStyle(QFrame::StyledPanel|QFrame::Plain);
+    plain.resize(80,48);
+    host.ensurePolished();
+    plain.ensurePolished();
+    if (list->frameWidth()!=1 || graphics->frameWidth()!=1 || unframed->frameWidth()!=0
+        || plain.frameWidth()!=1 || plain.contentsRect()!=plain.rect().adjusted(1,1,-1,-1)) {
+        qCritical() << "Native styled-panel geometry mismatch"
+                    << list->frameWidth() << graphics->frameWidth() << unframed->frameWidth()
+                    << plain.frameWidth() << plain.contentsRect();
+        return 34;
+    }
+
+    // Use CE_ShapedFrame, not only a synthetic PE_Frame call: the real
+    // control must reach the renderer, preserve content and respect clipping.
+    for (const auto shadow : {QFrame::Plain,QFrame::Sunken,QFrame::Raised}) {
+        plain.setFrameStyle(QFrame::StyledPanel|shadow);
+        QImage image(32,24,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QStyleOptionFrame opt;
+        opt.initFrom(&plain);
+        opt.frameShape=QFrame::StyledPanel;
+        opt.lineWidth=1;
+        opt.rect=QRect(4,4,24,16);
+        opt.palette=original;
+        opt.state=QStyle::State_Enabled|QStyle::State_Active;
+        opt.state.setFlag(QStyle::State_Sunken,shadow==QFrame::Sunken);
+        opt.state.setFlag(QStyle::State_Raised,shadow==QFrame::Raised);
+        QPainter painter(&image);
+        app.style()->drawControl(QStyle::CE_ShapedFrame,&opt,&painter,&plain);
+        painter.end();
+        if (!image.pixelColor(4,11).alpha() || !image.pixelColor(27,11).alpha()
+            || !image.pixelColor(15,4).alpha() || !image.pixelColor(15,19).alpha()
+            || image.pixelColor(15,11).alpha() || image.pixelColor(3,11).alpha()) {
+            qCritical() << "Styled-panel coverage or interior regression" << shadow;
+            return 35;
+        }
+        image.fill(Qt::transparent);
+        painter.begin(&image);
+        painter.setClipRect(QRect(0,0,16,24));
+        app.style()->drawControl(QStyle::CE_ShapedFrame,&opt,&painter,&plain);
+        painter.end();
+        if (!image.pixelColor(4,11).alpha() || image.pixelColor(27,11).alpha()) {
+            qCritical() << "Styled-panel clip regression" << shadow;
+            return 36;
+        }
+    }
+    QImage noFrame(32,24,QImage::Format_ARGB32_Premultiplied);
+    noFrame.fill(Qt::transparent);
+    const QImage untouched=noFrame;
+    QStyleOptionFrame noFrameOpt;
+    noFrameOpt.initFrom(unframed);
+    noFrameOpt.frameShape=QFrame::NoFrame;
+    noFrameOpt.rect=noFrame.rect();
+    QPainter noFramePainter(&noFrame);
+    app.style()->drawControl(QStyle::CE_ShapedFrame,&noFrameOpt,&noFramePainter,unframed);
+    noFramePainter.end();
+    if (noFrame!=untouched) {
+        qCritical() << "Explicit NoFrame painted unexpectedly";
+        return 37;
+    }
+    plain.setProperty("_breeze_force_frame",false);
+    if (app.style()->pixelMetric(QStyle::PM_DefaultFrameWidth,nullptr,&plain)!=0) {
+        qCritical() << "Explicit frame suppression ignored";
+        return 38;
+    }
+    qInfo() << "PASS: native styled-panel geometry, plain/raised/sunken strokes, clipping and NoFrame";
+
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key
