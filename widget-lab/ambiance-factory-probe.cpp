@@ -300,6 +300,53 @@ int main(int argc,char **argv)
             qInfo() << "PASS: etched toolbar separator" << vertical;
         }
     }
+    int focusCases=0;
+    for (auto group : {QPalette::Active,QPalette::Inactive})
+        for (bool selected : {false,true})
+            for (bool icon : {false,true})
+                for (bool focused : {false,true}) {
+                    QImage image(64,24,QImage::Format_ARGB32_Premultiplied);
+                    image.fill(Qt::transparent);
+                    QPainter painter(&image);
+                    QStyleOptionFocusRect option;
+                    option.rect=image.rect();
+                    option.palette=original;
+                    option.state=QStyle::State_Enabled;
+                    if (focused) option.state|=QStyle::State_HasFocus;
+                    if (selected) option.state|=QStyle::State_Selected;
+                    if (group==QPalette::Active) option.state|=QStyle::State_Active;
+                    const QWidget *view=icon ? static_cast<const QWidget *>(&icons) : static_cast<const QWidget *>(&tree);
+                    app.style()->drawPrimitive(QStyle::PE_FrameFocusRect,&option,&painter,view);
+                    painter.end();
+                    int painted=0;
+                    for (int y=0;y<image.height();++y)
+                        for (int x=0;x<image.width();++x)
+                            if (image.pixelColor(x,y).alpha()) ++painted;
+                    bool valid=true;
+                    if (!focused || (icon && selected)) {
+                        valid=painted==0;
+                    } else if (selected) {
+                        int dots=0,gaps=0;
+                        for (int x=8;x<56;++x) {
+                            const int alpha=image.pixelColor(x,0).alpha();
+                            if (alpha>=175 && alpha<=180) ++dots;
+                            else if (alpha==0) ++gaps;
+                        }
+                        valid=dots>0 && gaps>0 && dots+gaps==48 &&
+                            image.pixelColor(32,12).alpha()==0;
+                    } else {
+                        const int center=image.pixelColor(32,12).alpha();
+                        valid=center>=44 && center<=48 &&
+                            image.pixelColor(32,1).alpha()>center &&
+                            image.pixelColor(0,0).alpha()==0;
+                    }
+                    if (!valid) {
+                        qCritical() << "Item focus rendering failed" << group << selected << icon << focused;
+                        return 21;
+                    }
+                    ++focusCases;
+                }
+    qInfo() << "PASS:" << focusCases << "native item focus cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

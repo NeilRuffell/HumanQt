@@ -4700,6 +4700,9 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
 
+    if (_themeRenderer->drawItemFocus(painter,option,widget))
+        return true;
+
     const auto &palette(option->palette);
     const QColor outlineColor = palette.color(
         (state & State_Selected)

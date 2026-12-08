@@ -6,6 +6,7 @@
 #include <QStyleOption>
 #include <QTabBar>
 #include <QListView>
+#include <QGraphicsWidget>
 #include <QAbstractSpinBox>
 #include <KColorScheme>
 #include <QCoreApplication>
@@ -345,6 +346,55 @@ bool AmbianceRenderer::drawItemSelection(QPainter *painter, const QStyleOptionVi
     // Use KDE's selection roles instead of GTK's hard-coded inactive base
     // so foreground contrast and the user's accent remain paired.
     A::drawItemSelection(painter,option->rect,option->palette.color(group,QPalette::Highlight),icons);
+    return true;
+}
+
+bool AmbianceRenderer::drawItemFocus(QPainter *painter, const QStyleOption *option, const QWidget *widget) const
+{
+    // Use the same generic item-view contexts as the shared focus path.
+    // A graphics widget can expose a focus primitive without a QWidget.
+    const auto *view=qobject_cast<const QAbstractItemView *>(widget);
+    if (!view) view=qobject_cast<const QAbstractItemView *>(option->styleObject);
+    if (!view && !qobject_cast<const QGraphicsWidget *>(option->styleObject))
+        return false;
+    const QRectF rect(option->rect);
+    if (rect.isEmpty() || !option->state.testFlag(QStyle::State_HasFocus) ||
+        !option->state.testFlag(QStyle::State_Enabled)) return true;
+    const bool selected=option->state.testFlag(QStyle::State_Selected);
+    const auto group=option->state.testFlag(QStyle::State_Active) ? QPalette::Active : QPalette::Inactive;
+    const auto *list=qobject_cast<const QListView *>(view);
+    // GtkIconView omits its separate focus painter; keep keyboard focus
+    // visible when Qt permits a focused but unselected icon.
+    if (selected && list && list->viewMode()==QListView::IconMode)
+        return true;
+    painter->save();
+    painter->setClipRect(rect,Qt::IntersectClip);
+    if (selected) {
+        // Murrine focusstyle 3 falls back to classic focus on selected
+        // tree rows: one foreground colour, 70% alpha, 1px on/off.
+        QColor color=option->palette.color(group,QPalette::HighlightedText);
+        color.setAlphaF(0.7);
+        QPen pen(color,1,Qt::CustomDashLine,Qt::FlatCap,Qt::MiterJoin);
+        pen.setDashPattern({1.0,1.0});
+        pen.setDashOffset(1.5);
+        painter->setRenderHint(QPainter::Antialiasing,false);
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(pen);
+        painter->drawRect(rect.adjusted(0.5,0.5,-0.5,-0.5));
+    } else if (rect.width()>3 && rect.height()>3) {
+        // Original treeview radius 2, inset 1, fill .18, border .72.
+        QColor color=option->palette.color(group,QPalette::Highlight);
+        painter->setRenderHint(QPainter::Antialiasing,true);
+        color.setAlphaF(0.18);
+        painter->setBrush(color);
+        painter->setPen(Qt::NoPen);
+        painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),2,2);
+        color.setAlphaF(0.72);
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(color,1));
+        painter->drawRoundedRect(rect.adjusted(1.5,1.5,-1.5,-1.5),2,2);
+    }
+    painter->restore();
     return true;
 }
 

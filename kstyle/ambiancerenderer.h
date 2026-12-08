@@ -43,6 +43,7 @@ public:
     void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const override;
     void drawTabClose(QPainter *painter, const QStyleOption *option) const override;
     bool drawItemSelection(QPainter *painter, const QStyleOptionViewItem *option, const QWidget *widget) const override;
+    bool drawItemFocus(QPainter *painter, const QStyleOption *option, const QWidget *widget) const override;
     void drawStatusBar(QPainter *painter, const QStyleOption *option) const override;
     bool drawEmbeddedStatusBar() const override { return true; }
     void drawRubberBand(QPainter *painter, const QStyleOption *option) const override;
