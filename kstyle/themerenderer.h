@@ -78,6 +78,7 @@ public:
     virtual void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawTabClose(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawStatusBar(QPainter *painter, const QStyleOption *option) const = 0;
+    virtual bool drawEmbeddedStatusBar() const { return false; }
     virtual void drawRubberBand(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawSplitter(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawPopupFrame(QPainter *painter, const QStyleOption *option) const = 0;

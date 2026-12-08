@@ -350,7 +350,20 @@ bool AmbianceRenderer::drawItemSelection(QPainter *painter, const QStyleOptionVi
 
 void AmbianceRenderer::drawStatusBar(QPainter *painter, const QStyleOption *option) const
 {
-    line(painter,option->rect.topLeft(),option->rect.topRight(),frameOutline(option->palette));
+    const QRect r=option->rect;
+    if (r.isEmpty()) return;
+    const auto profile=A::profileFromPalette(option->palette);
+    // Murrine statusbar: shade[3] followed by shade[0].
+    // Maverick overrides contrast to 1.2 in the statusbar style.
+    painter->save();
+    painter->setClipRect(r,Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing,false);
+    painter->fillRect(QRect(r.x(),r.y(),r.width(),1),
+                      A::shade(profile.window,A::contrast(0.82,1.2)));
+    if (r.height()>1)
+        painter->fillRect(QRect(r.x(),r.y()+1,r.width(),1),
+                          A::shade(profile.window,A::contrast(1.065,1.2)));
+    painter->restore();
 }
 
 void AmbianceRenderer::drawRubberBand(QPainter *painter, const QStyleOption *option) const
@@ -362,8 +375,27 @@ void AmbianceRenderer::drawRubberBand(QPainter *painter, const QStyleOption *opt
 
 void AmbianceRenderer::drawSplitter(QPainter *painter, const QStyleOption *option) const
 {
+    const QRect r=option->rect;
+    if (r.isEmpty()) return;
     const auto profile=A::profileFromPalette(option->palette);
-    painter->fillRect(option->rect,profile.window);
+    // Murrine handlestyle 1: three 4px bars at 3px spacing, each
+    // followed by a one-pixel highlight. Keep Qt's native handle extent.
+    const bool horizontal=option->state.testFlag(QStyle::State_Horizontal);
+    const QColor dark=A::shade(profile.window,A::contrast(0.75,0.6));
+    const QColor light=A::shade(profile.window,A::contrast(1.065,0.6));
+    const int x=r.x()+r.width()/2;
+    const int y=r.y()+r.height()/2;
+    painter->save();
+    painter->setClipRect(r,Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing,false);
+    painter->fillRect(r,profile.window);
+    for (int offset : {-3,0,3}) {
+        const QRect mark=horizontal ? QRect(x-2,y+offset,4,1) : QRect(x+offset,y-2,1,4);
+        const QRect highlight=mark.translated(horizontal ? 0 : -1,horizontal ? 1 : 0);
+        painter->fillRect(mark,dark);
+        painter->fillRect(highlight,light);
+    }
+    painter->restore();
 }
 
 void AmbianceRenderer::drawPopupFrame(QPainter *painter, const QStyleOption *option) const

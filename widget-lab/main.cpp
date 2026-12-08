@@ -339,6 +339,7 @@ int main(int argc, char **argv)
     auto *surfaceRightLayout = new QVBoxLayout(surfaceRight);
     auto *surfaceTree = new QTreeWidget;
     surfaceTree->setHeaderLabels({"Name", "Description"});
+    surfaceTree->setRootIsDecorated(false);
     surfaceTree->setAlternatingRowColors(true);
     surfaceTree->setSelectionBehavior(QAbstractItemView::SelectRows);
     surfaceTree->header()->setSectionResizeMode(QHeaderView::Stretch);
@@ -359,11 +360,13 @@ int main(int argc, char **argv)
     surfaceIcons->setMinimumHeight(90);
     surfaceRightLayout->addWidget(surfaceIcons);
     surfaceSplit->addWidget(surfaceRight);
+    surfaceSplit->setStretchFactor(0, 0);
     surfaceSplit->setStretchFactor(1, 1);
+    surfaceSplit->setSizes({160, 480});
     surfaceLayout->addWidget(surfaceSplit, 1);
     auto *surfaceStatus = new QStatusBar;
     surfaceStatus->setSizeGripEnabled(false);
-    surfaceStatus->showMessage("Selected item");
+    surfaceStatus->addWidget(new QLabel("Selected item"));
     auto *surfaceScale = new QSlider(Qt::Horizontal);
     surfaceScale->setRange(0, 100);
     surfaceScale->setValue(45);

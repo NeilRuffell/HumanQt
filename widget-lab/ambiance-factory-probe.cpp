@@ -232,6 +232,48 @@ int main(int argc,char **argv)
         ++iconCases;
     }
     qInfo() << "PASS:" << iconCases << "rounded icon selection cases";
+    // Test the two-line status boundary and etched splitter marks with
+    // native QStyle calls, including both splitter orientations.
+    {
+        QImage image(64,12,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOption option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.state=QStyle::State_Enabled|QStyle::State_Active;
+        app.style()->drawPrimitive(QStyle::PE_PanelStatusBar,&option,&painter);
+        painter.end();
+        const auto dark=image.pixelColor(32,0), light=image.pixelColor(32,1);
+        if (dark.alpha()!=255 || light.alpha()!=255 || dark==light ||
+            image.pixelColor(32,2).alpha()!=0 ||
+            image.pixelColor(0,0)!=dark || image.pixelColor(63,1)!=light) {
+            qCritical() << "Statusbar bevel missing";
+            return 18;
+        }
+    }
+    for (bool horizontal : {false,true}) {
+        QImage image(horizontal ? QSize(6,40) : QSize(40,6),QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOption option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.state=QStyle::State_Enabled|QStyle::State_Active;
+        if (horizontal) option.state|=QStyle::State_Horizontal;
+        app.style()->drawControl(QStyle::CE_Splitter,&option,&painter);
+        painter.end();
+        const auto bg=image.pixelColor(0,0);
+        for (int offset : {-3,0,3}) {
+            const QPoint mark=horizontal ? QPoint(3,20+offset) : QPoint(20+offset,3);
+            const QPoint highlight=mark+QPoint(horizontal ? 0 : -1,horizontal ? 1 : 0);
+            if (image.pixelColor(mark)==bg || image.pixelColor(mark)==image.pixelColor(highlight)) {
+                qCritical() << "Etched splitter grip missing" << horizontal << offset;
+                return 19;
+            }
+        }
+    }
+    qInfo() << "PASS: statusbar bevel and both etched splitter orientations";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key
