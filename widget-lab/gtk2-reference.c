@@ -232,6 +232,26 @@ int main(int argc,char **argv)
     gtk_notebook_append_page(GTK_NOTEBOOK(book),surfaces,gtk_label_new("GTK2 Surfaces"));
     gtk_box_pack_start(GTK_BOX(body),book,TRUE,TRUE,0);
     gtk_widget_show_all(window);
+    const gchar *initial_page=g_getenv("AMBIANCE_REFERENCE_PAGE");
+    if (initial_page && *initial_page) {
+        gint page=-1;
+        for (gint i=0;i<gtk_notebook_get_n_pages(GTK_NOTEBOOK(book));++i) {
+            GtkWidget *child=gtk_notebook_get_nth_page(GTK_NOTEBOOK(book),i);
+            const gchar *label=gtk_notebook_get_tab_label_text(GTK_NOTEBOOK(book),child);
+            if (g_strcmp0(label,initial_page)==0) {
+                page=i;
+                break;
+            }
+        }
+        if (page<0) {
+            g_printerr("Unknown GTK2 reference page: %s\n",initial_page);
+            return 2;
+        }
+        gtk_notebook_set_current_page(GTK_NOTEBOOK(book),page);
+        if (g_strcmp0(initial_page,"GTK2 Surfaces")==0)
+            gtk_widget_grab_focus(data_tree);
+        g_print("Selected GTK2 reference page: %s\n",initial_page);
+    }
     gtk_widget_ensure_style(normal);
     const char *engine=G_OBJECT_TYPE_NAME(gtk_widget_get_style(normal));
     g_print("GTK2 style type: %s; rc: %s\n",engine,argv[1]);
