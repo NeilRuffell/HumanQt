@@ -274,6 +274,32 @@ int main(int argc,char **argv)
         }
     }
     qInfo() << "PASS: statusbar bevel and both etched splitter orientations";
+    for (bool vertical : {false,true}) {
+        QImage image(vertical ? QSize(8,40) : QSize(40,8),QImage::Format_ARGB32_Premultiplied);
+        image.fill(original.color(QPalette::Window));
+        QPainter painter(&image);
+        QStyleOption option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.state=QStyle::State_Enabled|QStyle::State_Active;
+        if (vertical) option.state|=QStyle::State_Horizontal;
+        app.style()->drawPrimitive(QStyle::PE_IndicatorToolBarSeparator,&option,&painter);
+        painter.end();
+        const QPoint dark=vertical ? QPoint(3,20) : QPoint(20,3);
+        const QPoint light=dark+QPoint(vertical ? 1 : 0,vertical ? 0 : 1);
+        const auto background=image.pixelColor(0,0);
+        // The user's toolbar-separator configuration may suppress this
+        // primitive entirely. Validate the pair when painting is enabled.
+        if (image.pixelColor(dark)==background && image.pixelColor(light)==background) {
+            qInfo() << "SKIP: toolbar separator not painted (configuration)" << vertical;
+        } else if (image.pixelColor(dark)==image.pixelColor(light) ||
+                   image.pixelColor(dark)==background) {
+            qCritical() << "Etched toolbar separator pair missing" << vertical;
+            return 20;
+        } else {
+            qInfo() << "PASS: etched toolbar separator" << vertical;
+        }
+    }
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

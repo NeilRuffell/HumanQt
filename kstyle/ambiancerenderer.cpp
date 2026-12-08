@@ -488,17 +488,44 @@ void AmbianceRenderer::drawSizeGrip(QPainter *painter, const QStyleOption *optio
     painter->restore();
 }
 
+namespace {
+void drawEtchedSeparator(QPainter *painter, const QRect &r, const QColor &background, bool vertical)
+{
+    if (r.isEmpty()) return;
+    // Maverick separatorstyle 0: two adjacent strokes, each at 50%
+    // opacity, using the original contrast-adjusted shade factors.
+    QColor dark=A::shade(background,A::contrast(0.7,0.6));
+    QColor light=A::shade(background,A::contrast(1.3,0.6));
+    dark.setAlphaF(0.5);
+    light.setAlphaF(0.5);
+    const int x=r.x()+qMax(0,(r.width()-2)/2);
+    const int y=r.y()+qMax(0,(r.height()-2)/2);
+    painter->save();
+    painter->setClipRect(r,Qt::IntersectClip);
+    painter->setRenderHint(QPainter::Antialiasing,false);
+    if (vertical) {
+        painter->fillRect(QRect(x,r.y(),1,r.height()),dark);
+        if (r.width()>1) painter->fillRect(QRect(x+1,r.y(),1,r.height()),light);
+    } else {
+        painter->fillRect(QRect(r.x(),y,r.width(),1),dark);
+        if (r.height()>1) painter->fillRect(QRect(r.x(),y+1,r.width(),1),light);
+    }
+    painter->restore();
+}
+}
+
 void AmbianceRenderer::drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const
 {
-    const QRect r=option->rect.adjusted(2,2,-2,-2);
+    Q_UNUSED(humanToolbar);
+    // Preserve the supplied native extent; no application-name checks.
     const bool vertical=option->state.testFlag(QStyle::State_Horizontal);
-    line(painter,vertical ? QPoint(r.center().x(),r.top()) : QPoint(r.left(),r.center().y()),
-         vertical ? QPoint(r.center().x(),r.bottom()) : QPoint(r.right(),r.center().y()),frameOutline(option->palette));
+    const auto profile=A::profileFromPalette(option->palette);
+    drawEtchedSeparator(painter,option->rect,profile.window,vertical);
 }
 
 void AmbianceRenderer::drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const
 {
-    line(painter,QPoint(contentsRect.left(),contentsRect.center().y()),QPoint(contentsRect.right(),contentsRect.center().y()),A::shade(palette.color(QPalette::Window),1.25));
+    drawEtchedSeparator(painter,contentsRect,menuProfile(palette).menu,false);
 }
 
 void AmbianceRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const
