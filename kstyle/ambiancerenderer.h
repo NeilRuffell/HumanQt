@@ -63,6 +63,7 @@ public:
     void drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const override;
     void drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const override;
     void drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const override;
+    bool drawJoinedToolButton(QPainter *, const QStyleOptionToolButton *, const QRect &, const QRect &, bool) const override;
     void drawToolbarButton(QPainter *painter, const QStyleOption *option) const override;
     void drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const override;
     QColor frameOutline(const QPalette &palette) const override;

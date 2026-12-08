@@ -8390,12 +8390,16 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
          (!widget ||
           !widget->inherits("QDockWidgetTitleButton")));
 
-    if (humanToolbar) {
+    const bool joinedSplit = !inTabBar &&
+        menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl &&
+        _themeRenderer->drawJoinedToolButton(painter,toolButtonOption,buttonRect,menuRect,humanToolbar);
+
+    if (humanToolbar && !joinedSplit) {
         _themeRenderer->drawToolbarButton(painter, option);
     }
 
     // Non-toolbar buttons retain their existing renderer.
-    if (!humanToolbar &&
+    if (!joinedSplit && !humanToolbar &&
         (toolButtonOption->subControls & SC_ToolButton)) {
         if (!flat) {
             copy.rect = buttonRect;
@@ -8411,7 +8415,9 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
     if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl) {
         copy.rect = menuRect;
 
-        if (!humanToolbar) {
+        if (joinedSplit) {
+            // The joined renderer already painted the menu surface.
+        } else if (!humanToolbar) {
             drawPrimitive(
                 PE_IndicatorButtonDropDown,
                 &copy, painter, widget
@@ -8444,7 +8450,8 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
         copy.state &= ~State_MouseOver;
         copy.state &= ~State_Sunken;
         copy.state &= ~State_On;
-        drawPrimitive(PE_IndicatorArrowDown, &copy, painter, widget);
+        if (!joinedSplit || toolButtonOption->subControls.testFlag(SC_ToolButtonMenu))
+            drawPrimitive(PE_IndicatorArrowDown, &copy, painter, widget);
 
     } else if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineSmall || menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         copy.rect = menuRect;
@@ -8487,7 +8494,8 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
         copy.rect = contentsRect;
 
         // render
-        drawControl(CE_ToolButtonLabel, &copy, painter, widget);
+        if (!joinedSplit || toolButtonOption->subControls.testFlag(SC_ToolButton))
+            drawControl(CE_ToolButtonLabel, &copy, painter, widget);
     }
 
     return true;

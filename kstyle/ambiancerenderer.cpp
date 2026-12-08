@@ -583,6 +583,48 @@ void AmbianceRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFram
     frame(painter,option->rect,QColor(),frameOutline(option->palette));
 }
 
+bool AmbianceRenderer::drawJoinedToolButton(QPainter *painter, const QStyleOptionToolButton *option,
+                                            const QRect &button, const QRect &menu, bool toolbar) const
+{
+    if (button.isEmpty() || menu.isEmpty()) return false;
+    const auto profile=A::profileFromPalette(option->palette);
+    const bool enabled=option->state.testFlag(QStyle::State_Enabled);
+    const bool hovered=enabled && option->state.testFlag(QStyle::State_MouseOver);
+    const bool pressed=enabled && option->state.testFlag(QStyle::State_Sunken);
+    const bool checked=option->state.testFlag(QStyle::State_On);
+    const bool focused=enabled && option->state.testFlag(QStyle::State_HasFocus)
+        && option->state.testFlag(QStyle::State_KeyboardFocusChange);
+    const bool flat=option->state.testFlag(QStyle::State_AutoRaise);
+    if (flat && !hovered && !pressed && !checked && !focused) return true;
+    const QRect whole=button.united(menu).intersected(option->rect);
+    const auto kind=toolbar ? A::ButtonKind::Notebook : A::ButtonKind::Command;
+    const auto paintPart=[&](const QRect &part,QStyle::SubControl control) {
+        if (!option->subControls.testFlag(control)) return;
+        auto state=option->state;
+        const bool active=option->activeSubControls.testFlag(control);
+        state.setFlag(QStyle::State_Sunken,pressed && (active || option->activeSubControls==QStyle::SC_None));
+        state.setFlag(QStyle::State_MouseOver,hovered && (active || option->activeSubControls==QStyle::SC_None));
+        state.setFlag(QStyle::State_On,checked && control==QStyle::SC_ToolButton);
+        painter->save();
+        painter->setClipRect(part.intersected(whole),Qt::IntersectClip);
+        A::drawButton(painter,whole,profile,state,false,kind);
+        if (focused) focusBorder(painter,whole,profile.accent,true);
+        painter->restore();
+    };
+    paintPart(button,QStyle::SC_ToolButton);
+    paintPart(menu,QStyle::SC_ToolButtonMenu);
+    // Native rectangles are already in visual coordinates.
+    if (option->subControls.testFlag(QStyle::SC_ToolButtonMenu) && whole.height()>6) {
+        const int x=menu.left()<button.left() ? menu.right() : menu.left();
+        painter->save();
+        painter->setClipRect(menu.intersected(whole),Qt::IntersectClip);
+        painter->setRenderHint(QPainter::Antialiasing,false);
+        painter->fillRect(QRect(x,whole.top()+3,1,whole.height()-6),splitButtonSeparator(option->palette));
+        painter->restore();
+    }
+    return true;
+}
+
 void AmbianceRenderer::drawToolbarButton(QPainter *painter, const QStyleOption *option) const
 {
     const auto profile=A::profileFromPalette(option->palette);

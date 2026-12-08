@@ -409,6 +409,63 @@ int main(int argc,char **argv)
         }
     }
     qInfo() << "PASS:" << progressCases << "bounded progress cases and independent contents";
+    int joinedCases=0;
+    for (auto direction : {Qt::LeftToRight,Qt::RightToLeft}) {
+        QStyleOptionToolButton option;
+        option.rect=QRect(10,10,112,30);
+        option.palette=original;
+        option.direction=direction;
+        option.toolButtonStyle=Qt::ToolButtonTextOnly;
+        option.features=QStyleOptionToolButton::HasMenu|QStyleOptionToolButton::MenuButtonPopup;
+        option.subControls=QStyle::SC_ToolButton|QStyle::SC_ToolButtonMenu;
+        option.state=QStyle::State_Enabled|QStyle::State_Active;
+        const auto button=app.style()->subControlRect(QStyle::CC_ToolButton,&option,QStyle::SC_ToolButton);
+        const auto menu=app.style()->subControlRect(QStyle::CC_ToolButton,&option,QStyle::SC_ToolButtonMenu);
+        if (button.isEmpty() || menu.isEmpty() || button.intersects(menu) ||
+            button.united(menu)!=option.rect) {
+            qCritical() << "Invalid split toolbutton rectangles";
+            return 26;
+        }
+        const auto render=[&](QStyle::State state,QStyle::SubControls active,QStyle::SubControls parts) {
+            auto copy=option;
+            copy.state=state;
+            copy.activeSubControls=active;
+            copy.subControls=parts;
+            QImage image(140,50,QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            painter.setClipRect(option.rect);
+            app.style()->drawComplexControl(QStyle::CC_ToolButton,&copy,&painter);
+            painter.end();
+            return image;
+        };
+        const auto normal=render(option.state,QStyle::SC_None,option.subControls);
+        const auto mainDown=render(option.state|QStyle::State_Sunken,QStyle::SC_ToolButton,option.subControls);
+        const auto menuDown=render(option.state|QStyle::State_Sunken,QStyle::SC_ToolButtonMenu,option.subControls);
+        const auto menuOnly=render(option.state,QStyle::SC_None,QStyle::SC_ToolButtonMenu);
+        const auto mainOnly=render(option.state,QStyle::SC_None,QStyle::SC_ToolButton);
+        const auto flat=render(option.state|QStyle::State_AutoRaise,QStyle::SC_None,option.subControls);
+        const auto flatHover=render(option.state|QStyle::State_AutoRaise|QStyle::State_MouseOver,QStyle::SC_ToolButton,option.subControls);
+        const QPoint b=button.center()+QPoint(0,-5);
+        const QPoint m=menu.center()+QPoint(0,-8);
+        if (normal.pixelColor(b).alpha()!=255 || normal.pixelColor(m).alpha()!=255 ||
+            normal.pixelColor(b)==mainDown.pixelColor(b) || normal.pixelColor(m)!=mainDown.pixelColor(m) ||
+            normal.pixelColor(m)==menuDown.pixelColor(m) || normal.pixelColor(b)!=menuDown.pixelColor(b) ||
+            menuOnly.pixelColor(b).alpha()!=0 || mainOnly.pixelColor(m).alpha()!=0 ||
+            flat.pixelColor(b).alpha()!=0 || flatHover.pixelColor(b).alpha()!=255) {
+            qCritical() << "Split toolbutton state or subcontrol rendering failed" << direction;
+            return 27;
+        }
+        for (const auto &image : {normal,mainDown,menuDown,menuOnly,mainOnly,flat,flatHover})
+            for (int y=0;y<image.height();++y)
+                for (int x=0;x<image.width();++x)
+                    if (!option.rect.contains(x,y) && image.pixelColor(x,y).alpha()) {
+                        qCritical() << "Split toolbutton escaped supplied clip";
+                        return 28;
+                    }
+        joinedCases+=7;
+    }
+    qInfo() << "PASS:" << joinedCases << "joined toolbutton render cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

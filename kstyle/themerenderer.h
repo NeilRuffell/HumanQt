@@ -17,6 +17,7 @@ class QPainter;
 class QStyleOption;
 class QStyleOptionTab;
 class QStyleOptionViewItem;
+class QStyleOptionToolButton;
 class QStyleOptionFrame;
 class QStyleOptionSlider;
 class QStyleOptionSpinBox;
@@ -97,6 +98,7 @@ public:
     virtual void drawToolbarSeparator(QPainter *painter, const QStyleOption *option, bool humanToolbar) const = 0;
     virtual void drawMenuSeparator(QPainter *painter, const QRect &contentsRect, const QPalette &palette) const = 0;
     virtual void drawShapedFrame(QPainter *painter, const QStyleOptionFrame *option) const = 0;
+    virtual bool drawJoinedToolButton(QPainter *, const QStyleOptionToolButton *, const QRect &, const QRect &, bool) const { return false; }
     virtual void drawToolbarButton(QPainter *painter, const QStyleOption *option) const = 0;
     virtual void drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const = 0;
     virtual QColor frameOutline(const QPalette &palette) const = 0;
