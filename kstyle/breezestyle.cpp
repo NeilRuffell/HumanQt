@@ -5428,9 +5428,10 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
         // Preserve alternating rows and
         // application-defined background brushes.
         if (selected) {
-            painter->fillRect(
-                r, pal.color(group, QPalette::Highlight)
-            );
+            if (!_themeRenderer->drawItemSelection(painter,viewItemOption,actualWidget))
+                painter->fillRect(
+                    r, pal.color(group, QPalette::Highlight)
+                );
         } else if (
             viewItemOption->backgroundBrush.style()
                 != Qt::NoBrush) {
@@ -5533,8 +5534,9 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
 
     if (selected) {
 
-        painter->fillRect(
-            rect, palette.color(group, QPalette::Highlight));
+        if (!_themeRenderer->drawItemSelection(painter,viewItemOption,actualWidget))
+            painter->fillRect(
+                rect, palette.color(group, QPalette::Highlight));
 
     } else if (
         viewItemOption->backgroundBrush.style() != Qt::NoBrush) {

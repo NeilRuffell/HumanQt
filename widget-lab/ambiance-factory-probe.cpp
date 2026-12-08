@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTreeWidget>
+#include <QListWidget>
 #include <QHeaderView>
 
 int main(int argc,char **argv)
@@ -188,8 +189,8 @@ int main(int argc,char **argv)
                 app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem,&option,&painter,&tree);
                 painter.end();
                 const int x=direction==Qt::RightToLeft ? 0 : image.width()-1;
-                const QColor interior=image.pixelColor(image.width()/2,0);
                 for (int y=0;y<image.height();++y) {
+                    const QColor interior=image.pixelColor(image.width()/2,y);
                     const QColor edge=image.pixelColor(x,y);
                     if ((selected || last) ? edge!=interior
                         : (edge==interior || edge!=image.pixelColor(x,0))) {
@@ -197,10 +198,40 @@ int main(int argc,char **argv)
                         return 15;
                     }
                 }
+                if (selected && (image.pixelColor(30,0)!=image.pixelColor(30,23) ||
+                    image.pixelColor(30,0)==image.pixelColor(30,12) ||
+                    image.pixelColor(30,2)==image.pixelColor(30,21))) {
+                    qCritical() << "Selected cell gradient or horizontal border missing";
+                    return 16;
+                }
                 ++separatorCases;
             }
     }
-    qInfo() << "PASS:" << separatorCases << "solid item separator cases";
+    qInfo() << "PASS:" << separatorCases << "solid item separator and selected cell cases";
+    // Real QListView icon mode is the generic Qt analogue of GtkIconView.
+    QListWidget icons;
+    icons.setViewMode(QListView::IconMode);
+    int iconCases=0;
+    for (auto group : {QPalette::Active,QPalette::Inactive}) {
+        QImage image(80,48,QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOptionViewItem option;
+        option.rect=image.rect();
+        option.palette=original;
+        option.widget=&icons;
+        option.state=QStyle::State_Enabled|QStyle::State_Selected;
+        if (group==QPalette::Active) option.state|=QStyle::State_Active;
+        app.style()->drawPrimitive(QStyle::PE_PanelItemViewItem,&option,&painter,&icons);
+        painter.end();
+        if (image.pixelColor(0,0).alpha()>32 || image.pixelColor(40,24).alpha()!=255 ||
+            image.pixelColor(40,4)==image.pixelColor(40,43)) {
+            qCritical() << "Icon selection radius or gradient missing" << group;
+            return 17;
+        }
+        ++iconCases;
+    }
+    qInfo() << "PASS:" << iconCases << "rounded icon selection cases";
     app.setPalette(custom);
     if (app.palette().color(QPalette::Window)!=custom.color(QPalette::Window)) return 9;
     qInfo().noquote() << "PASS: Qt factory, scheme roles, palette updates and accent isolation" << key

@@ -77,6 +77,7 @@ void drawScrollHandle(QPainter *painter, const QRectF &rect, const Profile &prof
                       QStyle::State state, bool horizontal);
 void drawProgress(QPainter *painter, const QRectF &rect, const Profile &profile,
                    qreal fraction, bool horizontal, bool reverse);
+void drawItemSelection(QPainter *painter, const QRectF &rect, const QColor &fill, bool icons);
 void drawNotebookTab(QPainter *painter, const QRectF &rect, const Profile &profile,
                      bool selected, Qt::Edge paneEdge);
 }

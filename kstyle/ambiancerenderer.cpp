@@ -5,6 +5,7 @@
 #include <QRegion>
 #include <QStyleOption>
 #include <QTabBar>
+#include <QListView>
 #include <QAbstractSpinBox>
 #include <KColorScheme>
 #include <QCoreApplication>
@@ -335,6 +336,18 @@ void AmbianceRenderer::drawTabClose(QPainter *painter, const QStyleOption *optio
     painter->restore();
 }
 
+bool AmbianceRenderer::drawItemSelection(QPainter *painter, const QStyleOptionViewItem *option, const QWidget *widget) const
+{
+    const auto group=!option->state.testFlag(QStyle::State_Enabled) ? QPalette::Disabled
+        : option->state.testFlag(QStyle::State_Active) ? QPalette::Active : QPalette::Inactive;
+    const auto *list=qobject_cast<const QListView *>(widget);
+    const bool icons=list && list->viewMode()==QListView::IconMode;
+    // Use KDE's selection roles instead of GTK's hard-coded inactive base
+    // so foreground contrast and the user's accent remain paired.
+    A::drawItemSelection(painter,option->rect,option->palette.color(group,QPalette::Highlight),icons);
+    return true;
+}
+
 void AmbianceRenderer::drawStatusBar(QPainter *painter, const QStyleOption *option) const
 {
     line(painter,option->rect.topLeft(),option->rect.topRight(),frameOutline(option->palette));
@@ -464,8 +477,9 @@ void AmbianceRenderer::drawShapedFrame(QPainter *painter, const QStyleOptionFram
 void AmbianceRenderer::drawToolbarButton(QPainter *painter, const QStyleOption *option) const
 {
     const auto profile=A::profileFromPalette(option->palette);
+    // Maverick GtkToolbar buttons inherit notebook_button, not button.
     if (option->state.testFlag(QStyle::State_MouseOver) || option->state.testFlag(QStyle::State_Sunken) || option->state.testFlag(QStyle::State_On) || option->state.testFlag(QStyle::State_HasFocus))
-        A::drawButton(painter,option->rect,profile,option->state);
+        A::drawButton(painter,option->rect,profile,option->state,false,A::ButtonKind::Notebook);
 }
 
 void AmbianceRenderer::drawSpinStepper(QPainter *painter, const QRect &panel, const QPalette &palette, bool hover, Qt::LayoutDirection direction) const

@@ -42,6 +42,7 @@ public:
     void drawGroupBoxFrame(QPainter *painter, const QStyleOption *option) const override;
     void drawTooltipFrame(QPainter *painter, const QStyleOption *option) const override;
     void drawTabClose(QPainter *painter, const QStyleOption *option) const override;
+    bool drawItemSelection(QPainter *painter, const QStyleOptionViewItem *option, const QWidget *widget) const override;
     void drawStatusBar(QPainter *painter, const QStyleOption *option) const override;
     void drawRubberBand(QPainter *painter, const QStyleOption *option) const override;
     void drawSplitter(QPainter *painter, const QStyleOption *option) const override;

@@ -737,6 +737,30 @@ void drawProgress(QPainter *p, const QRectF &rect, const Profile &profile,
     p->restore();
 }
 
+void drawItemSelection(QPainter *p, const QRectF &rect, const QColor &fill, bool icons)
+{
+    if (!p || rect.isEmpty()) return;
+    p->save();
+    p->setClipRect(rect,Qt::IntersectClip);
+    if (icons && rect.width()>2 && rect.height()>2) {
+        // GtkIconView: roundness 6, border_shades {1.16,1.0},
+        // glowstyle 5, glow_shade 1.1. Shared vector glow approximation.
+        p->setRenderHint(QPainter::Antialiasing);
+        const QColor border=shade(fill,contrast(0.6,themeContrast));
+        surface(p,rect,fill,border,defaultStops,6,1.16,1.0,1.26);
+        edgeGlow(p,rect.adjusted(1,1,-1,-1),shade(fill,1.1),5);
+    } else {
+        // murrine_draw_selected_cell, default cellstyle 1, with the
+        // treeview gtkrc gradient factors. No vertical cell seams.
+        p->setRenderHint(QPainter::Antialiasing,false);
+        p->fillRect(rect,glaze(rect,fill,Stops{1.04,1.0,1.0,0.96}));
+        const QColor border=shade(fill,0.95);
+        p->fillRect(QRectF(rect.left(),rect.top(),rect.width(),1),border);
+        p->fillRect(QRectF(rect.left(),rect.bottom()-1,rect.width(),1),border);
+    }
+    p->restore();
+}
+
 void drawNotebookTab(QPainter *p, const QRectF &rect, const Profile &profile,
                      bool selected, Qt::Edge paneEdge)
 {

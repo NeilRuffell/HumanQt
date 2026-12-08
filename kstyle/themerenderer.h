@@ -16,6 +16,7 @@ class QRectF;
 class QPainter;
 class QStyleOption;
 class QStyleOptionTab;
+class QStyleOptionViewItem;
 class QStyleOptionFrame;
 class QStyleOptionSlider;
 class QStyleOptionSpinBox;
@@ -36,6 +37,7 @@ public:
     // Human preserves the caller's palette. Other renderers may supply fixed roles.
     virtual void polishPalette(QPalette &) const {}
     virtual void menuPalette(QPalette &, bool menuBar = false) const {}
+    virtual bool drawItemSelection(QPainter *, const QStyleOptionViewItem *, const QWidget *) const { return false; }
     // Enabled, unselected notebook labels; default preserves Human rendering.
     virtual void inactiveTabLabelPalette(QPalette &, QPalette::ColorRole) const {}
     virtual bool usesHumanQuickStyle() const { return true; }
